@@ -2,6 +2,9 @@
 <html lang="en">
 
   <head>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <meta name="google-site-verification" content="19iof0q0-0seymjdcZslO405auEyVqnsS6rH_bZ9Kgw" />
@@ -6411,9 +6414,9 @@
         const pctOf = o => { const v = (o && Number(o.discountPct)) || 0; return (v > 0 && v <= 90) ? Math.round(v) : 0; };
         const effBase = (o, price) => { const p = Math.round(Number(price) || 0); const pc = pctOf(o); return pc ? Math.round(p * (1 - pc / 100)) : p; };
         /* r84: side-by-side — struck original + % Off badge sit inline next to the price (flex row) */
-        /* r86: struck original price is PROMINENT next to the live price (big, readable) */
-        const discBadge = (o, price) => { const pc = pctOf(o); return pc ? '<div id="dkProdDiscount" style="display:flex; align-items:baseline; gap:10px;"><s style="font-size:18px; font-weight:600; color:#94a3b8;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : '<div id="dkProdDiscount" style="display:none;"></div>'; };
-        const discTag = (o, price) => { const pc = pctOf(o); return pc ? '<div style="display:flex; align-items:baseline; gap:8px;"><s style="font-size:15px; font-weight:600; color:#94a3b8;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : ''; };
+        /* r88: struck original price — theme-aware color, big + bold, thick line (visible on EVERY theme incl. dark) */
+        const discBadge = (o, price) => { const pc = pctOf(o); return pc ? '<div id="dkProdDiscount" style="display:flex; align-items:baseline; gap:10px;"><s style="font-size:20px; font-weight:700; color:var(--ink-muted, #999); text-decoration-thickness:2.5px;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : '<div id="dkProdDiscount" style="display:none;"></div>'; };
+        const discTag = (o, price) => { const pc = pctOf(o); return pc ? '<div style="display:flex; align-items:baseline; gap:8px;"><s style="font-size:16px; font-weight:700; color:var(--ink-muted, #999); text-decoration-thickness:2px;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : ''; };
         const priceRow = (inner, mb) => '<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:' + (mb || 24) + 'px;">' + inner + '</div>'; /* r84 */
         const cards = prods.length ? prods.map((p, ci) => {
           const title = p.title || p.name || 'Product';
@@ -6895,7 +6898,7 @@
           /* r78+r79+r80: apply this product's display options (hide variations/colors or bundles; custom labels; owner-built lists; discount + description) */
           const dbe = pshow('#dkProdDiscount');
           if (dbe) {
-            if (dkPct > 0 && dkPct <= 90) { dbe.innerHTML = '<s style="font-size:18px; font-weight:600; color:#94a3b8;">' + fmt(dkRawPrice) + '</s><span class="bundle-badge">' + Math.round(dkPct) + '% Off</span>'; dbe.style.display = 'flex'; } /* r84+r86: struck original big and readable beside the live price */
+            if (dkPct > 0 && dkPct <= 90) { dbe.innerHTML = '<s style="font-size:20px; font-weight:700; color:var(--ink-muted, #999); text-decoration-thickness:2.5px;">' + fmt(dkRawPrice) + '</s><span class="bundle-badge">' + Math.round(dkPct) + '% Off</span>'; dbe.style.display = 'flex'; } /* r84+r88: struck original big, bold, theme-aware beside the live price */
             else { dbe.innerHTML = ''; dbe.style.display = 'none'; }
           }
           const mVarsList = (popt && Array.isArray(popt.varsList)) ? popt.varsList : null;
@@ -8220,7 +8223,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r87-catalog-undo';
+        var V = 'r88-fresh-strike';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
