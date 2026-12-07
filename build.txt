@@ -1,1 +1,1 @@
-r71-mobile-product
+r72-store-info
