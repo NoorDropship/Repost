@@ -6900,46 +6900,66 @@
           const mBundList = (popt && Array.isArray(popt.bundleList)) ? popt.bundleList : null;
           const showVars = !(popt && popt.vars === 'off') && !(mVarsList && mVarsList.length === 0);
           const showBundles = !(popt && popt.bundles === 'off') && !(mBundList && mBundList.length === 0);
-          if (sameProd) { mRecalc(); return; } /* r81: keep the customer's tier + finish selection on same-product re-sync */
-          const fp = pshow('#finishPills');
-          if (fp) {
-            const fg = fp.closest('.option-group') || fp.parentElement;
-            if (fg) fg.style.display = showVars ? '' : 'none';
-            if (showVars) {
-              const cs = mVarsList || ((popt && typeof popt.custom === 'string') ? popt.custom.split(',').map(s => s.trim()).filter(Boolean) : null);
-              let fl = 'Obsidian Matte';
-              if (cs && cs.length) {
-                fp.innerHTML = cs.map((l, i) => '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-dk-var="finish" data-label="' + dkEsc(l) + '">' + dkEsc(l) + '</button>').join('');
-                fl = cs[0];
-              } else { fp.querySelectorAll('.var-pill').forEach((x, i) => x.classList.toggle('active', i === 0)); }
-              setTxtP('#specFinish', fl);
-              setTxt('#checkoutFinish', fl);
+          /* r91: (re)apply owner option lists. keep=true preserves the customer's picks on same-product re-sync (r81), but the LISTS themselves always refresh — meta can arrive after the first paint, and removed variations/bundles must never resurrect */
+          const applyDetailOptions = (keep) => {
+            const fp = pshow('#finishPills');
+            if (fp) {
+              const fg = fp.closest('.option-group') || fp.parentElement;
+              if (fg) fg.style.display = showVars ? '' : 'none';
+              if (showVars) {
+                const cs = mVarsList || ((popt && typeof popt.custom === 'string') ? popt.custom.split(',').map(s => s.trim()).filter(Boolean) : null);
+                if (cs && cs.length) {
+                  fp.innerHTML = cs.map((l) => '<button type="button" class="var-pill" data-dk-var="finish" data-label="' + dkEsc(l) + '">' + dkEsc(l) + '</button>').join('');
+                  let matchedV = false;
+                  fp.querySelectorAll('.var-pill').forEach((x) => { const isSel = keep && x.getAttribute('data-label') === st.finish; x.classList.toggle('active', isSel); if (isSel) matchedV = true; });
+                  if (!matchedV && fp.querySelector('.var-pill')) fp.querySelector('.var-pill').classList.add('active');
+                  const fl = (matchedV && keep) ? st.finish : cs[0];
+                  setTxtP('#specFinish', fl);
+                  setTxt('#checkoutFinish', fl);
+                } else { fp.querySelectorAll('.var-pill').forEach((x, i) => x.classList.toggle('active', i === 0)); }
+              }
             }
-          }
-          const ep = pshow('#editionPills');
-          if (ep) {
-            const eg = ep.closest('.option-group') || ep.parentElement;
-            if (eg) eg.style.display = showVars ? '' : 'none';
-            if (showVars) { ep.querySelectorAll('.var-pill').forEach((x, i) => x.classList.toggle('active', i === 0)); setTxtP('#specEdition', 'Standard Archive'); setTxt('#checkoutEdition', 'Standard Archive'); }
-          }
-          const bcw = pshow('.bundle-cards');
-          if (bcw) {
-            const bg = bcw.closest('.option-group') || bcw.parentElement;
-            if (bg) bg.style.display = showBundles ? '' : 'none';
-            if (showBundles) {
-              /* r79: rebuild tiers on every product switch so a previous product's owner tiers never leak (defaults when this product has no owner list) */
-              bcw.innerHTML = (mBundList && mBundList.length)
-                ? tierCards(mBundList, st.basePrice)
-                : tierCards([{ label: 'Single Unit', qty: 1, disc: 0 }, { label: 'Duo Set', qty: 2, disc: 0.15 }, { label: 'Collector Trio', qty: 3, disc: 0.25 }], st.basePrice);
-              bcw.querySelectorAll('.bundle-card').forEach((x, i) => x.classList.toggle('active', i === 0));
+            const ep = pshow('#editionPills');
+            if (ep) {
+              const eg = ep.closest('.option-group') || ep.parentElement;
+              if (eg) eg.style.display = showVars ? '' : 'none';
+              if (showVars) {
+                let matchedE = false;
+                ep.querySelectorAll('.var-pill').forEach((x, i) => { const isSel = keep ? x.textContent.trim() === st.edition : i === 0; x.classList.toggle('active', isSel); if (isSel) matchedE = true; });
+                if (!matchedE && ep.querySelector('.var-pill')) ep.querySelector('.var-pill').classList.add('active');
+                const el2 = (matchedE && keep && st.edition) ? st.edition : 'Standard Archive';
+                setTxtP('#specEdition', el2);
+                setTxt('#checkoutEdition', el2);
+              }
             }
-          }
-          setTxtP('#specBundle', 'Single Unit (1x)');
-          setTxt('#checkoutBundle', 'Single Unit (1x)');
-          const cf = show('#checkoutFinish'); if (cf && cf.parentElement) cf.parentElement.style.display = showVars ? '' : 'none';
-          const ce = show('#checkoutEdition'); if (ce && ce.parentElement) ce.parentElement.style.display = showVars ? '' : 'none';
-          const cb = show('#checkoutBundle'); if (cb && cb.parentElement) cb.parentElement.style.display = showBundles ? '' : 'none';
-          mRecalc();
+            const bcw = pshow('.bundle-cards');
+            if (bcw) {
+              const bg = bcw.closest('.option-group') || bcw.parentElement;
+              if (bg) bg.style.display = showBundles ? '' : 'none';
+              if (showBundles) {
+                /* r79: rebuild tiers on every sync so a previous product's owner tiers never leak (defaults when this product has no owner list) */
+                bcw.innerHTML = (mBundList && mBundList.length)
+                  ? tierCards(mBundList, st.basePrice)
+                  : tierCards([{ label: 'Single Unit', qty: 1, disc: 0 }, { label: 'Duo Set', qty: 2, disc: 0.15 }, { label: 'Collector Trio', qty: 3, disc: 0.25 }], st.basePrice);
+                let matchedB = false;
+                bcw.querySelectorAll('.bundle-card').forEach((x, i) => { const isSel = keep ? (Number(x.getAttribute('data-qty')) === Number(st.qty) && Number(x.getAttribute('data-disc')) === Number(st.discount)) : i === 0; x.classList.toggle('active', isSel); if (isSel) matchedB = true; });
+                if (!matchedB && bcw.querySelector('.bundle-card')) bcw.querySelector('.bundle-card').classList.add('active');
+              }
+            }
+            if (keep) {
+              setTxtP('#specBundle', st.bundleLabel || 'Single Unit (1x)');
+              setTxt('#checkoutBundle', st.bundleLabel || 'Single Unit (1x)');
+            } else {
+              setTxtP('#specBundle', 'Single Unit (1x)');
+              setTxt('#checkoutBundle', 'Single Unit (1x)');
+            }
+            const cf = show('#checkoutFinish'); if (cf && cf.parentElement) cf.parentElement.style.display = showVars ? '' : 'none';
+            const ce = show('#checkoutEdition'); if (ce && ce.parentElement) ce.parentElement.style.display = showVars ? '' : 'none';
+            const cb = show('#checkoutBundle'); if (cb && cb.parentElement) cb.parentElement.style.display = showBundles ? '' : 'none';
+            mRecalc();
+          };
+          if (sameProd) { applyDetailOptions(true); return; } /* r81: keep the customer's tier + finish selection on same-product re-sync; r91: lists still refresh */
+          applyDetailOptions(false);
         }
 
         function mSelect(pid) {
@@ -8221,7 +8241,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r90-fresh-store';
+        var V = 'r91-option-sync';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
