@@ -4063,7 +4063,7 @@
     $("dashSearch").oninput = renderDashCatalog;
 
     /* ---------- r85: SMART DROPSHOP BD LIVE API — real products from https://smartdropshopbdapi.rsmtechworld.com ---------- */
-    var sdsProducts = [], sdsSource = 'sds', sdsLoading = false, sdsErr = ''; /* r86: single catalog = Smart DropShop BD live API (toggle removed) */
+    var sdsProducts = [], sdsSource = 'dk', sdsLoading = false, sdsErr = ''; /* r87: back to two-source catalog (user's request) */
     const SDS_API_BASE = 'https://rsmtechworld.com/api/v1/dropshopbdstore';
     function sdsKeys() {
       let k = '', s = '';
@@ -4074,9 +4074,12 @@
     }
     function sdsConnected() { const k = sdsKeys(); return !!(k.key && k.secret); }
     function dkSdsRenderBar() {
-      /* r86: no more source toggle — Smart DropShop BD IS the catalog */
-      const panel = sdsPanelHTML();
-      [document.getElementById('sdsBar'), document.getElementById('sdsBarDash')].forEach(b => { if (b) b.innerHTML = panel; });
+      const toggle = `<div class="flex flex-wrap items-center gap-2">` +
+        `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🏠 Dokkanio Catalog</button>` +
+        `<button type="button" onclick="dkSdsToggle('sds')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'sds' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🔗 Smart DropShop BD — Live API</button>` +
+        `</div>`;
+      const panel = sdsSource === 'sds' ? sdsPanelHTML() : '';
+      [document.getElementById('sdsBar'), document.getElementById('sdsBarDash')].forEach(b => { if (b) b.innerHTML = toggle + panel; });
       const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
       try {
         if (kEl && storeMeta && storeMeta.sds_api_key && !kEl.value) kEl.value = storeMeta.sds_api_key;
@@ -4113,7 +4116,8 @@
       }
       return all;
     }
-    window.dkSdsRenderBar = dkSdsRenderBar; /* r86: dkSdsToggle removed with the two-catalog toggle */
+    function dkSdsToggle(src) { sdsSource = (src === 'sds') ? 'sds' : 'dk'; sdsErr = ''; renderCatalog(); renderDashCatalog(); }
+    window.dkSdsToggle = dkSdsToggle; window.dkSdsRenderBar = dkSdsRenderBar;
     async function dkSdsConnect() {
       const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
       const key = (kEl && kEl.value.trim()) || (storeMeta && storeMeta.sds_api_key) || '';
@@ -8216,7 +8220,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r86-live-options';
+        var V = 'r87-catalog-undo';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
