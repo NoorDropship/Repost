@@ -2120,6 +2120,7 @@
               <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Local Sourcing.</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">High Margins.</span></h2>
               <p data-i18n="catSub" class="mt-4 text-sm sm:text-base text-slate-600">1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.</p>
             </div>
+            <div id="sdsBar" class="mt-6"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-8 sm:mt-10 flex flex-col md:flex-row gap-3 md:items-center justify-between">
               <div id="filters" class="flex flex-wrap gap-2"></div>
               <input id="search" type="search" data-i18n-ph="searchPh" placeholder="Search products or brands" class="border border-slate-300 rounded-xl px-4 py-2 text-sm w-full md:w-72 bg-white">
@@ -2393,6 +2394,7 @@
                   <button onclick="panel('mystore')" data-i18n="sbMyStore" class="dash-btn-soft font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">My Store Products</button>
                 </div>
               </div>
+              <div id="sdsBarDash" class="mt-5"></div> <!-- r85: Smart DropShop BD live API source -->
               <div class="mt-5 flex flex-col md:flex-row gap-3 md:items-center justify-between">
                 <div id="dashFilters" class="flex flex-wrap gap-2"></div>
                 <input id="dashSearch" type="search" data-i18n-ph="searchPh" placeholder="Search products or brands" class="bg-white/85 border border-sky-200 rounded-xl px-4 py-2 text-sm w-full md:w-72">
@@ -4024,6 +4026,14 @@
     }
 
     function renderCatalog() {
+      if (typeof sdsSource !== 'undefined' && sdsSource === 'sds') { /* r85: live Smart DropShop BD products */
+        dkSdsRenderBar();
+        const qs = ($("search").value || "").toLowerCase();
+        const slist = (typeof sdsProducts !== 'undefined' ? sdsProducts : []).filter(p => String(p.title || '').toLowerCase().includes(qs));
+        $("filters").innerHTML = '';
+        $("grid").innerHTML = slist.length ? slist.map(p => sdsCardHTML(p, false)).join("") : (sdsConnected() ? `<p class="col-span-full text-slate-500">No Smart DropShop BD products match.</p>` : '');
+        return;
+      }
       $("filters").innerHTML = CATS.map(c => `<button onclick="cat='${c}';renderCatalog()" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition ${c===cat?'grad text-white':'bg-white border border-slate-300 text-slate-700'}">${c}</button>`).join("");
       const q = $("search").value.toLowerCase();
       const list = PRODUCTS_DATA.filter(p => (cat === "All" || p.category === cat) && (p.name + p.brand).toLowerCase().includes(q));
@@ -4033,12 +4043,160 @@
 
     function renderDashCatalog() {
       if (!$("dashFilters")) return;
+      if (typeof sdsSource !== 'undefined' && sdsSource === 'sds') { /* r85 */
+        dkSdsRenderBar();
+        const qd = ($("dashSearch")?.value || "").toLowerCase();
+        const dlist = (typeof sdsProducts !== 'undefined' ? sdsProducts : []).filter(p => String(p.title || '').toLowerCase().includes(qd));
+        $("dashFilters").innerHTML = '';
+        $("dashGrid").innerHTML = dlist.length ? dlist.map(p => sdsCardHTML(p, true)).join("") : (sdsConnected() ? `<p class="col-span-full text-slate-500">No Smart DropShop BD products match.</p>` : '');
+        return;
+      }
       $("dashFilters").innerHTML = CATS.map(c => `<button onclick="dashCat='${c}';renderDashCatalog()" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition ${c===dashCat?'dash-btn-primary':'dash-btn-soft'}">${c}</button>`).join("");
       const q = ($("dashSearch")?.value || "").toLowerCase();
       const list = PRODUCTS_DATA.filter(p => (dashCat === "All" || p.category === dashCat) && (p.name + p.brand).toLowerCase().includes(q));
       $("dashGrid").innerHTML = list.length ? list.map(p => productCardHTML(p, true)).join("") : `<p class="col-span-full text-slate-500">No products match.</p>`;
     }
     $("dashSearch").oninput = renderDashCatalog;
+
+    /* ---------- r85: SMART DROPSHOP BD LIVE API — real products from https://smartdropshopbdapi.rsmtechworld.com ---------- */
+    var sdsProducts = [], sdsSource = 'dk', sdsLoading = false, sdsErr = '';
+    const SDS_API_BASE = 'https://rsmtechworld.com/api/v1/dropshopbdstore';
+    function sdsKeys() {
+      let k = '', s = '';
+      try { k = (storeMeta && storeMeta.sds_api_key) || ''; s = (storeMeta && storeMeta.sds_api_secret) || ''; } catch (_e) {}
+      if (!k) { const kEl = document.getElementById('sdsKey'); if (kEl) k = kEl.value.trim(); }
+      if (!s) { const sEl = document.getElementById('sdsSecret'); if (sEl) s = sEl.value.trim(); }
+      return { key: k, secret: s };
+    }
+    function sdsConnected() { const k = sdsKeys(); return !!(k.key && k.secret); }
+    function dkSdsRenderBar() {
+      const toggle = `<div class="flex flex-wrap items-center gap-2">` +
+        `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🏠 Dokkanio Catalog</button>` +
+        `<button type="button" onclick="dkSdsToggle('sds')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'sds' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🔗 Smart DropShop BD — Live API</button>` +
+        `</div>`;
+      const panel = sdsSource === 'sds' ? sdsPanelHTML() : '';
+      [document.getElementById('sdsBar'), document.getElementById('sdsBarDash')].forEach(b => { if (b) b.innerHTML = toggle + panel; });
+      const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
+      try {
+        if (kEl && storeMeta && storeMeta.sds_api_key && !kEl.value) kEl.value = storeMeta.sds_api_key;
+        if (sEl && storeMeta && storeMeta.sds_api_secret && !sEl.value) sEl.value = storeMeta.sds_api_secret;
+      } catch (_e) {}
+    }
+    function sdsPanelHTML() {
+      if (sdsLoading) return `<p class="mt-3 text-sm text-slate-500">⏳ Loading Smart DropShop BD products…</p>`;
+      if (!sdsConnected()) {
+        return `<div class="mt-3 glass-card rounded-2xl p-4 max-w-xl">` +
+          `<p class="text-xs font-bold uppercase tracking-wide text-slate-500">Connect your Smart DropShop BD account</p>` +
+          `<p class="mt-1 text-xs text-slate-500">Paste the API Key & Secret from your Smart DropShop BD dashboard. Live products import 1-click with real photos — your set profit is already included in the price.</p>` +
+          `<div class="mt-2 grid sm:grid-cols-2 gap-2">` +
+          `<input id="sdsKey" placeholder="X-API-KEY (key_live_…)" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">` +
+          `<input id="sdsSecret" type="password" placeholder="X-API-SECRET (sec_live_…)" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">` +
+          `</div>` +
+          `<button type="button" onclick="dkSdsConnect()" class="mt-2 grad text-white font-bold px-4 py-2 rounded-xl text-xs">🔗 Connect & Fetch Products</button>` +
+          (sdsErr ? `<p class="mt-2 text-xs text-red-600">${sdsErr}</p>` : '') +
+          `</div>`;
+      }
+      return `<p class="mt-3 text-xs text-slate-500">🟢 Connected to Smart DropShop BD — ${sdsProducts.length} live products. <button type="button" onclick="dkSdsRefresh()" class="underline font-semibold">Refresh</button>${sdsErr ? ` · <span class="text-red-600">${sdsErr}</span>` : ''}</p>`;
+    }
+    async function sdsFetchAll() {
+      const { key, secret } = sdsKeys();
+      let all = [], page = 1;
+      for (let i = 0; i < 12; i++) {
+        const r = await fetch(SDS_API_BASE + '/products?page=' + page, { headers: { 'X-API-KEY': key, 'X-API-SECRET': secret, 'Accept': 'application/json' } });
+        if (r.status === 401 || r.status === 403) throw new Error('Invalid API key or secret (or subscription expired).');
+        if (!r.ok) throw new Error('Smart DropShop BD API error ' + r.status);
+        const j = await r.json();
+        if (!j || !j.success || !Array.isArray(j.data)) throw new Error('Unexpected Smart DropShop BD response.');
+        all = all.concat(j.data);
+        if (j.pagination && j.pagination.has_more_pages) page++; else break;
+      }
+      return all;
+    }
+    function dkSdsToggle(src) { sdsSource = (src === 'sds') ? 'sds' : 'dk'; sdsErr = ''; renderCatalog(); renderDashCatalog(); }
+    window.dkSdsToggle = dkSdsToggle; window.dkSdsRenderBar = dkSdsRenderBar;
+    async function dkSdsConnect() {
+      const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
+      const key = (kEl && kEl.value.trim()) || (storeMeta && storeMeta.sds_api_key) || '';
+      const secret = (sEl && sEl.value.trim()) || (storeMeta && storeMeta.sds_api_secret) || '';
+      if (!key || !secret) { sdsErr = 'Please paste both the API Key and the API Secret.'; dkSdsRenderBar(); return; }
+      storeMeta.sds_api_key = key; storeMeta.sds_api_secret = secret;
+      sdsErr = ''; sdsLoading = true; dkSdsRenderBar(); renderCatalog(); renderDashCatalog();
+      try {
+        sdsProducts = await sdsFetchAll();
+        sdsLoading = false;
+        try { if (typeof saveStoreToSupabase === 'function') await saveStoreToSupabase(false); } catch (_e) {}
+        toast('Smart DropShop BD connected — ' + sdsProducts.length + ' live products!');
+      } catch (e) {
+        sdsLoading = false; sdsErr = e.message || 'Could not reach Smart DropShop BD.';
+      }
+      dkSdsRenderBar(); renderCatalog(); renderDashCatalog();
+    }
+    async function dkSdsRefresh() {
+      if (!sdsConnected()) return;
+      sdsLoading = true; sdsErr = ''; dkSdsRenderBar();
+      try { sdsProducts = await sdsFetchAll(); } catch (e) { sdsErr = e.message || 'Refresh failed.'; }
+      sdsLoading = false; dkSdsRenderBar(); renderCatalog(); renderDashCatalog();
+    }
+    window.dkSdsConnect = dkSdsConnect; window.dkSdsRefresh = dkSdsRefresh;
+    function sdsCardHTML(p, inDash) {
+      const pid = String(p.product_id || p.system_id || '');
+      const saved = storeProducts.some(sp => (storeMeta.studio && storeMeta.studio.productsMeta && storeMeta.studio.productsMeta[String(sp.id)] && storeMeta.studio.productsMeta[String(sp.id)].sds_id === pid) || sp.title === String(p.title || ''));
+      const cardCls = inDash ? 'glass-card rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5' : 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition';
+      const saveCls = saved ? 'border border-blue-400 bg-blue-50 text-blue-800' : (inDash ? 'dash-btn-soft' : 'border border-slate-300 text-slate-700');
+      const thumb = safeStoreImage(p.thumbnail) || safeStoreImage((p.images && p.images[0]) || '');
+      return `<article class="${cardCls}">` +
+        `<div class="relative bg-slate-50/70 p-2 h-24 sm:h-28 flex items-center justify-center overflow-hidden">` +
+        (thumb ? `<img src="${escapeStoreHTML(thumb)}" alt="${escapeStoreHTML(p.title || '')}" loading="lazy" class="max-h-full object-contain" onerror="this.style.display='none'" />` : '') +
+        `<span class="absolute right-2 top-2 z-10 inline-flex gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold">🔗 Live API</span>` +
+        `</div>` +
+        `<div class="p-2.5 sm:p-3 flex flex-col gap-1 flex-1 border-t border-slate-100/80">` +
+        `<div class="flex justify-between text-[10px] sm:text-[11px]"><span class="font-bold text-slate-700 truncate">${escapeStoreHTML(String(p.product_id || ''))}</span><span class="text-slate-400 shrink-0">Stock: ${Number(p.stock) || 0}</span></div>` +
+        `<h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${escapeStoreHTML(String(p.title || 'Product'))}</h3>` +
+        `<dl class="text-[11px] sm:text-xs space-y-0.5">` +
+        `<div class="flex justify-between gap-1"><dt class="text-slate-500">Wholesale</dt><dd class="font-bold">${bdt(Number(p.base_price) || 0)}</dd></div>` +
+        `<div class="flex justify-between gap-1"><dt class="text-slate-500 truncate">Customer price</dt><dd>${bdt(Number(p.final_selling_price) || 0)}</dd></div>` +
+        `<div class="flex justify-between gap-1"><dt class="text-slate-500">Your profit</dt><dd class="font-bold text-emerald-600">${bdt(Number(p.partner_commission) || 0)}</dd></div>` +
+        `</dl>` +
+        `<div class="mt-auto pt-1.5">` +
+        `<button type="button" onclick="importSdsProduct('${escapeStoreHTML(pid)}')" class="${saveCls} w-full rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? '✓ In your store' : 'Import to my store'}</button>` +
+        `</div></div></article>`;
+    }
+    async function importSdsProduct(pid) {
+      if (!user) { openModal('login'); toast('Login or try Seller Demo to import products'); return; }
+      const p = sdsProducts.find(x => String(x.product_id || x.system_id || '') === String(pid));
+      if (!p) return;
+      if (storeProducts.some(sp => (storeMeta.studio && storeMeta.studio.productsMeta && storeMeta.studio.productsMeta[String(sp.id)] && storeMeta.studio.productsMeta[String(sp.id)].sds_id === String(pid)) || sp.title === String(p.title || ''))) { toast('Already in your store!'); return; }
+      try { await ensureStoreRecord(); } catch (err) { toast('Store setup error: ' + (err.message || err)); return; }
+      const thumb = safeStoreImage(p.thumbnail) || safeStoreImage((p.images && p.images[0]) || '');
+      const newProd = { store_id: currentStore.id, title: String(p.title || 'Product'), price: Number(p.final_selling_price) || 0, image_url: thumb, is_bundle: false };
+      if (!isDemoMode && currentStore.id) {
+        const { data, error } = await sb.from('products').insert([newProd]).select().single();
+        if (error) { toast('Import error: ' + error.message); return; }
+        storeProducts.unshift(data);
+      } else {
+        newProd.id = 'SP-' + Date.now();
+        storeProducts.unshift(newProd);
+      }
+      storeMeta.studio = storeMeta.studio || {};
+      storeMeta.studio.productsMeta = storeMeta.studio.productsMeta || {};
+      storeMeta.studio.productsMeta[String(storeProducts[0].id)] = {
+        category: 'Smart DropShop BD',
+        sku: String(p.product_id || ''),
+        sds_id: String(p.product_id || ''), /* r85: kept for API ordering (Place New Order needs product_id) */
+        description: String(p.description || '').trim() || (String(p.title || '') + ' — sourced live from Smart DropShop BD.'),
+        stock: Number(p.stock) || 0,
+        status: 'Active',
+        sds_base_price: Number(p.base_price) || 0,
+        sds_commission: Number(p.partner_commission) || 0,
+        sds_delivery: p.delivery_rates || null
+      };
+      await saveStoreToSupabase(false);
+      if (window.studioPull) window.studioPull();
+      renderCatalog(); renderDashCatalog(); renderMyStore(); renderDash();
+      toast(`Imported "${newProd.title}" from Smart DropShop BD!`);
+    }
+    window.importSdsProduct = importSdsProduct;
+    dkSdsRenderBar(); /* r85: draw the source toggle on load */
 
     /* ---------- SHOPIFY / WOOCOMMERCE SYNC & CSV EXPORT ---------- */
     function openShopSyncByCatalogId(id) {
@@ -8053,7 +8211,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r84-sidebyside';
+        var V = 'r85-sds-api';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
