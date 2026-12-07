@@ -2865,17 +2865,10 @@
           <h3 class="text-lg font-extrabold">Create Support Ticket</h3><button onclick="closeTicketModal()" class="text-2xl leading-none">×</button>
         </div>
         <form id="ticketForm" class="space-y-3">
-          <input id="tkSubject" required placeholder="Ticket Subject" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-          <div class="grid grid-cols-2 gap-3"><select id="tkCat" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-              <option value="Order & Delivery">Order &amp; Delivery</option>
-              <option value="Take & Pay">Take &amp; Pay</option>
-              <option value="Product Query">Product Query</option>
-            </select><select id="tkPriority" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-              <option value="Normal">Normal</option>
-              <option value="High">High</option>
-            </select></div>
-          <select id="tkOrder" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></select>
-          <textarea id="tkMsg" required rows="3" placeholder="Describe your issue..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
+          <!-- r83: one simple query field + topic chips (was: category + priority + order dropdowns) -->
+          <input id="tkSubject" required placeholder="What is the query?" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+          <div id="tkChips" class="flex flex-wrap gap-1.5"></div>
+          <textarea id="tkMsg" required rows="3" placeholder="Describe your issue — the Support AI reads it instantly and answers right in the ticket..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
           <button class="dash-btn-primary font-bold w-full py-3 rounded-xl">Submit Ticket</button>
         </form>
       </div>
@@ -7567,8 +7560,18 @@
     }
 
     function openTicketModal(preId) {
-      $("tkOrder").innerHTML = `<option value="General">General</option>` + orders.map(o => `<option value="${o.id}">${o.customer_name} (${o.product_title})</option>`).join("");
-      if (preId) $("tkOrder").value = preId;
+      /* r83: topic chips (incl. Website problem) replace the old dropdowns */
+      window.dkTkChip = "";
+      const chipDefs = [["\ud83c\udf10 Website problem", "Website Problem"], ["\ud83d\udcb3 Payment & COD", "Payment & COD"], ["\ud83d\udce6 Order & Delivery", "Order & Delivery"], ["\ud83d\udecd\ufe0f Product question", "Product Query"], ["\ud83e\uddfe Take & Pay", "Take & Pay"]];
+      const chipBox = $("tkChips");
+      if (chipBox) {
+        chipBox.innerHTML = chipDefs.map(([label, val], i) => `<button type="button" data-tk-chip="${val}" class="tk-chip dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full ${i === 0 ? '' : ''}">${label}</button>`).join("");
+        chipBox.querySelectorAll("[data-tk-chip]").forEach(b => b.addEventListener("click", () => {
+          chipBox.querySelectorAll("[data-tk-chip]").forEach(x => x.classList.remove("dash-btn-primary"));
+          b.classList.add("dash-btn-primary");
+          window.dkTkChip = b.getAttribute("data-tk-chip");
+        }));
+      }
       $("ticketModal").classList.remove("hidden");
       $("ticketModal").classList.add("flex");
     }
@@ -7585,9 +7588,9 @@
         tickets.unshift({
           id,
           subject: $("tkSubject").value,
-          category: $("tkCat").value,
-          orderId: $("tkOrder").value,
-          priority: $("tkPriority").value,
+          category: (window.dkTkChip || "General"),
+          orderId: "General",
+          priority: "Normal",
           status: "Open",
           date: today(),
           messages: [{
@@ -7695,14 +7698,26 @@
         reply = "🌐 Every store gets <b>yourname.dokkanio.com</b> free. You can claim your store link in the editor, and connect your own domain (one domain per store). " + B("Open my store editor", "editor");
       } else if (q.includes("bkash") || q.includes("nagad") || q.includes("cod") || q.includes("cash on delivery") || q.includes("payment") || q.includes("pay")) {
         reply = "💳 Customers pay with <b>bKash, Nagad, Card or Cash on Delivery</b> — and delivery covers all <b>64 districts</b> of Bangladesh. Payments go directly to you. " + B("Open my store editor", "editor");
+      } else if (q.includes("refund") || q.includes("return") || q.includes("cancel")) {
+        reply = "↩️ <b>Refunds &amp; returns:</b> you set your store's policy — common practice is <b>7-day returns</b> if the product is unused. To refund a customer, send the money back via the method they paid with (bKash / Nagad / Card / COD cash), then mark the order cancelled in your dashboard. For a tricky case, press <b>📨 Send to Agent</b> and a human will handle it.";
+      } else if (q.includes("how long") || q.includes("when will") || q.includes("delivery time") || q.includes("shipping time") || q.includes("arrive") || q.includes("courier")) {
+        reply = "🚚 <b>Delivery time:</b> orders are delivered to all <b>64 districts</b> — typically <b>1–3 days inside Dhaka</b> and <b>2–5 days outside</b>, depending on the courier. Customers pay with bKash, Nagad, Card or Cash on Delivery.";
       } else if (q.includes("order")) {
         reply = "📦 Every order lands in your dashboard with the customer's name, phone, address and payment method. You fulfill it and mark it complete — your profit lands in your Dokkanio Wallet. " + B("Open my orders", "orders");
       } else if (q.includes("wallet") || q.includes("balance") || q.includes("withdraw") || q.includes("payout")) {
         reply = user ? `💳 Available Wallet Balance: <b class="text-emerald-600">${bdt(balance)}</b>. Withdraw anytime via bKash, Nagad, or Card in Settings.` : "Sellers receive profit directly in their Dokkanio Wallet and withdraw via bKash, Nagad, or Card.";
+      } else if (q.includes("delete") || q.includes("remove")) {
+        reply = "🗑️ <b>Deleting things:</b> in the editor's <b>Product &amp; Bundles</b> view, remove a product's variations, bundles or custom description with the ✕ chips. Dashboard sections can be deleted with their small delete badge and brought back with <b>Restore</b>. To remove a product from your store, open <b>Products</b> and remove it there — then <b>Save &amp; Publish</b>. " + B("Open my store editor", "editor");
       } else if (q.includes("product") || q.includes("import") || q.includes("catalog")) {
         reply = "🛍️ Add products from the Dokkanio catalog with one click, set your ৳ price, photos and description, and pick per-product options (variations, bundles). Only products you import or choose are shown in your store. " + B("Browse products", "products");
       } else if (q.includes("photo") || q.includes("image") || q.includes("picture")) {
         reply = "🖼️ Photos: products you import come with pictures, and you can set your own hero photo in the editor. If a photo ever fails to load it hides cleanly instead of showing a broken-image error. " + B("Open my store editor", "editor");
+      } else if (q.includes("broken") || q.includes("not working") || q.includes("error") || q.includes("bug") || q.includes("problem") || q.includes("weird") || q.includes("wrong") || q.includes("glitch") || q.includes("messed") || q.includes("website problem") || q.includes("site problem")) {
+        reply = "🌐 <b>Website problem — quick fixes:</b> <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor — publishing goes live in about a minute, <b>3)</b> if a photo fails it hides cleanly instead of showing a broken image. Still broken? Tell me exactly what you see (a screenshot helps) — or press <b>📨 Send to Agent</b> in your ticket and a human will take over. " + B("Open my store editor", "editor");
+      } else if (q.includes("log in") || q.includes("login") || q.includes("password") || q.includes("sign in") || q.includes("can't access") || q.includes("locked")) {
+        reply = "🔐 <b>Login help:</b> go to <b>dokkanio.com</b> and use the email + password you signed up with. Forgot the password? Tap <b>Forgot password</b> on the login box and follow the reset link. Still locked out? Send this ticket to an agent and we'll unlock you personally.";
+      } else if (q.includes("edit") || q.includes("change") || q.includes("rename") || q.includes("customize") || q.includes("update my")) {
+        reply = "✏️ <b>Editing:</b> store name, logo, hero text, photo, theme and layout live in the <b>Store Editor</b> — change anything, then press <b>Save &amp; Publish</b> and it's live in about a minute. Product prices, descriptions, variations, bundles and per-product discounts are in <b>Products → Product &amp; Bundles</b>. " + B("Open my store editor", "editor");
       } else if (q.includes("mobile") || q.includes("phone")) {
         reply = "📱 Stores are fully responsive — product pages switch to a single clean column on phones and the homepage fills the screen. If something looks stale on your phone, close the tab and reopen it (hard refresh).";
       } else if (q.includes("google") || q.includes("seo") || q.includes("sitemap") || q.includes("search")) {
@@ -8036,7 +8051,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r82-ticket-ai';
+        var V = 'r83-simple-query';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
