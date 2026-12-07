@@ -1988,6 +1988,24 @@
         text-transform: uppercase;
         color: var(--ink-muted, #888);
       }
+
+      /* --- ADDITIVE: MOBILE PRODUCT SECTION (r71: product cards, photos and buttons scale down to phone proportions) --- */
+      @media (max-width: 640px) {
+        .dk-store-root .section-container, #storePreviewRoot .section-container { padding: 26px 5% !important; }
+        .dk-store-root .dk-catalog-grid, #storePreviewRoot .dk-catalog-grid { gap: 14px !important; margin-top: 18px !important; }
+        .dk-store-root .dk-catalog-grid .product-config-card, #storePreviewRoot .dk-catalog-grid .product-config-card { padding: 13px !important; }
+        .dk-store-root .product-config-card, #storePreviewRoot .product-config-card { padding: 15px !important; }
+        .dk-store-root .dk-card-photo-real, #storePreviewRoot .dk-card-photo-real { border-radius: 10px !important; margin-bottom: 10px !important; max-height: 280px !important; }
+        .dk-store-root .dk-card-photo, #storePreviewRoot .dk-card-photo { border-radius: 10px !important; }
+        .dk-store-root .sync-tag, #storePreviewRoot .sync-tag { font-size: 8.5px !important; padding: 4px 8px !important; margin-bottom: 10px !important; }
+        .dk-store-root .product-price-display, #storePreviewRoot .product-price-display { font-size: 16px !important; margin-bottom: 12px !important; }
+        .dk-store-root .dk-real-checkout, #storePreviewRoot .dk-real-checkout { padding: 11px 16px !important; font-size: 10.5px !important; margin-top: 12px !important; }
+        .dk-store-root .dk-cat-cta, #storePreviewRoot .dk-cat-cta { padding: 10px 16px !important; font-size: 10.5px !important; margin-top: 14px !important; }
+        .dk-store-root #view-product .product-config-card, #storePreviewRoot #view-product .product-config-card { padding: 14px !important; }
+        .dk-store-root #view-product .product-title, #storePreviewRoot #view-product .product-title { font-size: 17px !important; }
+        .dk-store-root #view-product .product-price-display, #storePreviewRoot #view-product .product-price-display { font-size: 18px !important; }
+        .dk-store-root .dk-detail-media, #storePreviewRoot .dk-detail-media { border-radius: 12px !important; }
+      }
     </style>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
@@ -7771,7 +7789,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r70-wizard-domain';
+        var V = 'r71-mobile-product';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
