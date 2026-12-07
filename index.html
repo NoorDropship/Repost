@@ -1890,11 +1890,14 @@
         color: #1f2329 !important;
         border-radius: 10px !important;
       }
+      /* r86: selected option UNMISTAKABLE (solid blue fill) + options clearly clickable */
       #view-product .var-pill.active, .dk-feat-detail .var-pill.active {
         border-color: #2d5fe0 !important;
-        background: rgba(45, 95, 224, 0.06) !important;
-        color: #1d4ed0 !important;
+        background: linear-gradient(135deg, #4d8bff, #2d5fe0) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35) !important;
       }
+      .var-pill, .bundle-card { cursor: pointer; }
       #view-product .bundle-card, .dk-feat-detail .bundle-card {
         background: #ffffff !important;
         border: 1.5px solid #e5e7eb !important;
@@ -1903,7 +1906,8 @@
       }
       #view-product .bundle-card.active, .dk-feat-detail .bundle-card.active {
         border-color: #2d5fe0 !important;
-        background: rgba(45, 95, 224, 0.06) !important;
+        background: rgba(45, 95, 224, 0.10) !important;
+        box-shadow: 0 0 0 2px rgba(45, 95, 224, 0.35) !important;
       }
       #view-product .btn-primary, .dk-feat-detail .btn-primary {
         background: linear-gradient(135deg, #2d5fe0, #1d4ed0) !important;
@@ -2938,7 +2942,7 @@
     const DK_U_PROOF = [
       ['Nationwide Delivery', 'Delivered to all 64 districts across Bangladesh \u2014 fast, careful shipping right to your door.'],
       ['Easy Payments', 'Pay with bKash, Nagad, Card or Cash on Delivery \u2014 whatever is easiest for you.'],
-      ['Quality Checked', 'Every product is checked before dispatch \u2014 authentic items, honest prices, no surprises.']
+      ['Trusted Support', 'Real help on chat and email whenever you need it \u2014 before and after your order.']
     ];
     Object.keys(window.DK_AI_NICHES).forEach(function (k) { window.DK_AI_NICHES[k].proof = DK_U_PROOF; });
   } catch (_) {}
@@ -4059,7 +4063,7 @@
     $("dashSearch").oninput = renderDashCatalog;
 
     /* ---------- r85: SMART DROPSHOP BD LIVE API — real products from https://smartdropshopbdapi.rsmtechworld.com ---------- */
-    var sdsProducts = [], sdsSource = 'dk', sdsLoading = false, sdsErr = '';
+    var sdsProducts = [], sdsSource = 'sds', sdsLoading = false, sdsErr = ''; /* r86: single catalog = Smart DropShop BD live API (toggle removed) */
     const SDS_API_BASE = 'https://rsmtechworld.com/api/v1/dropshopbdstore';
     function sdsKeys() {
       let k = '', s = '';
@@ -4070,12 +4074,9 @@
     }
     function sdsConnected() { const k = sdsKeys(); return !!(k.key && k.secret); }
     function dkSdsRenderBar() {
-      const toggle = `<div class="flex flex-wrap items-center gap-2">` +
-        `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🏠 Dokkanio Catalog</button>` +
-        `<button type="button" onclick="dkSdsToggle('sds')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'sds' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🔗 Smart DropShop BD — Live API</button>` +
-        `</div>`;
-      const panel = sdsSource === 'sds' ? sdsPanelHTML() : '';
-      [document.getElementById('sdsBar'), document.getElementById('sdsBarDash')].forEach(b => { if (b) b.innerHTML = toggle + panel; });
+      /* r86: no more source toggle — Smart DropShop BD IS the catalog */
+      const panel = sdsPanelHTML();
+      [document.getElementById('sdsBar'), document.getElementById('sdsBarDash')].forEach(b => { if (b) b.innerHTML = panel; });
       const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
       try {
         if (kEl && storeMeta && storeMeta.sds_api_key && !kEl.value) kEl.value = storeMeta.sds_api_key;
@@ -4112,8 +4113,7 @@
       }
       return all;
     }
-    function dkSdsToggle(src) { sdsSource = (src === 'sds') ? 'sds' : 'dk'; sdsErr = ''; renderCatalog(); renderDashCatalog(); }
-    window.dkSdsToggle = dkSdsToggle; window.dkSdsRenderBar = dkSdsRenderBar;
+    window.dkSdsRenderBar = dkSdsRenderBar; /* r86: dkSdsToggle removed with the two-catalog toggle */
     async function dkSdsConnect() {
       const kEl = document.getElementById('sdsKey'), sEl = document.getElementById('sdsSecret');
       const key = (kEl && kEl.value.trim()) || (storeMeta && storeMeta.sds_api_key) || '';
@@ -6407,8 +6407,9 @@
         const pctOf = o => { const v = (o && Number(o.discountPct)) || 0; return (v > 0 && v <= 90) ? Math.round(v) : 0; };
         const effBase = (o, price) => { const p = Math.round(Number(price) || 0); const pc = pctOf(o); return pc ? Math.round(p * (1 - pc / 100)) : p; };
         /* r84: side-by-side — struck original + % Off badge sit inline next to the price (flex row) */
-        const discBadge = (o, price) => { const pc = pctOf(o); return pc ? '<div id="dkProdDiscount" style="display:flex; align-items:baseline; gap:8px; font-size:13px; color:var(--ink-muted);"><s style="opacity:0.55;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : '<div id="dkProdDiscount" style="display:none;"></div>'; };
-        const discTag = (o, price) => { const pc = pctOf(o); return pc ? '<div style="display:flex; align-items:baseline; gap:8px; font-size:13px; color:var(--ink-muted);"><s style="opacity:0.55;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : ''; };
+        /* r86: struck original price is PROMINENT next to the live price (big, readable) */
+        const discBadge = (o, price) => { const pc = pctOf(o); return pc ? '<div id="dkProdDiscount" style="display:flex; align-items:baseline; gap:10px;"><s style="font-size:18px; font-weight:600; color:#94a3b8;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : '<div id="dkProdDiscount" style="display:none;"></div>'; };
+        const discTag = (o, price) => { const pc = pctOf(o); return pc ? '<div style="display:flex; align-items:baseline; gap:8px;"><s style="font-size:15px; font-weight:600; color:#94a3b8;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : ''; };
         const priceRow = (inner, mb) => '<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:' + (mb || 24) + 'px;">' + inner + '</div>'; /* r84 */
         const cards = prods.length ? prods.map((p, ci) => {
           const title = p.title || p.name || 'Product';
@@ -6838,6 +6839,9 @@
           const total = unit * st.qty * (1 - st.discount);
           setTxtP('#prodPriceDisplay', fmt(total));
           setTxt('#checkoutTotal', fmt(total));
+          /* r86: keep the struck original in sync with the chosen tier (raw list price x quantity) */
+          const dbeR = pshow('#dkProdDiscount');
+          if (dbeR) { const sEl = dbeR.querySelector('s'); const raw = Math.round(Number((st.product && st.product.price) || 0)) || 0; if (sEl && raw > 0) sEl.textContent = fmt(raw * st.qty); }
           canvas.querySelectorAll('.dk-nav-count').forEach(el => { el.textContent = String(st.qty); });
         }
 
@@ -6887,7 +6891,7 @@
           /* r78+r79+r80: apply this product's display options (hide variations/colors or bundles; custom labels; owner-built lists; discount + description) */
           const dbe = pshow('#dkProdDiscount');
           if (dbe) {
-            if (dkPct > 0 && dkPct <= 90) { dbe.innerHTML = '<s style="opacity:0.55;">' + fmt(dkRawPrice) + '</s><span class="bundle-badge">' + Math.round(dkPct) + '% Off</span>'; dbe.style.display = 'flex'; } /* r84: flex keeps struck price + badge inline beside the price */
+            if (dkPct > 0 && dkPct <= 90) { dbe.innerHTML = '<s style="font-size:18px; font-weight:600; color:#94a3b8;">' + fmt(dkRawPrice) + '</s><span class="bundle-badge">' + Math.round(dkPct) + '% Off</span>'; dbe.style.display = 'flex'; } /* r84+r86: struck original big and readable beside the live price */
             else { dbe.innerHTML = ''; dbe.style.display = 'none'; }
           }
           const mVarsList = (popt && Array.isArray(popt.varsList)) ? popt.varsList : null;
@@ -7722,7 +7726,8 @@
     function openTicketModal(preId) {
       /* r83: topic chips (incl. Website problem) replace the old dropdowns */
       window.dkTkChip = "";
-      const chipDefs = [["\ud83c\udf10 Website problem", "Website Problem"], ["\ud83d\udcb3 Payment & COD", "Payment & COD"], ["\ud83d\udce6 Order & Delivery", "Order & Delivery"], ["\ud83d\udecd\ufe0f Product question", "Product Query"], ["\ud83e\uddfe Take & Pay", "Take & Pay"]];
+      /* r86: plain-text chips (emojis removed); data-tk-chip values unchanged for AI routing */
+      const chipDefs = [["Website problem", "Website Problem"], ["Payment & COD", "Payment & COD"], ["Order & Delivery", "Order & Delivery"], ["Product question", "Product Query"], ["Take & Pay", "Take & Pay"]];
       const chipBox = $("tkChips");
       if (chipBox) {
         chipBox.innerHTML = chipDefs.map(([label, val], i) => `<button type="button" data-tk-chip="${val}" class="tk-chip dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full ${i === 0 ? '' : ''}">${label}</button>`).join("");
@@ -8211,7 +8216,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r85-sds-api';
+        var V = 'r86-live-options';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
