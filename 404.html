@@ -1834,12 +1834,12 @@
     </style>
     <style id="dkProductRestyle">
       /* --- ADDITIVE: PRODUCT PAGE RESTYLE (Alibaba-style: big square photo on light studio sheet, clean white details card, bold blue buy button; editor preview + live store) --- */
-      #view-product .product-studio-grid {
+      #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid {
         grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) !important;
         gap: 30px !important;
         align-items: stretch !important;
       }
-      #view-product .sync-spec-card {
+      #view-product .sync-spec-card, .dk-feat-detail .sync-spec-card {
         background: #f5f5f7 !important;
         border: none !important;
         border-radius: 18px !important;
@@ -1849,19 +1849,19 @@
         position: sticky;
         top: 90px;
       }
-      #view-product .dk-detail-media {
+      #view-product .dk-detail-media, .dk-feat-detail .dk-detail-media {
         border-radius: 0 !important;
         background: transparent !important;
         box-shadow: none !important;
       }
-      #view-product .dk-detail-thumbs {
+      #view-product .dk-detail-thumbs, .dk-feat-detail .dk-detail-thumbs {
         padding: 10px 12px 14px !important;
         gap: 8px !important;
         justify-content: flex-start !important;
       }
-      #view-product .dk-thumb { border-radius: 10px !important; }
-      #view-product .dk-thumb.active { border-color: #2d5fe0 !important; }
-      #view-product .product-config-card {
+      #view-product .dk-thumb, .dk-feat-detail .dk-thumb { border-radius: 10px !important; }
+      #view-product .dk-thumb.active, .dk-feat-detail .dk-thumb.active { border-color: #2d5fe0 !important; }
+      #view-product .product-config-card, .dk-feat-detail .product-config-card {
         background: #ffffff !important;
         border: 1px solid #ececf1 !important;
         border-radius: 18px !important;
@@ -1869,43 +1869,43 @@
         padding: 26px 26px 22px !important;
         color: #1f2329 !important;
       }
-      #view-product .product-config-card .hero-eyebrow { color: #6b7280 !important; }
-      #view-product .product-title {
+      #view-product .product-config-card .hero-eyebrow, .dk-feat-detail .product-config-card .hero-eyebrow { color: #6b7280 !important; }
+      #view-product .product-title, .dk-feat-detail .product-title {
         font-size: clamp(20px, 2.2vw, 28px) !important;
         line-height: 1.3 !important;
         color: #1f2329 !important;
         margin-bottom: 12px !important;
       }
-      #view-product .product-price-display {
+      #view-product .product-price-display, .dk-feat-detail .product-price-display {
         font-size: clamp(24px, 2.4vw, 30px) !important;
         color: #ff6a00 !important;
         font-weight: 800 !important;
         margin-bottom: 18px !important;
       }
-      #view-product .option-label { color: #6b7280 !important; font-size: 12.5px !important; }
-      #view-product .option-group { margin-bottom: 16px !important; }
-      #view-product .var-pill {
+      #view-product .option-label, .dk-feat-detail .option-label { color: #6b7280 !important; font-size: 12.5px !important; }
+      #view-product .option-group, .dk-feat-detail .option-group { margin-bottom: 16px !important; }
+      #view-product .var-pill, .dk-feat-detail .var-pill {
         background: #ffffff !important;
         border: 1.5px solid #e5e7eb !important;
         color: #1f2329 !important;
         border-radius: 10px !important;
       }
-      #view-product .var-pill.active {
+      #view-product .var-pill.active, .dk-feat-detail .var-pill.active {
         border-color: #2d5fe0 !important;
         background: rgba(45, 95, 224, 0.06) !important;
         color: #1d4ed0 !important;
       }
-      #view-product .bundle-card {
+      #view-product .bundle-card, .dk-feat-detail .bundle-card {
         background: #ffffff !important;
         border: 1.5px solid #e5e7eb !important;
         color: #1f2329 !important;
         border-radius: 12px !important;
       }
-      #view-product .bundle-card.active {
+      #view-product .bundle-card.active, .dk-feat-detail .bundle-card.active {
         border-color: #2d5fe0 !important;
         background: rgba(45, 95, 224, 0.06) !important;
       }
-      #view-product .btn-primary {
+      #view-product .btn-primary, .dk-feat-detail .btn-primary {
         background: linear-gradient(135deg, #2d5fe0, #1d4ed0) !important;
         color: #ffffff !important;
         border-radius: 12px !important;
@@ -1914,7 +1914,7 @@
         font-weight: 800 !important;
         box-shadow: 0 10px 26px rgba(29, 78, 216, 0.30) !important;
       }
-      #view-product .sync-spec-card .dk-prod-desc {
+      #view-product .sync-spec-card .dk-prod-desc, .dk-feat-detail .sync-spec-card .dk-prod-desc {
         display: none;
         padding: 14px 16px 20px;
         border-top: 1px solid #e6e8ee;
@@ -1924,10 +1924,10 @@
         color: #4b5563;
       }
       @media (max-width: 960px) {
-        #view-product .product-studio-grid { grid-template-columns: 1fr !important; }
-        #view-product .product-studio-grid { gap: 14px !important; }
-        #view-product .sync-spec-card { position: static !important; }
-        #view-product .sync-spec-card .dk-prod-desc { padding: 12px 14px 16px; }
+        #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { grid-template-columns: 1fr !important; }
+        #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { gap: 14px !important; }
+        #view-product .sync-spec-card, .dk-feat-detail .sync-spec-card { position: static !important; }
+        #view-product .sync-spec-card .dk-prod-desc, .dk-feat-detail .sync-spec-card .dk-prod-desc { padding: 12px 14px 16px; }
       }
 
       /* --- ADDITIVE: MOBILE TAP FIX (product cards and CTAs are clearly tappable on phones) --- */
@@ -2001,9 +2001,9 @@
         .dk-store-root .product-price-display, #storePreviewRoot .product-price-display { font-size: 16px !important; margin-bottom: 12px !important; }
         .dk-store-root .dk-real-checkout, #storePreviewRoot .dk-real-checkout { padding: 11px 16px !important; font-size: 10.5px !important; margin-top: 12px !important; }
         .dk-store-root .dk-cat-cta, #storePreviewRoot .dk-cat-cta { padding: 10px 16px !important; font-size: 10.5px !important; margin-top: 14px !important; }
-        .dk-store-root #view-product .product-config-card, #storePreviewRoot #view-product .product-config-card { padding: 14px !important; }
-        .dk-store-root #view-product .product-title, #storePreviewRoot #view-product .product-title { font-size: 17px !important; }
-        .dk-store-root #view-product .product-price-display, #storePreviewRoot #view-product .product-price-display { font-size: 18px !important; }
+        .dk-store-root #view-product .product-config-card, #storePreviewRoot #view-product .product-config-card, .dk-feat-detail .product-config-card, #storePreviewRoot #view-product .product-config-card { padding: 14px !important; }
+        .dk-store-root #view-product .product-title, #storePreviewRoot #view-product .product-title, .dk-feat-detail .product-title, #storePreviewRoot #view-product .product-title { font-size: 17px !important; }
+        .dk-store-root #view-product .product-price-display, #storePreviewRoot #view-product .product-price-display, .dk-feat-detail .product-price-display, #storePreviewRoot #view-product .product-price-display { font-size: 18px !important; }
         .dk-store-root .dk-detail-media, #storePreviewRoot .dk-detail-media { border-radius: 12px !important; }
       }
     </style>
@@ -6271,7 +6271,7 @@
           const fTitle = featProd.title || featProd.name || 'Product';
           const fBase = Math.round(Number(featProd.price) || 0);
           const fPid = dkEsc(String(featProd.id ?? fTitle));
-          featHome = '<section class="section-container" data-product-id="' + fPid + '">' +
+          featHome = '<section class="section-container dk-feat-detail" data-product-id="' + fPid + '">' +
             '<div class="product-studio-grid">' +
               '<div class="sync-spec-card">' +
                 '<div class="dk-detail-media" id="dkProdMedia" style="display:none;"><img alt="Product photo" /></div>' +
@@ -6636,6 +6636,7 @@
           const gallery = (window.dkProductImageList ? window.dkProductImageList(title, p.image_url) : [(p.image_url || (window.dkCatalogPhotoFor ? window.dkCatalogPhotoFor(title) : '') || '')]);
           if (pm) {
             const im = pm.querySelector('img');
+            im.onerror = function () { pm.style.display = 'none'; }; /* r76: a failed photo hides cleanly instead of showing a broken-image error */
             if (gallery.length) { im.src = gallery[0]; pm.style.display = 'block'; } else { im.removeAttribute('src'); pm.style.display = 'none'; }
           }
           if (thumbs) {
@@ -7815,7 +7816,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r75-featured-detail';
+        var V = 'r76-feat-mobile';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
