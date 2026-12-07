@@ -1,1 +1,1 @@
-r92-compact-product
+r93-editor-parts
