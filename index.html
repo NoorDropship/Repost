@@ -6686,6 +6686,11 @@
                     r.__dkProducts = Array.isArray(products) ? products.slice() : [];
                     r.__dkMeta = (meta && typeof meta === 'object') ? meta : {}; /* r78: per-product display options read from store meta */
                     try { if (meta && meta.dk_theme && meta.dk_theme.vars) dkApplyRootTheme(r, meta.dk_theme.vars); } catch (_e1) {}
+                    /* r96: if an earlier pass already wired this canvas (meta landed late), re-apply the owner lists now */
+                    try {
+                      const cv0 = r.querySelector('#storeCanvas[data-dk-mirror="1"]');
+                      if (cv0 && cv0.dataset.dkMirrorWired === '1' && typeof window.dkMirrorReapply === 'function') window.dkMirrorReapply(r);
+                    } catch (_e0) {}
                     try { dkWireMirror(r); } catch (_e2) {}
                   }
                 } catch (_e) {}
@@ -7221,6 +7226,15 @@
           if (firstP) mSync(firstP); /* r75: featured mode = product detail already selected */
 
         } catch (_e) {}
+
+        /* r96: bulletproof re-sync hook — re-applies the owner's real variations/bundles to whatever
+           product is currently shown, so a detail view painted before store meta landed can never
+           keep showing the demo defaults (the "right until I click inside" bug class) */
+        try {
+          window.dkMirrorReapply = function (rootEl) {
+            try { const cur = rootEl && rootEl.__dkCurrent; if (cur) mSync(cur); } catch (_e) {}
+          };
+        } catch (_e) {}
       }
 
       try {
@@ -7230,7 +7244,15 @@
           /* r90: wire AFTER the mirror wrapper's 60ms meta pass - wiring earlier ran the first mSync before root.__dkMeta existed, so stores showed default variations/bundles until a click */
           Promise.resolve(p).then(() => {
             setTimeout(() => {
-              try { dkWireMirror(document.getElementById('publicStoreRoot')); } catch (_e) {}
+              try {
+                const rr = document.getElementById('publicStoreRoot');
+                dkWireMirror(rr);
+                /* r96: if the canvas was already wired before meta arrived, re-apply the owner's real variations/bundles */
+                try {
+                  const cv = rr && rr.querySelector('#storeCanvas[data-dk-mirror="1"]');
+                  if (cv && cv.dataset.dkMirrorWired === '1' && typeof window.dkMirrorReapply === 'function') window.dkMirrorReapply(rr);
+                } catch (_e1) {}
+              } catch (_e) {}
             }, 120);
           }).catch(() => {});
           return p;
@@ -8270,7 +8292,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r95-wizard-quiet';
+        var V = 'r96-oneslug-resync';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };

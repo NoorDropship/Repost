@@ -1,1 +1,1 @@
-r95-wizard-quiet
+r96-oneslug-resync
