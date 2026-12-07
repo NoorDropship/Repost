@@ -1,1 +1,1 @@
-r93-editor-parts
+r95-wizard-quiet
