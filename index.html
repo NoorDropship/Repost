@@ -2277,7 +2277,6 @@
                   <button type="button" onclick="setLang('en')" class="lang-btn-en px-2 py-1 rounded-lg transition">EN</button>
                   <button type="button" onclick="setLang('bn')" class="lang-btn-bn px-2 py-1 rounded-lg transition">বাংলা</button>
                 </div>
-                <button onclick="toggleAI()" class="dash-btn-soft text-[11px] sm:text-xs font-bold px-2.5 py-2 rounded-xl flex items-center gap-1"> <span data-i18n="aiBtnLabel">Support AI</span></button>
                 <button onclick="openShopSyncModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl shadow-sm transition"> Add to Shopify / WooCommerce</button>
                 <button onclick="panel('settings');setSettingsTab('takepay')" class="text-[11px] sm:text-xs dash-btn-soft rounded-xl px-2.5 sm:px-3 py-2 flex items-center gap-1 font-semibold">
                   <span data-i18n="availBal">Avail:</span> <b id="balChip" class="grad-text font-extrabold">৳0</b>
@@ -2723,12 +2722,8 @@
       </div>
     </footer>
 
-    <!-- ============ DOKKANIO AI ASSISTANT WIDGET ============ -->
-    <button id="aiFab" onclick="toggleAI()" class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 dash-btn-primary rounded-full px-4 py-3 font-extrabold text-sm flex items-center gap-2 shadow-2xl">
-      <span></span><span data-i18n="aiBtnLabel">Support AI</span>
-    </button>
-
-    <div id="aiBox" class="hidden fixed bottom-20 left-3 right-3 sm:left-auto sm:right-5 sm:w-[390px] z-50 glass-card rounded-3xl overflow-hidden flex-col shadow-2xl border border-sky-200">
+    <!-- ============ DOKKANIO AI (r82: no standalone button — the AI lives inside support tickets) ============ -->
+    <div id="aiBox" style="display:none;" class="hidden fixed bottom-20 left-3 right-3 sm:left-auto sm:right-5 sm:w-[390px] z-50 glass-card rounded-3xl overflow-hidden flex-col shadow-2xl border border-sky-200">
       <div class="dash-btn-primary px-4 py-3.5 flex items-center justify-between">
         <div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-base"></span>
           <div>
@@ -4437,6 +4432,7 @@
       ];
       ledger = [];
       tickets = [];
+      dkLoadTickets();
       enterDashboardUI();
       subscribeRealtimeOrders();
     }
@@ -7500,10 +7496,13 @@
       $("ticketList").innerHTML = visible.length ? visible.map(tk => `<button onclick="activeTicketId='${tk.id}';renderTickets()" class="w-full text-left rounded-2xl p-3.5 border ${activeTicketId===tk.id?'bg-white border-blue-500 shadow':'bg-white/60 border-slate-200'}"><div class="flex justify-between text-xs font-bold text-blue-700"><span>${tk.id}</span><span>${tk.status}</span></div><p class="font-bold text-sm mt-1">${tk.subject}</p></button>`).join("") : `<p class="text-sm text-slate-400 p-4 text-center">No tickets.</p>`;
       const act = tickets.find(tk => tk.id === activeTicketId) || visible[0];
       if (!act) {
-        $("ticketThread").innerHTML = `<div class="m-auto text-sm text-slate-400">Create a support ticket to message Dokkanio Hub.</div>`;
+        $("ticketThread").innerHTML = `<div class="m-auto text-sm text-slate-400">Create a support ticket — the Support AI answers instantly inside the ticket, and you can send it to a human agent anytime.</div>`;
         return;
       }
-      $("ticketThread").innerHTML = `<div class="pb-3 border-b flex justify-between items-center"><h3 class="font-bold">${act.subject}</h3><button onclick="toggleTicketResolved('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">${act.status==='Resolved'?'Reopen':'Mark Resolved'}</button></div><div class="flex-1 py-4 space-y-2 overflow-y-auto max-h-[260px]">${act.messages.map(m=>`<div class="flex flex-col ${m.sender==='You'?'items-end':'items-start'}"><div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm ${m.sender==='You'?'dash-btn-primary':'bg-white border'}"><b>${m.sender}:</b> ${m.text}</div></div>`).join("")}</div><form onsubmit="sendTicketReply(event,'${act.id}')" class="pt-3 border-t flex gap-2"><input id="tkReplyInput" required placeholder="Reply..." class="flex-1 bg-white border rounded-xl px-3 py-2 text-xs"><button class="dash-btn-primary px-4 py-2 rounded-xl text-xs font-bold">Send</button></form>`;
+      const agentCtl = act.escalated
+        ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-700 uppercase tracking-wide">📨 With Agent</span>`
+        : `<button onclick="sendTicketToAgent('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">📨 Send to Agent</button>`;
+      $("ticketThread").innerHTML = `<div class="pb-3 border-b flex justify-between items-center gap-2"><h3 class="font-bold">${act.subject}</h3><div class="flex items-center gap-1.5 shrink-0">${agentCtl}<button onclick="toggleTicketResolved('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">${act.status==='Resolved'?'Reopen':'Mark Resolved'}</button></div></div><div class="flex-1 py-4 space-y-2 overflow-y-auto max-h-[260px]">${act.messages.map(m=>`<div class="flex flex-col ${m.sender==='You'?'items-end':(m.sender==='System'?'items-center':'items-start')}"><div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm ${m.sender==='You'?'dash-btn-primary':(m.sender==='System'?'bg-slate-100 text-slate-500 italic':'bg-white border')}"><b>${m.sender}:</b> ${m.text}</div></div>`).join("")}</div><form onsubmit="sendTicketReply(event,'${act.id}')" class="pt-3 border-t flex gap-2"><input id="tkReplyInput" required placeholder="${act.escalated?'Reply (your agent will see this)...':'Ask the Support AI or reply...'}" class="flex-1 bg-white border rounded-xl px-3 py-2 text-xs"><button class="dash-btn-primary px-4 py-2 rounded-xl text-xs font-bold">Send</button></form>`;
     }
 
     function sendTicketReply(e, id) {
@@ -7516,16 +7515,48 @@
         text: msg,
         time: "Now"
       });
+      dkSaveTickets();
       renderTickets();
       setTimeout(() => {
-        tk.messages.push({
-          sender: "Dokkanio Support",
-          text: "Thanks! Our Dhaka Hub team has noted your update for " + tk.id + ".",
-          time: "Now"
-        });
+        if (tk.escalated) {
+          tk.messages.push({
+            sender: "System",
+            text: "📨 Your message is with our agent — they will reply right here.",
+            time: "Now"
+          });
+        } else {
+          tk.messages.push({
+            sender: "Support AI",
+            text: dkAiBrain(msg, true),
+            time: "Now"
+          });
+        }
+        dkSaveTickets();
         renderTickets();
-      }, 450);
+      }, 500);
     }
+
+    /* r82: hand the ticket to a human agent (admin) — AI stops auto-answering this ticket */
+    function sendTicketToAgent(id) {
+      const tk = tickets.find(x => x.id === id);
+      if (!tk) return;
+      tk.escalated = true;
+      tk.status = "In Progress";
+      tk.messages.push({
+        sender: "System",
+        text: "📨 Sent to a human agent — the Dokkanio team will reply right here.",
+        time: "Now"
+      });
+      try { sb.from("tickets").insert({ ticket_id: tk.id, subject: tk.subject, status: tk.status, escalated: true, messages: tk.messages, created_at: new Date().toISOString() }).then(() => {}, () => {}); } catch (_) {}
+      dkSaveTickets();
+      renderTickets();
+      toast("Ticket " + id + " sent to the Dokkanio team ✅");
+    }
+
+    /* r82: tickets survive refresh — saved per account in this browser */
+    function dkTicketKey() { try { return "dk_tickets_" + (user && user.email ? user.email : "guest"); } catch (_) { return "dk_tickets_guest"; } }
+    function dkSaveTickets() { try { localStorage.setItem(dkTicketKey(), JSON.stringify(tickets)); } catch (_) {} }
+    function dkLoadTickets() { try { const sv = JSON.parse(localStorage.getItem(dkTicketKey()) || "[]"); if (Array.isArray(sv) && sv.length) tickets = sv; } catch (_) {} }
 
     function toggleTicketResolved(id) {
       const tk = tickets.find(x => x.id === id);
@@ -7550,6 +7581,7 @@
       if ($('ticketForm')) $("ticketForm").onsubmit = e => {
         e.preventDefault();
         const id = "TK-" + (204 + tickets.length);
+        const firstMsg = $("tkMsg").value;
         tickets.unshift({
           id,
           subject: $("tkSubject").value,
@@ -7560,7 +7592,7 @@
           date: today(),
           messages: [{
             sender: "You",
-            text: $("tkMsg").value,
+            text: firstMsg,
             time: "Now"
           }]
         });
@@ -7569,6 +7601,15 @@
         e.target.reset();
         renderTickets();
         toast("Ticket " + id + " created!");
+        /* r82: the Support AI immediately reads the ticket and answers inside it */
+        setTimeout(() => {
+          const tk = tickets.find(x => x.id === id);
+          if (tk && !tk.escalated) {
+            tk.messages.push({ sender: "Support AI", text: dkAiBrain(firstMsg, true), time: "Now" });
+            dkSaveTickets();
+            renderTickets();
+          }
+        }, 600);
       };
 
     /* ---------- DOKKANIO AI ASSISTANT WIDGET ---------- */
@@ -7580,13 +7621,7 @@
       renderAI();
     }
 
-    function toggleAI() {
-      const box = $("aiBox");
-      const h = box.classList.contains("hidden");
-      box.classList.toggle("hidden", !h);
-      box.classList.toggle("flex", h);
-      if (h && !aiHistory.length) initAI();
-    }
+    function toggleAI() { /* r82: standalone AI widget removed — the Support AI now answers inside support tickets */ }
 
     function renderAI() {
       const box = $("aiMessages");
@@ -7623,9 +7658,8 @@
       aiHistory.push({ role: "ai", html: "🎫 Sure! Let's file a support ticket.<br><b>Step 1 of 2:</b> Type a short <b>subject</b> for your ticket (for example: <i>My storefront photo is not showing</i>)." });
       renderAI();
     }
-    function processAI(text) {
-      if (!text.trim()) return;
-      aiHistory.push({ role: "user", html: text.replace(/</g, "&lt;") });
+    /* r82: AI brain shared by the (hidden) widget and the support-ticket conversation */
+    function dkAiBrain(text, inTicket) {
       const q = text.toLowerCase();
       let reply = "";
       const B = dkSupportAction;
@@ -7639,10 +7673,14 @@
         activeTicketId = id;
         dkTicketStep = 0;
         dkTicketSubject = '';
+        try {
+          const tkNew = tickets.find(x => x.id === id);
+          if (tkNew) { tkNew.messages.push({ sender: "Support AI", text: dkAiBrain(text, true), time: "Now" }); dkSaveTickets(); }
+        } catch (_) {}
         try { renderTickets(); } catch (_) {}
         try { toast("Ticket " + id + " created!"); } catch (_) {}
-        reply = "✅ Ticket <b>" + id + "</b> created! Our team replies inside <b>Support → Tickets</b> — you'll get updates right there. " + B("Open my tickets", "tickets");
-      } else if (/(create|open|file|new)[^.]*(ticket|complaint|request)|support ticket|^ticket|complaint/i.test(q)) {
+        reply = "✅ Ticket <b>" + id + "</b> created! I've already answered inside it — and you can press <b>📨 Send to Agent</b> in the ticket anytime for a human. " + B("Open my tickets", "tickets");
+      } else if (!inTicket && /(create|open|file|new)[^.]*(ticket|complaint|request)|support ticket|^ticket|complaint/i.test(q)) {
         dkSupportStartTicket();
         return;
       } else if (q.includes("not updating") || q.includes("nothing changed") || q.includes("still shows") || q.includes("old version") || q.includes("stuck") || q.includes("refresh")) {
@@ -7671,9 +7709,17 @@
         reply = "🔎 Your storefront ships with sitemap.xml, robots.txt and structured data for Google. New stores usually appear in Google search within a few days to 2 weeks.";
       } else if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("salam")) {
         reply = user ? `Hello <b>${user.name}</b>! 👋 Ask me anything about your store — or type <i>ticket</i> to reach the team.` : "Hello! 👋 Ask me anything about building your store — or type <i>ticket</i> to reach the team.";
+      } else if (inTicket) {
+        reply = "🤔 I couldn't find a ready fix for that one. Press the <b>📨 Send to Agent</b> button above and a human from our team will take over this ticket personally.";
       } else {
         reply = "🤔 I couldn't find a ready guide for that, but the team can help you personally. " + B("🎫 Create a ticket", "ticket");
       }
+      return reply;
+    }
+    function processAI(text) {
+      if (!text.trim()) return;
+      aiHistory.push({ role: "user", html: text.replace(/</g, "&lt;") });
+      const reply = dkAiBrain(text, false);
       aiHistory.push({ role: "ai", html: reply });
       renderAI();
     }
@@ -7990,7 +8036,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r81-checkout-fix';
+        var V = 'r82-ticket-ai';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
