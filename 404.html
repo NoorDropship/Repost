@@ -4019,6 +4019,142 @@
       toast(`Imported "${title}" to your Dokkanio store!`);
     }
 
+    /* ---------- r101: LIVE SUPPLIER CATALOG — the old demo catalog is replaced everywhere by the bot-scraped supplier products (Supabase store slug: catalog) ---------- */
+    var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All';
+    function dkSupCatMarkup() {
+      let m = 10;
+      try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
+      return m;
+    }
+    async function dkSupCatLoad() {
+      if (dkSupCatLoaded || dkSupCatLoading) return;
+      dkSupCatLoading = true;
+      try {
+        const h = { apikey: SUPABASE_KEY };
+        const r0 = await fetch(SUPABASE_URL + '/rest/v1/stores?select=id&slug=eq.catalog&apikey=' + SUPABASE_KEY, { headers: h });
+        const cs = await r0.json();
+        const c = Array.isArray(cs) && cs[0];
+        if (!c || !c.id) throw new Error('Supplier Catalog is empty — run the supplier bot first.');
+        let res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description,category&store_id=eq.' + c.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: h });
+        let prods = await res2.json();
+        if (!Array.isArray(prods)) { /* category column not added yet — fall back to basic columns */
+          res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description&store_id=eq.' + c.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: h });
+          prods = await res2.json();
+        }
+        if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
+        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: p.category || '' })).filter((p) => p.title);
+        dkSupCatErr = '';
+      } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
+      dkSupCatLoading = false; dkSupCatLoaded = true;
+    }
+    function dkSupCatCats() {
+      const set = [];
+      dkSupCatProducts.forEach((p) => { const c = String(p.category || '').trim(); if (c && !set.includes(c)) set.push(c); });
+      return ['All'].concat(set);
+    }
+    function dkSupCatFiltered(q) {
+      const s = (q || '').toLowerCase();
+      return dkSupCatProducts.filter((p) => (dkSupCat === 'All' || p.category === dkSupCat) && (p.title + ' ' + (p.category || '')).toLowerCase().includes(s));
+    }
+    function dkSupCatCardHTML(p, inDash) {
+      const m = dkSupCatMarkup();
+      const sell = Math.ceil((Number(p.price) || 0) * (1 + m / 100) / 10) * 10;
+      let saved = false;
+      try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
+      const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>`;
+      const cardCls = inDash ? 'glass-card rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5' : 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition';
+      const saveCls = saved ? 'border border-blue-400 bg-blue-50 text-blue-800' : (inDash ? 'dash-btn-soft' : 'border border-slate-300 text-slate-700');
+      return `
+        <article class="${cardCls}">
+          <div class="relative bg-slate-50/70 h-28 sm:h-36 overflow-hidden">${img}
+            <span class="absolute right-2 top-2 z-10 inline-flex items-center gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[70%] truncate"><i class="w-1.5 h-1.5 rounded-full grad"></i>${p.category || 'Supplier'}</span>
+          </div>
+          <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
+            <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
+            <dl class="text-[11px] sm:text-xs space-y-0.5">
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Supplier price</dt><dd class="font-bold">${bdt(p.price)}</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500 truncate">Your price (+${m}%)</dt><dd class="font-bold text-emerald-600">${bdt(sell)}</dd></div>
+            </dl>
+            <div class="mt-auto grid gap-1.5 pt-1.5">
+              <button onclick="dkSupCatImport('${p.id}')" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? 'In your store ✓' : '1-Click Import'}</button>
+            </div>
+          </div>
+        </article>`;
+    }
+    function dkSupCatSetMarkup(v) {
+      const m = Math.max(0, Math.min(90, parseInt(v, 10) || 0));
+      try { localStorage.setItem('dk_cat_markup', String(m)); } catch (_e) {}
+      if ($('grid')) dkSupCatRenderGrid('grid', 'search', false);
+      if ($('dashGrid')) dkSupCatRenderGrid('dashGrid', 'dashSearch', true);
+    }
+    function dkSupCatSetCat(c) { dkSupCat = c; renderCatalog(); renderDashCatalog(); }
+    function dkSupCatRenderGrid(gridId, searchId, inDash) {
+      if (!$(gridId)) return;
+      const q = ($(searchId) && $(searchId).value) || '';
+      const list = dkSupCatFiltered(q);
+      $(gridId).innerHTML = list.length ? list.map((p) => dkSupCatCardHTML(p, inDash)).join('') : `<p class="col-span-full text-slate-500">No products match.</p>`;
+    }
+    function dkSupCatRenderInto(filtersId, gridId, searchId, inDash) {
+      if (!$(gridId)) return;
+      if (dkSupCatLoading || !dkSupCatLoaded) {
+        if ($(filtersId)) $(filtersId).innerHTML = '';
+        $(gridId).innerHTML = `<p class="col-span-full text-slate-500">⏳ Loading supplier products…</p>`;
+        return;
+      }
+      if (dkSupCatErr) {
+        if ($(filtersId)) $(filtersId).innerHTML = '';
+        $(gridId).innerHTML = `<p class="col-span-full text-slate-500">⚠ ${dkSupCatErr}</p>`;
+        return;
+      }
+      const m = dkSupCatMarkup();
+      if ($(filtersId)) {
+        const chipCls = (c) => inDash ? (c === dkSupCat ? 'dash-btn-primary' : 'dash-btn-soft') : (c === dkSupCat ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700');
+        $(filtersId).innerHTML = dkSupCatCats().map((c) => `<button onclick="dkSupCatSetCat('${String(c).replace(/'/g, "\\'")}');" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${chipCls(c)}">${c}</button>`).join('') +
+          `<label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">Markup % <input type="number" min="0" max="90" value="${m}" oninput="dkSupCatSetMarkup(this.value)" class="w-16 bg-white/85 border border-slate-300 rounded-lg px-2 py-1 text-xs"></label>`;
+      }
+      dkSupCatRenderGrid(gridId, searchId, inDash);
+    }
+    async function dkSupCatImport(id) {
+      const p = dkSupCatProducts.find((x) => String(x.id) === String(id));
+      if (!p) return;
+      if (typeof isDemoMode !== 'undefined' && isDemoMode) { toast('Sign in first to import products into a real store.'); return; }
+      if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports it.'); return; }
+      toast('Importing "' + p.title.slice(0, 40) + '"…');
+      try {
+        const markup = dkSupCatMarkup();
+        const title = p.title.trim().slice(0, 300);
+        const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
+        const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
+        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }
+        const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
+        let ins = await sb.from('products').insert([payload]).select('id');
+        if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
+          delete payload.category; /* category column not added yet — import without it */
+          ins = await sb.from('products').insert([payload]).select('id');
+        }
+        if (ins.error) { toast('Import error: ' + (ins.error.message || 'failed')); return; }
+        const newId = ins.data && ins.data[0] && ins.data[0].id;
+        if (newId) { /* no bundle discount tiers on imported products (variations untouched) */
+          try {
+            const { data: srow } = await sb.from('stores').select('custom_css').eq('id', currentStore.id).maybeSingle();
+            const parsed = parseCustomCssWithMeta(String((srow && srow.custom_css) || ''));
+            parsed.meta.product_options = (parsed.meta.product_options && typeof parsed.meta.product_options === 'object') ? parsed.meta.product_options : {};
+            const cur = (parsed.meta.product_options[String(newId)] && typeof parsed.meta.product_options[String(newId)] === 'object') ? parsed.meta.product_options[String(newId)] : {};
+            parsed.meta.product_options[String(newId)] = Object.assign({}, cur, { bundles: 'off' });
+            await sb.from('stores').update({ custom_css: buildFullCustomCss(parsed.meta, parsed.cleanCss) }).eq('id', currentStore.id);
+            if (typeof storeMeta !== 'undefined' && storeMeta) storeMeta.product_options = parsed.meta.product_options;
+          } catch (_e) {}
+        }
+        try { if (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) storeProducts.unshift(Object.assign({ id: newId }, payload)); } catch (_) {}
+        try { if (typeof renderMyStore === 'function') renderMyStore(); } catch (_) {}
+        try { if (typeof renderDash === 'function') renderDash(); } catch (_) {}
+        try { if (typeof renderStorePreview === 'function') renderStorePreview(); } catch (_) {}
+        renderCatalog(); renderDashCatalog();
+        try { if (typeof window.dkPushCatalog === 'function') window.dkPushCatalog(); } catch (_) {}
+        toast(`Imported "${title}" to your store!`);
+      } catch (err) { toast('Import error: ' + ((err && err.message) || 'failed')); }
+    }
+
     function productCardHTML(p, inDash = false) {
       const saved = storeProducts.some(sp => sp.title === `${p.brand} ${p.name}`);
       const cardCls = inDash ? "glass-card rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5" : "bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition";
@@ -4047,36 +4183,16 @@
         </article>`;
     }
 
-    function renderCatalog() {
-      if (typeof sdsSource !== 'undefined' && sdsSource === 'sds') { /* r85: live Smart DropShop BD products */
-        dkSdsRenderBar();
-        const qs = ($("search").value || "").toLowerCase();
-        const slist = (typeof sdsProducts !== 'undefined' ? sdsProducts : []).filter(p => String(p.title || '').toLowerCase().includes(qs));
-        $("filters").innerHTML = '';
-        $("grid").innerHTML = slist.length ? slist.map(p => sdsCardHTML(p, false)).join("") : (sdsConnected() ? `<p class="col-span-full text-slate-500">No Smart DropShop BD products match.</p>` : '');
-        return;
-      }
-      $("filters").innerHTML = CATS.map(c => `<button onclick="cat='${c}';renderCatalog()" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition ${c===cat?'grad text-white':'bg-white border border-slate-300 text-slate-700'}">${c}</button>`).join("");
-      const q = $("search").value.toLowerCase();
-      const list = PRODUCTS_DATA.filter(p => (cat === "All" || p.category === cat) && (p.name + p.brand).toLowerCase().includes(q));
-      $("grid").innerHTML = list.length ? list.map(p => productCardHTML(p, false)).join("") : `<p class="col-span-full text-slate-500">No products match.</p>`;
+    function renderCatalog() { /* r101: live supplier catalog replaced the demo catalog */
+      dkSupCatLoad().then(() => dkSupCatRenderInto('filters', 'grid', 'search', false));
+      dkSupCatRenderInto('filters', 'grid', 'search', false);
     }
     $("search").oninput = renderCatalog;
 
-    function renderDashCatalog() {
-      if (!$("dashFilters")) return;
-      if (typeof sdsSource !== 'undefined' && sdsSource === 'sds') { /* r85 */
-        dkSdsRenderBar();
-        const qd = ($("dashSearch")?.value || "").toLowerCase();
-        const dlist = (typeof sdsProducts !== 'undefined' ? sdsProducts : []).filter(p => String(p.title || '').toLowerCase().includes(qd));
-        $("dashFilters").innerHTML = '';
-        $("dashGrid").innerHTML = dlist.length ? dlist.map(p => sdsCardHTML(p, true)).join("") : (sdsConnected() ? `<p class="col-span-full text-slate-500">No Smart DropShop BD products match.</p>` : '');
-        return;
-      }
-      $("dashFilters").innerHTML = CATS.map(c => `<button onclick="dashCat='${c}';renderDashCatalog()" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition ${c===dashCat?'dash-btn-primary':'dash-btn-soft'}">${c}</button>`).join("");
-      const q = ($("dashSearch")?.value || "").toLowerCase();
-      const list = PRODUCTS_DATA.filter(p => (dashCat === "All" || p.category === dashCat) && (p.name + p.brand).toLowerCase().includes(q));
-      $("dashGrid").innerHTML = list.length ? list.map(p => productCardHTML(p, true)).join("") : `<p class="col-span-full text-slate-500">No products match.</p>`;
+    function renderDashCatalog() { /* r101: live supplier catalog replaced the demo catalog */
+      if (!$("dashGrid")) return;
+      dkSupCatLoad().then(() => dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true));
+      dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true);
     }
     $("dashSearch").oninput = renderDashCatalog;
 
@@ -4218,7 +4334,7 @@
       toast(`Imported "${newProd.title}" from Smart DropShop BD!`);
     }
     window.importSdsProduct = importSdsProduct;
-    dkSdsRenderBar(); /* r85: draw the source toggle on load */
+    /* r101: the old demo-catalog source toggle is gone — Sourcing Catalog now always shows the live supplier products */
 
     /* ---------- SHOPIFY / WOOCOMMERCE SYNC & CSV EXPORT ---------- */
     function openShopSyncByCatalogId(id) {
@@ -8358,7 +8474,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r100-catalog';
+        var V = 'r101-sourcing-live';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
