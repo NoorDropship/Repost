@@ -114,6 +114,8 @@ That's it:
 - Keep the terminal window open (or run it on a small VPS so it's always on).
 - `npm run once` = single check, then exit (handy for testing).
 - Product import: put catalog URLs into `SCRAPE_URLS` in `.env`, then `npm run scrape` (dry-runs first).
+- Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
+- No bundle discounts on imported products: every product the scraper imports automatically gets bundle discount tiers turned OFF (the fake "Duo Set 15% Off"-style cards never show for imported products). Variations are untouched.
 - Status sync: automatic after each pass — supplier pages showing "Delivered/Cancelled" are written to `supplier_status` (and to your panel's stage too only if `ALLOW_STAGE_UPDATE=true`).
 
 ## Troubleshooting
@@ -129,6 +131,7 @@ That's it:
 ```
 bot.js            main loop (watch orders → place → write back → status sync)
 scraper.js        product import from supplier catalogs
+cleanup.js        removes junk/no-image/duplicate rows from the catalog
 azan-api.js       official Azan reseller API (import + order placement, no browser)
 check-db.js       read-only database self-test
 login.js          one-time supplier login window

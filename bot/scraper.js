@@ -36,6 +36,10 @@ const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 60);
 const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 5);
 const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 2000);
 
+// Generic button/label texts that are NOT products — never import them.
+const JUNK_RE = /^(order now|buy now|add to cart|shop now|view more|see more|read more|learn more|product images|order|cart|checkout|home|login|register|sign in|search|more info|details|hot|new|sale|sold out|in stock)$/i;
+const isJunkTitle = (t) => JUNK_RE.test(String(t || '').trim());
+
 function detectSupplier(url) {
   if (/mohasagor\.com/.test(url)) return 'mohasagor';
   if (/dropshipping\.com\.bd/.test(url)) return 'dropshipping-combd';
@@ -185,6 +189,7 @@ async function collectLinks(page, regexSource) {
 
   // ---- Pass 2: scrape every target page (with pagination) ----
   let imported = 0, updated = 0, skipped = 0;
+  const touchedIds = []; // product ids written this run (for the no-bundles setting)
   const seenTitles = new Set();
   const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -192,24 +197,26 @@ async function collectLinks(page, regexSource) {
     for (const row of rows) {
       if (imported + updated >= MAX_TOTAL) return;
       const title = String(row.title || '').trim();
-      if (!title) { skipped++; continue; }
+      if (!title || isJunkTitle(title)) { skipped++; continue; }
       const key = norm(title);
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
       const priceNum = parsePrice(row.price);
       const sell = sellPrice(priceNum);
       const image = String(row.image || '');
+      if (!image) { skipped++; continue; } // no picture — never import
       log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}`);
       if (DRY_RUN) { imported++; continue; }
       const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
       if (existing) {
-        const patch = { price: sell };
-        if (image) patch.image_url = image;
+        const patch = { price: sell, image_url: image };
         if (row.description) patch.description = row.description;
         await sb.from('products').update(patch).eq('id', existing.id);
+        touchedIds.push(existing.id);
         updated++;
       } else {
-        await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image || '', description: row.description || '' }]);
+        const ins = await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image, description: row.description || '' }]).select('id');
+        if (ins.data && ins.data[0] && ins.data[0].id) touchedIds.push(ins.data[0].id);
         imported++;
       }
     }
@@ -290,5 +297,35 @@ async function collectLinks(page, regexSource) {
       if (context) await context.close().catch(() => {});
     }
   }
+  // ---- Imported products: turn OFF bundle discount tiers (variations untouched) ----
+  // The website hides bundles for a product when store meta says
+  // product_options[id].bundles = 'off'. Store meta lives inside the store's
+  // custom_css as a /*DK_META:{...}"*/ JSON blob — update just that blob.
+  if (touchedIds.length) {
+    if (DRY_RUN) {
+      log.info(`Bundles: would turn OFF bundle discount tiers for ${touchedIds.length} product(s) (variations stay).`);
+    } else {
+      try {
+        const { data: fresh } = await sb.from('stores').select('custom_css').eq('id', store.id).maybeSingle();
+        const raw = String((fresh && fresh.custom_css) || '');
+        const m = raw.match(/\/\*DK_META:([\s\S]*?)\*\//);
+        let meta = {};
+        if (m) { try { meta = JSON.parse(m[1]) || {}; } catch (_) { meta = {}; } }
+        meta.product_options = (meta.product_options && typeof meta.product_options === 'object') ? meta.product_options : {};
+        for (const pid of touchedIds) {
+          const cur = (meta.product_options[String(pid)] && typeof meta.product_options[String(pid)] === 'object') ? meta.product_options[String(pid)] : {};
+          meta.product_options[String(pid)] = Object.assign({}, cur, { bundles: 'off' });
+        }
+        const cleanCss = m ? raw.replace(m[0], '') : raw;
+        const css = '/*DK_META:' + JSON.stringify(meta) + '*/\n' + (cleanCss || '');
+        const { error: metaErr } = await sb.from('stores').update({ custom_css: css }).eq('id', store.id);
+        if (metaErr) throw metaErr;
+        log.info(`Bundles: turned OFF for ${touchedIds.length} product(s) — no fake discount tiers (variations untouched). ✔`);
+      } catch (e) {
+        log.warn('Could not save the no-bundles setting:', e && e.message);
+      }
+    }
+  }
+
   log.info(`Done. new=${imported} updated=${updated} skipped=${skipped}${DRY_RUN ? ' (DRY RUN — nothing was written)' : ''}`);
 })();

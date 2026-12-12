@@ -13,6 +13,7 @@
     "codegen:mohasagor": "npx playwright codegen --output recorded-mohasagor.js https://mohasagor.com",
     "codegen:azan": "npx playwright codegen --output recorded-azan.js https://azanwholesale.com",
     "scrape": "node scraper.js",
+    "cleanup": "node cleanup.js",
     "scrape:dry": "node scraper.js --dry"
   },
   "dependencies": {
