@@ -1,0 +1,35 @@
+{
+  "_doc": "Selectors for dropshipping.com.bd. Record the real ones with Playwright Codegen (`npm run codegen:dropshipping`), then copy the CSS selectors it prints into the fields below. Any field left null = the bot will SKIP that supplier and log exactly which selector to record. The bot never guesses clicks.",
+  "loginUrl": "https://dropshipping.com.bd/login",
+  "orderPanelUrl": null,
+  "productSearchUrlTemplate": null,
+  "product": {
+    "searchInput": null,
+    "resultLink": null,
+    "quantityInput": null,
+    "addToCart": null
+  },
+  "checkout": {
+    "url": null,
+    "name": null,
+    "phone": null,
+    "address": null,
+    "note": null,
+    "submitOrder": null,
+    "successSelector": null,
+    "orderIdSelector": null
+  },
+  "ordersList": {
+    "url": null,
+    "rowSelector": null,
+    "idSelector": null,
+    "statusSelector": null
+  },
+  "scraping": {
+    "cards": null,
+    "title": null,
+    "price": null,
+    "image": null,
+    "link": null
+  }
+}

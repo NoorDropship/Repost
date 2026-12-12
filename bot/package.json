@@ -1,0 +1,22 @@
+{
+  "name": "dokkanio-supplier-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dokkanio supplier automation bot: watches Dokkanio orders, auto-places them on supplier portals (dropshipping.com.bd, azanwholesale.com) with Playwright, and syncs supplier status back.",
+  "scripts": {
+    "check-db": "node check-db.js",
+    "start": "node bot.js",
+    "once": "node bot.js --once",
+    "login:dropshipping": "node login.js dropshipping-combd",
+    "login:azan": "node login.js azan-wholesale",
+    "codegen:dropshipping": "npx playwright codegen https://dropshipping.com.bd",
+    "codegen:azan": "npx playwright codegen https://azanwholesale.com",
+    "scrape": "node scraper.js",
+    "scrape:dry": "node scraper.js --dry"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "dotenv": "^16.4.5",
+    "playwright": "^1.47.0"
+  }
+}
