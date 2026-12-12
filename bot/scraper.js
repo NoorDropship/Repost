@@ -1,7 +1,10 @@
 /**
  * scraper.js — imports supplier products into your Dokkanio products table.
  *
- *  1. Reads SCRAPE_URLS from .env (comma-separated supplier catalog/category URLs).
+ *  1. Reads SCRAPE_URLS from .env (comma-separated supplier catalog URLs).
+ *     TIP: just put the supplier homepage (e.g. https://mohasagor.com) — the
+ *     scraper then AUTOMATICALLY discovers every category linked on it and
+ *     crawls each category (page 1..N) too.
  *  2. Opens each page with your saved supplier login.
  *  3. Extracts products TWO ways (whichever is available):
  *       a) recorded selectors: scraping.cards / title / price / image / link
@@ -27,6 +30,10 @@ const STORE_SLUG = process.env.STORE_SLUG || '';
 const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
+const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
+const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 60);
+const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 5);
+const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 2000);
 
 function detectSupplier(url) {
   if (/mohasagor\.com/.test(url)) return 'mohasagor';
@@ -87,6 +94,21 @@ async function smartScrape(page, url) {
   return items.filter((i) => i.title && i.title.length > 3 && i.price);
 }
 
+/** Collect links on the current page whose href matches a regex source string. */
+async function collectLinks(page, regexSource) {
+  try {
+    return await page.evaluate((pattern) => {
+      const re = new RegExp(pattern, 'i');
+      const out = [];
+      for (const a of Array.from(document.querySelectorAll('a[href]'))) {
+        const h = a.href || '';
+        if (h && re.test(h) && out.indexOf(h) === -1) out.push(h);
+      }
+      return out;
+    }, regexSource);
+  } catch (_) { return []; }
+}
+
 (async () => {
   if (!URLS.length) { log.warn('SCRAPE_URLS is empty — add catalog URLs to bot/.env (see .env.example).'); process.exit(1); }
   const sb = makeClient();
@@ -94,58 +116,106 @@ async function smartScrape(page, url) {
   if (error || !store) { log.err(`Store slug "${STORE_SLUG}" not found. Run npm run check-db to list your stores, then set STORE_SLUG in bot/.env.`); process.exit(1); }
   log.info(`Importing into store: ${store.slug} (${store.store_name}) — markup +${MARKUP}% — DRY_RUN=${DRY_RUN}`);
 
+  // ---- Pass 1: discover category pages from the seed URL(s) ----
+  let targets = [];
+  const seenTargets = new Set();
+  const pushTarget = (t) => { if (t && !seenTargets.has(t)) { seenTargets.add(t); targets.push(t); } };
+  URLS.forEach(pushTarget);
+
+  if (SCRAPE_CATEGORIES) {
+    for (const seed of URLS) {
+      const supplierId = detectSupplier(seed);
+      if (!supplierId) continue;
+      let context;
+      try {
+        context = await launch(supplierId, { headless: true });
+        const page = await context.newPage();
+        await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await page.waitForTimeout(2000);
+        const cats = await collectLinks(page, 'category');
+        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget(c);
+        log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
+        await page.close().catch(() => {});
+      } catch (e) {
+        log.warn(`[${supplierId}] category discovery failed for ${seed}: ${e && e.message}`);
+      } finally {
+        if (context) await context.close().catch(() => {});
+      }
+    }
+    log.info(`Total pages to crawl: ${targets.length}`);
+  }
+
+  // ---- Pass 2: scrape every target page (with pagination) ----
   let imported = 0, updated = 0, skipped = 0;
-  for (const url of URLS) {
-    const supplierId = detectSupplier(url);
-    if (!supplierId) { log.warn(`unknown supplier for ${url} — skipping`); continue; }
-    const supplier = suppliers[supplierId];
+  const seenTitles = new Set();
+  const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  async function upsertRows(rows) {
+    for (const row of rows) {
+      if (imported + updated >= MAX_TOTAL) return;
+      const title = String(row.title || '').trim();
+      if (!title) { skipped++; continue; }
+      const key = norm(title);
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      const priceNum = parsePrice(row.price);
+      const sell = sellPrice(priceNum);
+      const image = String(row.image || '');
+      log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}`);
+      if (DRY_RUN) { imported++; continue; }
+      const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
+      if (existing) {
+        await sb.from('products').update({ price: sell, image_url: image || undefined }).eq('id', existing.id);
+        updated++;
+      } else {
+        await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image || '', description: '' }]);
+        imported++;
+      }
+    }
+  }
+
+  outer:
+  for (const target of targets) {
+    const supplierId = detectSupplier(target);
+    if (!supplierId) { log.warn(`unknown supplier for ${target} — skipping`); continue; }
     const sel = JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors', `${supplierId}.json`), 'utf8'));
     const sc = sel.scraping || {};
     let context;
     try {
       context = await launch(supplierId, { headless: true });
       const page = await context.newPage();
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await page.waitForTimeout(2000);
+      for (let p = 1; p <= MAX_PAGES; p++) {
+        const pageUrl = p === 1 ? target : target + (target.includes('?') ? '&' : '?') + 'page=' + p;
+        await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await page.waitForTimeout(2000);
 
-      let rows = [];
-      if (sc.cards && sc.title && sc.price) {
-        const cards = await page.locator(sc.cards).all();
-        log.info(`[${supplierId}] ${url}: ${cards.length} product card(s) (recorded selectors)`);
-        for (const card of cards) {
-          let title = '', price = '', image = '', link = '';
-          try { title = ((await card.locator(sc.title).first().textContent()) || '').trim(); } catch (_) {}
-          try { price = ((await card.locator(sc.price).first().textContent()) || '').trim(); } catch (_) {}
-          try { image = sc.image ? ((await card.locator(sc.image).first().getAttribute('src')) || '') : ''; } catch (_) {}
-          try { link = sc.link ? ((await card.locator(sc.link).first().getAttribute('href')) || '') : ''; } catch (_) {}
-          rows.push({ title, price, image, link });
-        }
-      } else {
-        rows = await smartScrape(page, url);
-        rows = rows.slice(0, MAX_PER_URL);
-        log.info(`[${supplierId}] ${url}: ${rows.length} product(s) found (SMART mode — no recorded selectors needed)`);
-      }
-
-      for (const row of rows) {
-        const title = String(row.title || '').trim();
-        if (!title) { skipped++; continue; }
-        const priceNum = parsePrice(row.price);
-        const sell = sellPrice(priceNum);
-        const image = String(row.image || '');
-        log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}`);
-        if (DRY_RUN) { imported++; continue; }
-        const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
-        if (existing) {
-          await sb.from('products').update({ price: sell, image_url: image || undefined }).eq('id', existing.id);
-          updated++;
+        let rows = [];
+        if (sc.cards && sc.title && sc.price) {
+          const cards = await page.locator(sc.cards).all();
+          if (p === 1) log.info(`[${supplierId}] ${target}: ${cards.length} product card(s) (recorded selectors)`);
+          for (const card of cards) {
+            let title = '', price = '', image = '', link = '';
+            try { title = ((await card.locator(sc.title).first().textContent()) || '').trim(); } catch (_) {}
+            try { price = ((await card.locator(sc.price).first().textContent()) || '').trim(); } catch (_) {}
+            try { image = sc.image ? ((await card.locator(sc.image).first().getAttribute('src')) || '') : ''; } catch (_) {}
+            try { link = sc.link ? ((await card.locator(sc.link).first().getAttribute('href')) || '') : ''; } catch (_) {}
+            rows.push({ title, price, image, link });
+          }
         } else {
-          await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image || '', description: '' }]);
-          imported++;
+          rows = await smartScrape(page, pageUrl);
+          rows = rows.slice(0, MAX_PER_URL);
+          if (p === 1) log.info(`[${supplierId}] ${target}: ${rows.length} product(s) (SMART mode)`);
         }
+
+        const before = imported + updated;
+        await upsertRows(rows);
+        const fresh = imported + updated - before;
+        if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
+        if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); break outer; }
       }
       await page.close().catch(() => {});
     } catch (e) {
-      log.err(`[${supplierId}] scrape failed for ${url}:`, e && e.message);
+      log.err(`[${supplierId}] scrape failed for ${target}:`, e && e.message);
     } finally {
       if (context) await context.close().catch(() => {});
     }
