@@ -1,0 +1,116 @@
+# Dokkanio Supplier Bot 🤖
+
+This bot runs on **your laptop** (or a small VPS) and does three things, fully automatically:
+
+1. **Watches your Dokkanio database** for new orders (Supabase `orders` table).
+2. **Places each order on the supplier portal** — [dropshipping.com.bd](https://dropshipping.com.bd) and/or [azanwholesale.com](https://azanwholesale.com) — using Playwright (a robot Chrome) with **your own saved login**.
+3. **Writes the result back** to the order: `supplier_status` (sent / error / delivered / cancelled) and the supplier's order id. It can also import supplier **products** into your store.
+
+**Safety first:** the bot starts in **DRY RUN** mode — it fills the complete order form on the supplier site, takes a screenshot into `bot/shots/`, and **stops before the final submit click**. Nothing is ordered and nothing is written until you flip `DRY_RUN=false` yourself.
+
+---
+
+## One-time setup (about 30 minutes)
+
+### Step 1 — Install Node.js and the bot
+1. Install **Node.js LTS** from https://nodejs.org (just keep clicking Next).
+2. Open **Command Prompt** (Windows) or Terminal (Mac) and run:
+   ```
+   cd path-to-this-repo/bot
+   npm install
+   npx playwright install chromium
+   ```
+
+### Step 2 — Connect the bot to your Dokkanio database
+1. Open https://supabase.com → your project (the Dokkanio one).
+2. Left sidebar → ⚙️ **Project Settings** → **API**.
+3. Copy the **service_role** *secret* key (the long one marked secret — **never** share it, never put it on the website).
+4. In the `bot` folder: copy `.env.example` to a new file named exactly `.env`, open it, and paste the key after `SUPABASE_SERVICE_KEY=`.
+5. Check the connection (read-only, safe):
+   ```
+   npm run check-db
+   ```
+   You should see your orders columns, product count, and your store list. If any orders column shown is missing from `lib/map-order.js`, add its name to the fallback list there.
+
+### Step 3 — Add two columns to the orders table (one-time, safe)
+1. Supabase dashboard → **SQL Editor** → **New query**.
+2. Paste this and press **Run**:
+   ```sql
+   alter table orders add column if not exists supplier_status text default 'pending';
+   alter table orders add column if not exists supplier_name text;
+   alter table orders add column if not exists supplier_order_id text;
+   alter table orders add column if not exists supplier_note text;
+   ```
+   This only **adds** columns — it does not touch your existing data or the website.
+
+### Step 4 — Log in to each supplier ONCE
+The bot reuses your login, so it never needs your password again:
+```
+npm run login:dropshipping
+npm run login:azan
+```
+A Chrome window opens → log in normally (phone + OTP for dropshipping.com.bd) → wait ~5 minutes or close the window when logged in.
+
+### Step 5 — Record the clicks (no coding, no guessing)
+Playwright's built-in recorder writes the exact selectors for you:
+```
+npm run codegen:dropshipping
+npm run codegen:azan
+```
+A browser opens. In it: **search a product → open it → add to cart → open checkout → fill a test order (DON'T press the final Place Order button)**. As you click, Codegen shows lines like `page.getByLabel('Phone').fill(...)`.
+Copy the selector part of each line into the matching field of:
+- `bot/selectors/dropshipping-combd.json`
+- `bot/selectors/azan-wholesale.json`
+
+Fields to fill (leave anything you can't find as `null` — the bot will simply skip that step and tell you):
+| JSON field | What to record |
+|---|---|
+| `productSearchUrlTemplate` | the search page URL, put `{query}` where the search word goes |
+| `product.searchInput` | the search box |
+| `product.resultLink` | the first product result link |
+| `product.quantityInput` | the quantity box (optional) |
+| `product.addToCart` | the Add to Cart button |
+| `checkout.url` | the checkout page URL (optional) |
+| `checkout.name / phone / address / note` | the customer fields |
+| `checkout.submitOrder` | the final "Place Order" button |
+| `checkout.successSelector` | something that only appears after ordering (optional) |
+| `ordersList.*` | the supplier's "My Orders" page (for Delivered/Cancelled sync) |
+| `scraping.*` | a product card on a catalog page (for product import) |
+
+### Step 6 — First run (dry run)
+```
+npm start
+```
+When a real order arrives at the trigger stage, the bot fills the form and saves a screenshot into `bot/shots/`. **Open the screenshot and check it looks right.**
+
+### Step 7 — Go live
+In `.env` set `DRY_RUN=false` and restart (`npm start`). From now on the bot really places orders. It writes `sent_to_supplier` + the supplier order id back to the order; failures become `error` with a note, and the order stays safe in your panel.
+
+---
+
+## Daily use
+- Keep the terminal window open (or run it on a small VPS so it's always on).
+- `npm run once` = single check, then exit (handy for testing).
+- Product import: put catalog URLs into `SCRAPE_URLS` in `.env`, then `npm run scrape` (dry-runs first).
+- Status sync: automatic after each pass — supplier pages showing "Delivered/Cancelled" are written to `supplier_status` (and to your panel's stage too only if `ALLOW_STAGE_UPDATE=true`).
+
+## Troubleshooting
+| Message | Fix |
+|---|---|
+| `selectors not recorded yet: ...` | Run Codegen for that supplier and fill the named fields |
+| `login expired` | Run `npm run login:<supplier>` again |
+| `The supplier_status column is missing` | Run the Step 3 SQL |
+| `incomplete order` | The order has no name/phone/address — extend `lib/map-order.js` with your real column name (check `npm run check-db`) |
+| Order stuck as `error` | Fix the cause, then in Supabase set that order's `supplier_status` back to `pending` — the bot retries it |
+
+## Files
+```
+bot.js            main loop (watch orders → place → write back → status sync)
+scraper.js        product import from supplier catalogs
+check-db.js       read-only database self-test
+login.js          one-time supplier login window
+lib/map-order.js  order row -> bot fields (column fallbacks)
+suppliers/        one adapter per portal (all clicks come from selectors/)
+selectors/        recorded clicks per supplier — the ONLY files you edit
+.env              your secret key + settings (never committed)
+```
