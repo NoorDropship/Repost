@@ -24,6 +24,7 @@ const STORE_SLUG = process.env.STORE_SLUG || '';
 const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
 function detectSupplier(url) {
+  if (/mohasagor\.com/.test(url)) return 'mohasagor';
   if (/dropshipping\.com\.bd/.test(url)) return 'dropshipping-combd';
   if (/azanwholesale\.com/.test(url)) return 'azan-wholesale';
   return null;

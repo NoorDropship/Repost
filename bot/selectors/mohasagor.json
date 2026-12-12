@@ -1,21 +1,22 @@
 {
-  "_doc": "Selectors for mohasagor.com. Record the real ones with Playwright Codegen (`npm run codegen:mohasagor`), then copy the CSS selectors it prints into the fields below. Any field left null = the bot will SKIP that supplier and log exactly which selector to record. The bot never guesses clicks.",
+  "_doc": "Selectors for mohasagor.com. Filled from the user's Codegen recording + the checkout page evidence (dropshipping48017.mohasagor.com/checkout?product=9805&quantity=2). The {title} in resultLink is replaced with the order's product title by the bot; checkout.urlTemplate builds the direct checkout URL from the product id found on the page. If the dry run shows a wrong click, fix the matching field here.",
   "loginUrl": "https://mohasagor.com/login",
   "orderPanelUrl": null,
-  "productSearchUrlTemplate": null,
+  "productSearchUrlTemplate": "https://mohasagor.com/",
   "product": {
-    "searchInput": null,
-    "resultLink": null,
+    "searchInput": "role=textbox[name=\"Search here...\"]",
+    "resultLink": "role=link[name*=\"{title}\"]",
     "quantityInput": null,
-    "addToCart": null
+    "addToCart": "button:has-text(\"Buy Now\"), a:has-text(\"Buy Now\"), button:has-text(\"Add to Cart\"), a:has-text(\"Add to Cart\"), button:has-text(\"অর্ডার করুন\"), button:has-text(\"কিনুন\"), button:has-text(\"অর্ডার\")"
   },
   "checkout": {
     "url": null,
-    "name": null,
-    "phone": null,
-    "address": null,
+    "urlTemplate": "https://dropshipping48017.mohasagor.com/checkout?product={productId}&quantity={qty}",
+    "name": "role=textbox[name=/name|নাম/i]",
+    "phone": "role=textbox[name=/phone|mobile|ফোন|মোবাইল/i]",
+    "address": "role=textbox[name=\"Full Address\"]",
     "note": null,
-    "submitOrder": null,
+    "submitOrder": "role=button[name=/place order|confirm order|order confirm|submit|অর্ডার কনফার্ম/i]",
     "successSelector": null,
     "orderIdSelector": null
   },
