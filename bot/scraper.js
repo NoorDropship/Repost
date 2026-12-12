@@ -91,7 +91,11 @@ async function smartScrape(page, url) {
       if (!/product/i.test(href) || /checkout|cart|login|register|category|search/i.test(href)) continue;
       seen.add(href);
       const img = a.querySelector('img');
-      let rawTitle = (img && (img.alt || '').trim()) || (a.textContent || '').trim().replace(/\s+/g, ' ');
+      // Some sites truncate the image alt-text ("...Wireless Bl") — prefer the
+      // LONGER of (alt, link text) so titles don't come out cut mid-word.
+      const altT = (img && (img.alt || '').trim()) || '';
+      const txtT = (a.textContent || '').trim().replace(/\s+/g, ' ');
+      const rawTitle = txtT.length > altT.length ? txtT : altT;
       // Find the product's OWN card: the CLOSEST ancestor that contains BOTH
       // an image AND a price. Staying inside one product's card stops every
       // product from inheriting the FIRST product's price when many cards
