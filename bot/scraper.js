@@ -344,7 +344,29 @@ async function sitemapTargets(seed) {
   // SQL yet, warn ONCE and keep importing without categories.
   let CATEGORY_OK = true;
 
+  /* r104: BROAD CATEGORIES — squeeze supplier-specific labels into a few simple buckets.
+     Kept in sync with dkBroadCat in maybeworking.html (both are idempotent). */
+  function broadCat(raw) {
+    const s = String(raw || '').toLowerCase();
+    const orig = String(raw || '').trim();
+    if (!s) return '';
+    const has = (...ws) => ws.some((w) => s.includes(w));
+    if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
+    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
+    if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
+    if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
+    if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
+    if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
+    if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup')) return 'Health & Beauty';
+    if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
+    if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
+    if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
+    if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
+    return orig;
+  }
+
   async function upsertRows(rows, category) {
+    category = broadCat(category); /* r104: store broad, simple category names */
     for (const row of rows) {
       if (imported + updated >= MAX_TOTAL) return;
       const title = String(row.title || '').trim();
