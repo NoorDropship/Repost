@@ -91,12 +91,18 @@ async function processOrder(sb, raw) {
   const sel = selectors(supplierId);
   let context;
   try {
-    context = await launch(supplierId, { headless: true });
+    // API-first suppliers (e.g. Azan with API keys) need no browser at all.
+    const useApi = typeof supplier.apiReady === 'function' && supplier.apiReady();
+    if (useApi) {
+      log.info(`[${supplierId}] API mode — no browser needed for this supplier.`);
+    } else {
+      context = await launch(supplierId, { headless: true });
 
-    if (await supplier.needsLogin({ context }, sel)) {
-      log.warn(`[${supplierId}] login expired or never done — run \`npm run login:${supplierId === 'dropshipping-combd' ? 'dropshipping' : 'azan'}\`, log in once, then restart the bot. Order ${order.id} left pending.`);
-      await shot((await context.newPage()), `${supplierId}-login-needed`);
-      return; // leave supplier_status as pending so it is retried next pass
+      if (await supplier.needsLogin({ context }, sel)) {
+        log.warn(`[${supplierId}] login expired or never done — run \`npm run login:${supplierId === 'dropshipping-combd' ? 'dropshipping' : 'azan'}\`, log in once, then restart the bot. Order ${order.id} left pending.`);
+        await shot((await context.newPage()), `${supplierId}-login-needed`);
+        return; // leave supplier_status as pending so it is retried next pass
+      }
     }
 
     const result = await supplier.placeOrder({ context, sel, order, dryRun: DRY_RUN, log });
