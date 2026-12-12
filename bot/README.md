@@ -49,7 +49,7 @@ The bot reuses your login, so it never needs your password again:
 npm run login:dropshipping
 npm run login:azan
 ```
-A Chrome window opens → log in normally (phone + OTP for dropshipping.com.bd) → wait ~5 minutes or close the window when logged in.
+A Chrome window opens → log in normally (phone + OTP for dropshipping.com.bd) → close the window as soon as you're logged in (the session is saved instantly; waiting is not needed).
 
 ### Step 5 — Record the clicks (no coding, no guessing)
 Playwright's built-in recorder writes the exact selectors for you:
@@ -57,7 +57,9 @@ Playwright's built-in recorder writes the exact selectors for you:
 npm run codegen:dropshipping
 npm run codegen:azan
 ```
-A browser opens. In it: **search a product → open it → add to cart → open checkout → fill a test order (DON'T press the final Place Order button)**. As you click, Codegen shows lines like `page.getByLabel('Phone').fill(...)`.
+A Chrome window opens (plus a "Playwright Inspector" window that writes down every click — don't touch it, just watch it fill up). In the Chrome window: **search a product → open it → add to cart → open checkout → fill a test order (DON'T press the final Place Order button)**. As you click, the Inspector shows lines like `page.getByLabel('Phone').fill(...)`.
+
+When you close the windows, your whole recording is ALSO auto-saved to `bot/recorded-dropshipping.js` (or `bot/recorded-azan.js`) — so nothing is lost even if the Inspector closes by accident.
 Copy the selector part of each line into the matching field of:
 - `bot/selectors/dropshipping-combd.json`
 - `bot/selectors/azan-wholesale.json`

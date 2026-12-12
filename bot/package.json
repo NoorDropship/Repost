@@ -9,8 +9,8 @@
     "once": "node bot.js --once",
     "login:dropshipping": "node login.js dropshipping-combd",
     "login:azan": "node login.js azan-wholesale",
-    "codegen:dropshipping": "npx playwright codegen https://dropshipping.com.bd",
-    "codegen:azan": "npx playwright codegen https://azanwholesale.com",
+    "codegen:dropshipping": "npx playwright codegen --output recorded-dropshipping.js https://dropshipping.com.bd",
+    "codegen:azan": "npx playwright codegen --output recorded-azan.js https://azanwholesale.com",
     "scrape": "node scraper.js",
     "scrape:dry": "node scraper.js --dry"
   },
