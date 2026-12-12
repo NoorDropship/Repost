@@ -4021,6 +4021,26 @@
 
     /* ---------- r101: LIVE SUPPLIER CATALOG — the old demo catalog is replaced everywhere by the bot-scraped supplier products (Supabase store slug: catalog) ---------- */
     var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All';
+    /* r104: BROAD CATEGORIES — squeeze supplier-specific labels into a few simple buckets (Electronics, Men, Women, cat food → Pet Supplies, ...) */
+    function dkBroadCat(raw) {
+      const s = String(raw || '').toLowerCase();
+      const orig = String(raw || '').trim();
+      if (!s) return '';
+      const has = (...ws) => ws.some((w) => s.includes(w));
+      if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
+      if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
+      if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
+      if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
+      if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
+      if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
+      if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup')) return 'Health & Beauty';
+      if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
+      if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
+      if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
+      if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
+      return orig; /* unknown labels keep their original name */
+    }
+    try { window.dkBroadCat = dkBroadCat; } catch (_e) {}
     function dkSupCatMarkup() {
       let m = 10;
       try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
@@ -4042,7 +4062,7 @@
           prods = await res2.json();
         }
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
-        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: p.category || '' })).filter((p) => p.title);
+        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: dkBroadCat(p.category || '') })).filter((p) => p.title);
         dkSupCatErr = '';
       } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
       dkSupCatLoading = false; dkSupCatLoaded = true;
@@ -6116,7 +6136,7 @@
                 prods = await res2.json();
               }
               if (!Array.isArray(prods)) { reply([], 'Could not read the Supplier Catalog.'); return; }
-              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: p.category || '' })).filter((p) => p.title));
+              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: (typeof window !== 'undefined' && window.dkBroadCat ? window.dkBroadCat(p.category || '') : (p.category || '')) })).filter((p) => p.title));
             } catch (err) { reply([], 'Could not load the Supplier Catalog.'); }
           })();
         }
@@ -8527,7 +8547,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r103-simple-cats';
+        var V = 'r104-broad-cats';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
