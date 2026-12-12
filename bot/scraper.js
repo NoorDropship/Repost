@@ -298,14 +298,18 @@ async function sitemapTargets(seed) {
 
   // ---- Pass 1: discover category pages from the seed URL(s) ----
   // targets are { url, label } — label becomes the product's category.
+  // r106: depth tracks how the target was found — 0 = seed / pass-1 discovery,
+  // 1 = harvested from another target's page (multi-level discovery).
   let targets = [];
   const seenTargets = new Set();
   const pushTarget = (t) => {
     if (!t) return;
     const url = typeof t === 'string' ? t : t.url;
     if (!url || seenTargets.has(url)) return;
+    if (targets.length >= MAX_CATEGORIES) return;
     seenTargets.add(url);
-    targets.push({ url, label: (typeof t === 'object' && t.label) || '' });
+    const depth = (typeof t === 'object' && Number(t.depth)) || 0;
+    targets.push({ url, label: (typeof t === 'object' && t.label) || '', depth });
   };
   URLS.forEach((u) => pushTarget({ url: u, label: 'Featured' }));
 
@@ -464,6 +468,26 @@ async function sitemapTargets(seed) {
         const pageUrl = p === 1 ? target.url : target.url + (target.url.includes('?') ? '&' : '?') + 'page=' + p;
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
+
+        /* r106: MULTI-LEVEL DISCOVERY — gateway pages like mohasagor's
+           /dropshipper/categories are themselves category LISTINGS, not product
+           listings. When we crawl one, harvest the real category links it shows
+           and add them to the crawl queue (depth 0 targets only, so we go one
+           level deep and never loop). Discovered pages are crawled later in this
+           same run because the queue is walked with for...of. */
+        if (p === 1 && SCRAPE_CATEGORIES && target.depth === 0) {
+          try {
+            const links = await collectLinks(page, 'categor|collection|shop|cat=');
+            const catLinks = links.filter((c) => !looksLikeProductUrl(c.href));
+            const fresh = [];
+            for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
+              const before = targets.length;
+              pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text), depth: 1 });
+              if (targets.length > before) fresh.push(catLabelFromUrl(c.href, c.text) || c.href);
+            }
+            if (fresh.length) log.info(`[${supplierId}] harvested ${fresh.length} more category page(s) from ${target.url} — queue is now ${targets.length} page(s)`);
+          } catch (_) {}
+        }
 
         let rows = [];
         if (sc.cards && sc.title && sc.price) {
