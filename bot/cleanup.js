@@ -5,6 +5,7 @@
  *   - duplicate rows with the exact same title (keeps the oldest)
  *   - truncated duplicate rows (title is a cut-off prefix of a longer title,
  *     e.g. "Full sleeves double pocket Shi" vs "Full sleeves double pocket Shirt")
+ *   - titles written in stylized fancy-font unicode (\u{1D400}-\u{1D7FF})
  *
  * DRY_RUN=true (default): only SHOWS what it would delete.
  * DRY_RUN=false: really deletes.
@@ -18,6 +19,9 @@ const log = require('./lib/log');
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const STORE_SLUG = process.env.STORE_SLUG || '';
 const JUNK_RE = /^(order now|buy now|add to cart|shop now|view more|see more|read more|learn more|product images|order|cart|checkout|home|login|register|sign in|search|more info|details|hot|new|sale|sold out|in stock)$/i;
+// Titles written in stylized "fancy font" unicode (𝐂𝐨𝐭𝐭𝐨𝐧…) — unreadable junk from
+// supplier font tricks; the scraper now normalizes these, so old ones are deletable.
+const FANCY_RE = /[\u{1D400}-\u{1D7FF}]/u;
 
 (async () => {
   const sb = makeClient();
@@ -35,6 +39,7 @@ const JUNK_RE = /^(order now|buy now|add to cart|shop now|view more|see more|rea
     if (doomed.has(r.id)) return;
     const title = String(r.title || '').trim();
     if (!title || JUNK_RE.test(title)) { doomed.add(r.id); log.info(`  DELETE (junk text): "${title}"`); return; }
+    if (FANCY_RE.test(title)) { doomed.add(r.id); log.info(`  DELETE (stylized unicode title): "${title}"`); return; }
     if (!String(r.image_url || '').trim()) { doomed.add(r.id); log.info(`  DELETE (no image): "${title}"`); return; }
     if (seenTitle.has(titles[i])) { doomed.add(r.id); log.info(`  DELETE (duplicate title): "${title}"`); return; }
     seenTitle.add(titles[i]);
