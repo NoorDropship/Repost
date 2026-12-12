@@ -13,9 +13,11 @@
  */
 const { shot } = require('../lib/browser');
 
+const CODEGEN_CMD = { 'dropshipping-combd': 'dropshipping', 'azan-wholesale': 'azan', 'mohasagor': 'mohasagor' };
+
 class NeedsRecording extends Error {
   constructor(supplierId, missing) {
-    super(`[${supplierId}] selectors not recorded yet: ${missing.join(', ')} — run \`npm run codegen:${supplierId === 'dropshipping-combd' ? 'dropshipping' : 'azan'}\` and copy them into bot/selectors/${supplierId}.json`);
+    super(`[${supplierId}] selectors not recorded yet: ${missing.join(', ')} — run \`npm run codegen:${CODEGEN_CMD[supplierId] || supplierId}\` and copy them into bot/selectors/${supplierId}.json`);
     this.needsRecording = true;
   }
 }
@@ -61,6 +63,16 @@ async function placeOrder(ctx) {
   const searchUrl = String(sel.productSearchUrlTemplate).replace('{query}', encodeURIComponent(item.title));
   log.info(`[${supplierId}] opening product search: ${searchUrl}`);
   const page = await ctx.context.newPage();
+  const pages = [page];
+  const safeTitle = String(item.title || '').replace(/["\\]/g, '').trim();
+  // Some portals open the product in a NEW TAB — follow the popup when that happens.
+  const clickFollow = async (pg, selector, label) => {
+    const popPromise = pg.waitForEvent('popup', { timeout: 6000 }).catch(() => null);
+    await safeClick(pg, selector, label);
+    const pop = await popPromise;
+    if (pop) { pages.push(pop); try { await pop.waitForLoadState('domcontentloaded', { timeout: 15000 }); } catch (_) {} }
+    return pop || pg;
+  };
   try {
     await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
 
@@ -68,50 +80,72 @@ async function placeOrder(ctx) {
     await page.keyboard.press('Enter');
     await page.waitForLoadState('domcontentloaded');
 
-    await safeClick(page, sel.product.resultLink, 'result');
-    await page.waitForLoadState('domcontentloaded');
+    const resultSel = String(sel.product.resultLink).replace('{title}', safeTitle);
+    let work = await clickFollow(page, resultSel, 'result');
+    try { await work.waitForLoadState('domcontentloaded'); } catch (_) {}
 
     if (sel.product.quantityInput) {
       try {
-        const qi = page.locator(sel.product.quantityInput).first();
+        const qi = work.locator(sel.product.quantityInput).first();
         await qi.waitFor({ state: 'visible', timeout: 5000 });
         await qi.fill(String(item.qty || 1));
       } catch (_) { log.warn(`[${supplierId}] quantity input not found — continuing with default qty`); }
     }
-    await safeClick(page, sel.product.addToCart, 'add to cart');
-    await page.waitForTimeout(1500);
-    await shot(page, `${supplierId}-order-${order.id}-cart`);
+    work = await clickFollow(work, sel.product.addToCart, 'add to cart');
+    await work.waitForTimeout(1500);
+    await shot(work, `${supplierId}-order-${order.id}-cart`);
 
-    const checkoutUrl = get(sel, 'checkout.url');
-    await page.goto(checkoutUrl || 'about:blank', { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await safeFill(page, sel.checkout.name, order.name, 'name');
-    await safeFill(page, sel.checkout.phone, order.phone, 'phone');
-    await safeFill(page, sel.checkout.address, order.address, 'address');
-    if (sel.checkout.note && order.note) { try { await safeFill(page, sel.checkout.note, order.note, 'note'); } catch (_) {} }
-    await shot(page, `${supplierId}-order-${order.id}-form`);
+    // Where is checkout? Either a URL template with {productId}/{qty} (product id
+    // is read from the page we landed on), a fixed checkout.url, or the click
+    // above already took us to the checkout page — then we simply stay here.
+    let checkoutUrl = null;
+    if (sel.checkout && sel.checkout.urlTemplate) {
+      const urlNow = work.url();
+      const m = urlNow.match(/[?&]product=(\d+)/) || urlNow.match(/\/product\/(\d+)/);
+      let pid = m ? m[1] : '';
+      if (!pid) {
+        try {
+          const href = await work.locator('a[href*="product="]').first().getAttribute('href');
+          const m2 = String(href || '').match(/product=(\d+)/);
+          if (m2) pid = m2[1];
+        } catch (_) {}
+      }
+      if (!pid) throw new Error(`[${supplierId}] could not find a product id on ${urlNow} — cannot build the checkout URL`);
+      checkoutUrl = String(sel.checkout.urlTemplate).replace('{productId}', pid).replace('{qty}', String(item.qty || 1));
+    } else {
+      checkoutUrl = get(sel, 'checkout.url');
+    }
+    if (checkoutUrl && !/checkout/.test(work.url())) {
+      await work.goto(checkoutUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    }
+    await safeFill(work, sel.checkout.name, order.name, 'name');
+    await safeFill(work, sel.checkout.phone, order.phone, 'phone');
+    await safeFill(work, sel.checkout.address, order.address, 'address');
+    if (sel.checkout.note && order.note) { try { await safeFill(work, sel.checkout.note, order.note, 'note'); } catch (_) {} }
+    await shot(work, `${supplierId}-order-${order.id}-form`);
 
     if (dryRun) {
       log.info(`[${supplierId}] DRY RUN — form filled for order ${order.id}, screenshot saved, NOT submitting.`);
       return { dryRun: true };
     }
 
-    await safeClick(page, sel.checkout.submitOrder, 'submit');
+    await safeClick(work, sel.checkout.submitOrder, 'submit');
     if (sel.checkout.successSelector) {
-      await page.locator(sel.checkout.successSelector).first().waitFor({ state: 'visible', timeout: 30000 });
+      await work.locator(sel.checkout.successSelector).first().waitFor({ state: 'visible', timeout: 30000 });
     } else {
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForTimeout(3000);
+      await work.waitForLoadState('domcontentloaded');
+      await work.waitForTimeout(3000);
     }
-    await shot(page, `${supplierId}-order-${order.id}-done`);
+    await shot(work, `${supplierId}-order-${order.id}-done`);
 
     let supplierOrderId = '';
     if (sel.checkout.orderIdSelector) {
-      try { supplierOrderId = (await page.locator(sel.checkout.orderIdSelector).first().textContent()) || ''; } catch (_) {}
+      try { supplierOrderId = (await work.locator(sel.checkout.orderIdSelector).first().textContent()) || ''; } catch (_) {}
     }
     log.info(`[${supplierId}] order ${order.id} submitted. Supplier order id: ${supplierOrderId || '(not captured)'}`);
     return { dryRun: false, supplierOrderId: supplierOrderId.trim() };
   } finally {
-    await page.close().catch(() => {});
+    for (const p of pages) { try { await p.close(); } catch (_) {} }
   }
 }
 
