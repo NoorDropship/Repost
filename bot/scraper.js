@@ -243,6 +243,23 @@ async function collectLinks(page, regexSource) {
   } catch (_) { return []; }
 }
 
+/* r105: does this URL look like a single PRODUCT page (not a category listing)?
+   Root cause of the "only ~217 products, no categories" bug: on mohasagor every
+   product URL contains the word "shop" (/shop/<store>/product/<slug>-<id>?o=1),
+   so the old 'categor|collection|shop|cat=' detector matched thousands of product
+   pages as "categories" — each one shows the same ~26 related products, which
+   dedupe down to a tiny catalog with no category labels. */
+function looksLikeProductUrl(u) {
+  try {
+    const p = new URL(u);
+    const path = (p.pathname || '').toLowerCase();
+    if (/\/product-category\//.test(path)) return false; /* WooCommerce-style category page */
+    if (/\/product(\/|-|$)/.test(path)) return true;      /* /product/... or /product-123 */
+    if (/[?&](o|product_id|product)=/.test(p.search || '')) return true; /* mohasagor's ?o=1 product links */
+    return false;
+  } catch (_) { return true; }
+}
+
 /** Last-resort category discovery: read the supplier's sitemap.xml. */
 async function sitemapTargets(seed) {
   const out = [];
@@ -304,14 +321,15 @@ async function sitemapTargets(seed) {
         const page = await context.newPage();
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
-        const cats = await collectLinks(page, 'categor|collection|shop|cat=');
+        const found = await collectLinks(page, 'categor|collection|shop|cat=');
+        const cats = found.filter((c) => !looksLikeProductUrl(c.href)); /* r105: product pages are NOT categories */
         const labeled = [];
         for (const c of cats.slice(0, MAX_CATEGORIES)) {
           const label = catLabelFromUrl(c.href, c.text);
           labeled.push({ href: c.href, text: c.text, label });
           pushTarget({ url: c.href, label });
         }
-        log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
+        log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s)${found.length !== cats.length ? ` (dropped ${found.length - cats.length} product-page link${found.length - cats.length === 1 ? '' : 's'})` : ''} — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
         /* r102: show how each link got labeled so empty categories are diagnosable from the terminal output */
         for (const s of labeled.slice(0, 8)) log.info(`  sample: ${String(s.href).slice(0, 100)} -> "${s.label}"${s.label ? '' : '  (anchor text: "' + String(s.text || '').slice(0, 50) + '")'}`);
         const emptyLabels = labeled.filter((s) => !s.label).length;
