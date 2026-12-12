@@ -95,9 +95,30 @@ function sellPrice(supplierPrice) {
   return Math.ceil(raw / 10) * 10;
 }
 
+/**
+ * Turn stylized "fancy font" characters back to normal letters/digits.
+ * Some suppliers write titles in mathematical bold/script unicode
+ * (\u{1D400}-\u{1D7FF}) which looks broken everywhere — normalize to A-Z/a-z/0-9.
+ */
+function normalizeFancy(s) {
+  let out = '';
+  for (const ch of String(s || '')) {
+    const cp = ch.codePointAt(0);
+    if (cp === 0x210E) { out += 'h'; continue; } // italic h lives outside the block
+    if (cp >= 0x1D7CE && cp <= 0x1D7FF) { out += String((cp - 0x1D7CE) % 10); continue; } // styled digits
+    if (cp >= 0x1D400 && cp <= 0x1D7FF) {
+      const pos = (cp - 0x1D400) % 52;
+      out += pos < 26 ? String.fromCharCode(65 + pos) : String.fromCharCode(97 + pos - 26);
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
 /** Clean a product title: strip leaked prices, "Sold 1417" counts and trailing junk */
 function cleanTitle(t) {
-  let s = String(t || '');
+  let s = normalizeFancy(t);
   s = s.replace(/\bSold\b[\s\S]*$/i, ' ');
   s = s.replace(/\bsold\s*[\d০-৯,]+/gi, ' ');
   const pm = s.match(/(?:৳|\bTk\b|\bTK\b|\bটাকা\b)/);
@@ -164,6 +185,38 @@ async function smartScrape(page, url) {
   return items
     .map((i) => ({ ...i, title: cleanTitle(i.title) }))
     .filter((i) => i.title && i.title.length > 3 && i.price);
+}
+
+/**
+ * Category label for a crawled page. Prefer the URL (…/product-category/shirts/
+ * -> "Shirts") — anchor texts often contain leftover product-card text
+ * ("… 441.00 TK · Sold 2258"). Falls back to the anchor text only when it is
+ * clean (no prices / not too long).
+ */
+function catLabelFromUrl(url, anchorText) {
+  let label = '';
+  try {
+    const u = new URL(url);
+    const segs = u.pathname.split('/').filter(Boolean);
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const s = decodeURIComponent(segs[i]);
+      if (/^\d+$/.test(s)) continue; // skip numeric segments
+      label = s;
+      break;
+    }
+    if (!label && u.searchParams) {
+      for (const [k, v] of u.searchParams) {
+        if (/cat|categor|type|filter/i.test(k) && v && !/^\d+$/.test(v)) { label = v; break; }
+      }
+    }
+  } catch (_) {}
+  label = normalizeFancy(String(label || '').replace(/[-_+]+/g, ' ').trim()).slice(0, 60);
+  if (!label || /[\u09f3]|\btk\b|\bsold\b|\d{2,}/i.test(label)) {
+    const t = normalizeFancy(String(anchorText || '').trim().replace(/\s+/g, ' '));
+    label = (t && !/[\u09f3]|\btk\b|\bsold\b|\d{2,}/i.test(t) && t.length <= 60) ? t : '';
+  }
+  if (!label) return '';
+  return label.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 60);
 }
 
 /**
@@ -252,7 +305,7 @@ async function sitemapTargets(seed) {
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
         const cats = await collectLinks(page, 'categor|collection|shop|cat=');
-        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget({ url: c.href, label: c.text });
+        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text) });
         log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
         if (!cats.length) {
           log.warn(`[${supplierId}] no category links found on ${seed} — trying the supplier's sitemap.xml...`);
