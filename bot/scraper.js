@@ -22,6 +22,7 @@ const { makeClient } = require('./lib/supabase');
 const log = require('./lib/log');
 const { launch } = require('./lib/browser');
 const suppliers = require('./suppliers/index');
+const azanApi = require('./azan-api');
 const fs = require('fs');
 const path = require('path');
 
@@ -143,6 +144,8 @@ async function collectLinks(page, regexSource) {
     for (const seed of URLS) {
       const supplierId = detectSupplier(seed);
       if (!supplierId) continue;
+      // Azan with API keys never needs the browser — imported via API below.
+      if (supplierId === 'azan-wholesale' && azanApi.configured()) continue;
       let context;
       try {
         context = await launch(supplierId, { headless: true });
@@ -183,19 +186,40 @@ async function collectLinks(page, regexSource) {
       if (DRY_RUN) { imported++; continue; }
       const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
       if (existing) {
-        await sb.from('products').update({ price: sell, image_url: image || undefined }).eq('id', existing.id);
+        const patch = { price: sell };
+        if (image) patch.image_url = image;
+        if (row.description) patch.description = row.description;
+        await sb.from('products').update(patch).eq('id', existing.id);
         updated++;
       } else {
-        await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image || '', description: '' }]);
+        await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image || '', description: row.description || '' }]);
         imported++;
       }
     }
+  }
+
+  // ---- Azan Wholesale via the official reseller API (no browser needed) ----
+  const hasAzanSeed = URLS.some((u) => detectSupplier(u) === 'azan-wholesale');
+  if (hasAzanSeed && azanApi.configured()) {
+    log.info('[azan-wholesale] API keys found — importing ALL Azan products straight from the official reseller API (every category at once, no clicking)...');
+    try {
+      const items = await azanApi.fetchProducts({ maxProducts: MAX_TOTAL });
+      log.info(`[azan-wholesale] API returned ${items.length} product(s) — applying +${MARKUP}% markup`);
+      const rows = items.map((p) => ({ title: p.title, price: p.price, image: p.image, description: p.description }));
+      await upsertRows(rows);
+    } catch (e) {
+      log.err('[azan-wholesale] API import failed:', e && e.message);
+    }
+  } else if (hasAzanSeed) {
+    log.warn('[azan-wholesale] no AZAN_APP_ID / AZAN_SECRET_KEY in bot/.env — Azan BLOCKS automated browsers, so scraping its website usually fails.');
+    log.warn('[azan-wholesale] FIX: Azan gives resellers an official API. Get your App-ID + Secret-Key from the Azan reseller admin portal (API section) and add them to bot/.env — then ALL Azan products import in one go with zero clicking.');
   }
 
   outer:
   for (const target of targets) {
     const supplierId = detectSupplier(target);
     if (!supplierId) { log.warn(`unknown supplier for ${target} — skipping`); continue; }
+    if (supplierId === 'azan-wholesale' && azanApi.configured()) { log.info(`[azan-wholesale] ${target}: already imported via the API — skipping the browser crawl`); continue; }
     const sel = JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors', `${supplierId}.json`), 'utf8'));
     const sc = sel.scraping || {};
     let context;

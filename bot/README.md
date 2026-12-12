@@ -93,6 +93,23 @@ In `.env` set `DRY_RUN=false` and restart (`npm start`). From now on the bot rea
 
 ---
 
+## Azan Wholesale — official API (recommended, easiest of all)
+
+Azan **blocks automated browsers**, but they give resellers a real **API** — so for Azan you skip Steps 4 & 5 (login/codegen) entirely:
+
+1. Log in to the **Azan Wholesale reseller admin portal** and find the **API** section (App-ID + Secret-Key). If you don't see one, message Azan support and ask them to enable API access for your account.
+2. Add both keys to `bot/.env`:
+   ```
+   AZAN_APP_ID=paste-your-app-id
+   AZAN_SECRET_KEY=paste-your-secret-key
+   ```
+3. Put `https://azanwholesale.com` in `SCRAPE_URLS` and run `npm run scrape`.
+
+That's it:
+- **Import:** ALL Azan products (every category, every page) come straight from the API in one go — no browser, no clicking, and your +10% markup is applied exactly like with Mohasagor.
+- **Orders:** when an Azan order arrives, the bot places it with a single API POST (customer name/phone/address, quantities, cash on delivery) — no browser either. It checks live stock, uses Azan's current wholesale price, and duplicate sends are detected safely (order ids are deterministic per Dokkanio order).
+- If a product title no longer matches Azan's catalog (renamed/removed), the bot tells you clearly and re-running `npm run scrape` fixes it.
+
 ## Daily use
 - Keep the terminal window open (or run it on a small VPS so it's always on).
 - `npm run once` = single check, then exit (handy for testing).
@@ -112,6 +129,7 @@ In `.env` set `DRY_RUN=false` and restart (`npm start`). From now on the bot rea
 ```
 bot.js            main loop (watch orders → place → write back → status sync)
 scraper.js        product import from supplier catalogs
+azan-api.js       official Azan reseller API (import + order placement, no browser)
 check-db.js       read-only database self-test
 login.js          one-time supplier login window
 lib/map-order.js  order row -> bot fields (column fallbacks)
