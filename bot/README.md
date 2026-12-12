@@ -3,7 +3,7 @@
 This bot runs on **your laptop** (or a small VPS) and does three things, fully automatically:
 
 1. **Watches your Dokkanio database** for new orders (Supabase `orders` table).
-2. **Places each order on the supplier portal** — [dropshipping.com.bd](https://dropshipping.com.bd) and/or [azanwholesale.com](https://azanwholesale.com) — using Playwright (a robot Chrome) with **your own saved login**.
+2. **Places each order on the supplier portal** — [mohasagor.com](https://mohasagor.com) (default), [dropshipping.com.bd](https://dropshipping.com.bd) and/or [azanwholesale.com](https://azanwholesale.com) — using Playwright (a robot Chrome) with **your own saved login**.
 3. **Writes the result back** to the order: `supplier_status` (sent / error / delivered / cancelled) and the supplier's order id. It can also import supplier **products** into your store.
 
 **Safety first:** the bot starts in **DRY RUN** mode — it fills the complete order form on the supplier site, takes a screenshot into `bot/shots/`, and **stops before the final submit click**. Nothing is ordered and nothing is written until you flip `DRY_RUN=false` yourself.
@@ -46,21 +46,24 @@ This bot runs on **your laptop** (or a small VPS) and does three things, fully a
 ### Step 4 — Log in to each supplier ONCE
 The bot reuses your login, so it never needs your password again:
 ```
+npm run login:mohasagor
 npm run login:dropshipping
 npm run login:azan
 ```
-A Chrome window opens → log in normally (phone + OTP for dropshipping.com.bd) → close the window as soon as you're logged in (the session is saved instantly; waiting is not needed).
+A Chrome window opens → log in normally (phone + OTP) → close the window as soon as you're logged in (the session is saved instantly; waiting is not needed).
 
 ### Step 5 — Record the clicks (no coding, no guessing)
 Playwright's built-in recorder writes the exact selectors for you:
 ```
+npm run codegen:mohasagor
 npm run codegen:dropshipping
 npm run codegen:azan
 ```
 A Chrome window opens (plus a "Playwright Inspector" window that writes down every click — don't touch it, just watch it fill up). In the Chrome window: **search a product → open it → add to cart → open checkout → fill a test order (DON'T press the final Place Order button)**. As you click, the Inspector shows lines like `page.getByLabel('Phone').fill(...)`.
 
-When you close the windows, your whole recording is ALSO auto-saved to `bot/recorded-dropshipping.js` (or `bot/recorded-azan.js`) — so nothing is lost even if the Inspector closes by accident.
+When you close the windows, your whole recording is ALSO auto-saved to `bot/recorded-mohasagor.js` (or `bot/recorded-dropshipping.js` / `bot/recorded-azan.js`) — so nothing is lost even if the Inspector closes by accident.
 Copy the selector part of each line into the matching field of:
+- `bot/selectors/mohasagor.json`
 - `bot/selectors/dropshipping-combd.json`
 - `bot/selectors/azan-wholesale.json`
 

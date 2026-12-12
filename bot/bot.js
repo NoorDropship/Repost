@@ -24,7 +24,7 @@ const path = require('path');
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const INTERVAL_MIN = Math.max(1, Number(process.env.INTERVAL_MINUTES || 2));
 const TRIGGER_STAGE = process.env.TRIGGER_STAGE || 'Hub Processing (Dokkanio)';
-const DEFAULT_SUPPLIER = process.env.DEFAULT_SUPPLIER || 'dropshipping-combd';
+const DEFAULT_SUPPLIER = process.env.DEFAULT_SUPPLIER || 'mohasagor';
 const CHECK_STATUS = String(process.env.CHECK_STATUS || 'true').toLowerCase() !== 'false';
 const ALLOW_STAGE_UPDATE = String(process.env.ALLOW_STAGE_UPDATE || 'false').toLowerCase() === 'false' ? false : true;
 const ONCE = process.argv.includes('--once');
