@@ -21,13 +21,19 @@ if (!supplier) {
 (async () => {
   const sel = JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors', `${id}.json`), 'utf8'));
   console.log(`\nOpening ${supplier.name} in a visible browser...`);
-  console.log('Log in with YOUR account. Keep the page open for ~5 minutes; the session is saved automatically.\n');
+  console.log('Log in with YOUR account. As soon as you see yourself logged in (dashboard), you can close the window right away — the session is already saved. No need to wait.\n');
   const ctx = await launch(id, { headless: false });
   const page = await ctx.newPage();
   await page.goto(sel.loginUrl || 'https://example.com', { waitUntil: 'domcontentloaded', timeout: 60000 });
-  console.log(`Now waiting 5 minutes while you log in (current URL: ${page.url()}) ...`);
-  await page.waitForTimeout(5 * 60 * 1000);
-  await ctx.close().catch(() => {});
-  console.log('Session saved. The bot can now use this login.\n');
+  console.log(`Waiting while you log in (up to 5 minutes; current URL: ${page.url()}) ...`);
+  console.log('(Closing the browser window at any time is FINE and stops this cleanly.)\n');
+  try {
+    await new Promise((resolve) => {
+      const t = setTimeout(resolve, 5 * 60 * 1000);
+      ctx.once('close', () => { clearTimeout(t); resolve(); });
+    });
+  } catch (_e) { /* window closed early — that is fine, session is already on disk */ }
+  try { await ctx.close(); } catch (_e) {}
+  console.log('\n✔ Done. Session saved — the bot can now use this login.\n');
   process.exit(0);
 })();
