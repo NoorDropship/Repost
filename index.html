@@ -4072,8 +4072,7 @@
           <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
             <dl class="text-[11px] sm:text-xs space-y-0.5">
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">Supplier price</dt><dd class="font-bold">${bdt(p.price)}</dd></div>
-              <div class="flex justify-between gap-1"><dt class="text-slate-500 truncate">Your price (+${m}%)</dt><dd class="font-bold text-emerald-600">${bdt(sell)}</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Price</dt><dd class="font-bold text-emerald-600">${bdt(sell)}</dd></div>
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
               <button onclick="dkSupCatImport('${p.id}')" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? 'In your store ✓' : '1-Click Import'}</button>
@@ -4106,13 +4105,12 @@
         $(gridId).innerHTML = `<p class="col-span-full text-slate-500">⚠ ${dkSupCatErr}</p>`;
         return;
       }
-      const m = dkSupCatMarkup();
-      if ($(filtersId)) {
-        const chipCls = (c) => inDash ? (c === dkSupCat ? 'dash-btn-primary' : 'dash-btn-soft') : (c === dkSupCat ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700');
+      if ($(filtersId)) { /* r103: simple dropdown category picker (like the supplier site) — no markup shown anywhere */
         const allBtn = `<button onclick="dkSupCatImportAll();" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">⬇ Import all (${dkSupCatFiltered('').length})</button>`;
-        $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">` + dkSupCatCats().map((c) => `<button onclick="dkSupCatSetCat('${String(c.name).replace(/'/g, "\\'")}');" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${chipCls(c.name)}">${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</button>`).join('') + `</div>` +
-          `<div class="flex flex-wrap items-center gap-2 w-full">${allBtn}` +
-          `<label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">Markup % <input type="number" min="0" max="90" value="${m}" oninput="dkSupCatSetMarkup(this.value)" class="w-16 bg-white/85 border border-slate-300 rounded-lg px-2 py-1 text-xs"></label></div>`;
+        $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">` +
+          `<select onchange="dkSupCatSetCat(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
+          dkSupCatCats().map((c) => `<option value="${String(c.name).replace(/"/g, '&quot;')}" ${c.name === dkSupCat ? 'selected' : ''}>${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</option>`).join('') +
+          `</select>` + allBtn + `</div>`;
       }
       dkSupCatRenderGrid(gridId, searchId, inDash);
     }
@@ -8529,7 +8527,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r102-cat-buttons';
+        var V = 'r103-simple-cats';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };
