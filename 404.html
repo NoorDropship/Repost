@@ -4047,10 +4047,10 @@
       } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
       dkSupCatLoading = false; dkSupCatLoaded = true;
     }
-    function dkSupCatCats() {
-      const set = [];
-      dkSupCatProducts.forEach((p) => { const c = String(p.category || '').trim(); if (c && !set.includes(c)) set.push(c); });
-      return ['All'].concat(set);
+    function dkSupCatCats() { /* r102: buttons with counts — easy category picking */
+      const counts = {};
+      dkSupCatProducts.forEach((p) => { const c = String(p.category || '').trim(); if (c) counts[c] = (counts[c] || 0) + 1; });
+      return ['All'].concat(Object.keys(counts)).map((name) => ({ name, count: name === 'All' ? dkSupCatProducts.length : counts[name] }));
     }
     function dkSupCatFiltered(q) {
       const s = (q || '').toLowerCase();
@@ -4109,10 +4109,65 @@
       const m = dkSupCatMarkup();
       if ($(filtersId)) {
         const chipCls = (c) => inDash ? (c === dkSupCat ? 'dash-btn-primary' : 'dash-btn-soft') : (c === dkSupCat ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700');
-        $(filtersId).innerHTML = dkSupCatCats().map((c) => `<button onclick="dkSupCatSetCat('${String(c).replace(/'/g, "\\'")}');" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${chipCls(c)}">${c}</button>`).join('') +
-          `<label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">Markup % <input type="number" min="0" max="90" value="${m}" oninput="dkSupCatSetMarkup(this.value)" class="w-16 bg-white/85 border border-slate-300 rounded-lg px-2 py-1 text-xs"></label>`;
+        const allBtn = `<button onclick="dkSupCatImportAll();" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">⬇ Import all (${dkSupCatFiltered('').length})</button>`;
+        $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">` + dkSupCatCats().map((c) => `<button onclick="dkSupCatSetCat('${String(c.name).replace(/'/g, "\\'")}');" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition ${chipCls(c.name)}">${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</button>`).join('') + `</div>` +
+          `<div class="flex flex-wrap items-center gap-2 w-full">${allBtn}` +
+          `<label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">Markup % <input type="number" min="0" max="90" value="${m}" oninput="dkSupCatSetMarkup(this.value)" class="w-16 bg-white/85 border border-slate-300 rounded-lg px-2 py-1 text-xs"></label></div>`;
       }
       dkSupCatRenderGrid(gridId, searchId, inDash);
+    }
+    var dkSupCatBusy = false;
+    async function dkSupCatImportAll() { /* r102: one button imports the whole (filtered) supplier category */
+      if (dkSupCatBusy) { toast('An import is already running…'); return; }
+      const list = dkSupCatFiltered('');
+      if (!list.length) { toast('Nothing to import.'); return; }
+      if (typeof isDemoMode !== 'undefined' && isDemoMode) { toast('Sign in first to import products into a real store.'); return; }
+      if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports everything.'); return; }
+      dkSupCatBusy = true;
+      toast('Importing ' + list.length + ' product(s)…');
+      const markup = dkSupCatMarkup();
+      const newIds = [];
+      let done = 0, dups = 0, fails = 0;
+      for (const p of list) {
+        try {
+          const title = p.title.trim().slice(0, 300);
+          const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
+          const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
+          if (dup) { dups++; continue; }
+          const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
+          let ins = await sb.from('products').insert([payload]).select('id');
+          if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
+            delete payload.category; /* category column not added yet — import without it */
+            ins = await sb.from('products').insert([payload]).select('id');
+          }
+          if (ins.error) { fails++; continue; }
+          const newId = ins.data && ins.data[0] && ins.data[0].id;
+          if (newId) newIds.push(String(newId));
+          try { if (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) storeProducts.unshift(Object.assign({ id: newId }, payload)); } catch (_) {}
+          done++;
+          if (done % 10 === 0) toast('Imported ' + done + ' / ' + list.length + '…');
+        } catch (_e) { fails++; }
+      }
+      if (newIds.length) { /* one bundles-off meta write for the whole batch */
+        try {
+          const { data: srow } = await sb.from('stores').select('custom_css').eq('id', currentStore.id).maybeSingle();
+          const parsed = parseCustomCssWithMeta(String((srow && srow.custom_css) || ''));
+          parsed.meta.product_options = (parsed.meta.product_options && typeof parsed.meta.product_options === 'object') ? parsed.meta.product_options : {};
+          newIds.forEach((nid) => {
+            const cur = (parsed.meta.product_options[nid] && typeof parsed.meta.product_options[nid] === 'object') ? parsed.meta.product_options[nid] : {};
+            parsed.meta.product_options[nid] = Object.assign({}, cur, { bundles: 'off' });
+          });
+          await sb.from('stores').update({ custom_css: buildFullCustomCss(parsed.meta, parsed.cleanCss) }).eq('id', currentStore.id);
+          if (typeof storeMeta !== 'undefined' && storeMeta) storeMeta.product_options = parsed.meta.product_options;
+        } catch (_e) {}
+      }
+      dkSupCatBusy = false;
+      try { if (typeof renderMyStore === 'function') renderMyStore(); } catch (_) {}
+      try { if (typeof renderDash === 'function') renderDash(); } catch (_) {}
+      try { if (typeof renderStorePreview === 'function') renderStorePreview(); } catch (_) {}
+      try { if (typeof window.dkPushCatalog === 'function') window.dkPushCatalog(); } catch (_) {}
+      renderCatalog(); renderDashCatalog();
+      toast('Imported ' + done + ' new product(s)' + (dups ? ', ' + dups + ' already in your store' : '') + (fails ? ', ' + fails + ' failed' : '') + '.');
     }
     async function dkSupCatImport(id) {
       const p = dkSupCatProducts.find((x) => String(x.id) === String(id));
@@ -8474,7 +8529,7 @@
     (function dkFreshBuildCheck() {
       try {
         if (!/^https?:$/.test(location.protocol)) return;
-        var V = 'r101-sourcing-live';
+        var V = 'r102-cat-buttons';
         var KEY = 'dk_deployed_build';
         var sput = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_e) {} };
         var sget = k => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } };

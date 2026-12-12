@@ -305,8 +305,18 @@ async function sitemapTargets(seed) {
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
         const cats = await collectLinks(page, 'categor|collection|shop|cat=');
-        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text) });
+        const labeled = [];
+        for (const c of cats.slice(0, MAX_CATEGORIES)) {
+          const label = catLabelFromUrl(c.href, c.text);
+          labeled.push({ href: c.href, text: c.text, label });
+          pushTarget({ url: c.href, label });
+        }
         log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
+        /* r102: show how each link got labeled so empty categories are diagnosable from the terminal output */
+        for (const s of labeled.slice(0, 8)) log.info(`  sample: ${String(s.href).slice(0, 100)} -> "${s.label}"${s.label ? '' : '  (anchor text: "' + String(s.text || '').slice(0, 50) + '")'}`);
+        const emptyLabels = labeled.filter((s) => !s.label).length;
+        if (labeled.length && emptyLabels === labeled.length) log.warn(`[${supplierId}] every category label came out empty — products will have no category. Check the sample lines above and report them.`);
+        else if (emptyLabels) log.warn(`[${supplierId}] ${emptyLabels}/${labeled.length} category link(s) had no clean label (they will import without a category).`);
         if (!cats.length) {
           log.warn(`[${supplierId}] no category links found on ${seed} — trying the supplier's sitemap.xml...`);
           const sm = await sitemapTargets(seed);
