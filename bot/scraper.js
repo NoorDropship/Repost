@@ -57,6 +57,18 @@ function sellPrice(supplierPrice) {
   return Math.ceil(raw / 10) * 10;
 }
 
+/** Clean a product title: strip leaked prices, "Sold 1417" counts and trailing junk */
+function cleanTitle(t) {
+  let s = String(t || '');
+  s = s.replace(/\bSold\b[\s\S]*$/i, ' ');
+  s = s.replace(/\bsold\s*[\d০-৯,]+/gi, ' ');
+  const pm = s.match(/(?:৳|\bTk\b|\bTK\b|\bটাকা\b)/);
+  if (pm) s = s.slice(0, pm.index);
+  s = s.replace(/[\d.,]+\s*$/, ' ');          // trailing "441.00"
+  s = s.replace(/[-–—.·|:]+\s*$/, ' ');       // trailing separators
+  return s.replace(/\s+/g, ' ').trim();
+}
+
 /** SMART mode: no recorded selectors needed. Finds product cards automatically. */
 async function smartScrape(page, url) {
   // scroll a few times so lazy-loaded images appear
@@ -74,24 +86,29 @@ async function smartScrape(page, url) {
       if (!/product/i.test(href) || /checkout|cart|login|register|category|search/i.test(href)) continue;
       seen.add(href);
       const img = a.querySelector('img');
-      let title = (a.textContent || '').trim().replace(/\s+/g, ' ');
-      if (!title && img) title = (img.alt || '').trim();
-      if (title.length > 140) title = title.slice(0, 140).trim();
-      // look for a price near the link (walk up to 4 parent levels)
-      let priceTxt = '';
+      let rawTitle = (img && (img.alt || '').trim()) || (a.textContent || '').trim().replace(/\s+/g, ' ');
+      // find ALL price candidates near the link (walk up to 4 parent levels)
+      let priceCands = [];
       let scope = a;
       for (let i = 0; i < 4 && scope; i++) {
         scope = scope.parentElement;
         if (!scope) break;
-        const m = (scope.innerText || '').match(priceRe);
-        if (m) { priceTxt = m[0]; break; }
+        const txt = scope.innerText || '';
+        const re1 = /(?:৳|Tk|TK|টাকা)\s*[\d,]+(?:\.\d+)?/g;
+        let m;
+        while ((m = re1.exec(txt))) priceCands.push(m[0]);
+        const re2 = /[\d,]+(?:\.\d+)?\s*(?:Tk\b|TK\b|টাকা)/g;
+        while ((m = re2.exec(txt))) priceCands.push(m[0]);
+        if (priceCands.length) break;
       }
       const imgSrc = img ? (img.currentSrc || img.src || img.getAttribute('data-src') || img.getAttribute('srcset') || '') : '';
-      out.push({ title, price: priceTxt, image: String(imgSrc).split(' ')[0], link: href });
+      out.push({ title: rawTitle, price: priceCands[0] || '', image: String(imgSrc).split(' ')[0], link: href });
     }
     return out;
   });
-  return items.filter((i) => i.title && i.title.length > 3 && i.price);
+  return items
+    .map((i) => ({ ...i, title: cleanTitle(i.title) }))
+    .filter((i) => i.title && i.title.length > 3 && i.price);
 }
 
 /** Collect links on the current page whose href matches a regex source string. */
@@ -135,6 +152,7 @@ async function collectLinks(page, regexSource) {
         const cats = await collectLinks(page, 'category');
         for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget(c);
         log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
+        if (!cats.length) log.warn(`[${supplierId}] no /category/ links found on ${seed} — this supplier names category URLs differently. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
         await page.close().catch(() => {});
       } catch (e) {
         log.warn(`[${supplierId}] category discovery failed for ${seed}: ${e && e.message}`);
