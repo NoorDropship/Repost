@@ -1,1 +1,1 @@
-r99-supplier-bot
+r100-catalog

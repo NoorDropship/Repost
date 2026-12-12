@@ -32,9 +32,42 @@ const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim(
 const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
 const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
-const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 60);
-const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 5);
-const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 2000);
+const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 100);
+const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 10);
+const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
+
+/**
+ * Find the store to import into. If the slug does not exist yet (e.g. the
+ * shared "catalog" store the platform Supplier Catalog reads from), create it
+ * automatically so the user never has to touch the Supabase dashboard.
+ * Falls back to the configured slug with a warning if creation fails.
+ */
+async function ensureStore(sb, slug) {
+  const { data: found, error } = await sb.from('stores').select('id, slug, store_name').eq('slug', slug).maybeSingle();
+  if (!error && found) return found;
+  // missing -> try to create it (needs an owner_id: use an admin account)
+  let ownerId = null;
+  try {
+    const { data: list, error: lerr } = await sb.auth.admin.listUsers();
+    if (!lerr && list && list.users && list.users.length) {
+      const admin = list.users.find((u) => /^(woxwak@gmail.com|finishacne@gmail.com)$/i.test(String(u.email || '')));
+      ownerId = (admin || list.users[0]).id;
+    }
+  } catch (_) {}
+  if (ownerId) {
+    const name = slug === 'catalog' ? 'Supplier Catalog' : slug;
+    const { data: created, error: cerr } = await sb.from('stores').insert([{
+      owner_id: ownerId, slug, store_name: name,
+      bkash_number: '01700000000', nagad_number: '01700000000',
+      whatsapp_number: '8801700000000', theme: 'classic', custom_css: ''
+    }]).select('id, slug, store_name').maybeSingle();
+    if (!cerr && created) { log.info(`Created store "${slug}" (${name}) automatically.`); return created; }
+    log.warn(`Could not create store "${slug}": ${cerr && cerr.message}`);
+  } else {
+    log.warn('Could not find any user to own the new store (auth admin list failed).');
+  }
+  return null;
+}
 
 // Generic button/label texts that are NOT products — never import them.
 const JUNK_RE = /^(order now|buy now|add to cart|shop now|view more|see more|read more|learn more|product images|order|cart|checkout|home|login|register|sign in|search|more info|details|hot|new|sale|sold out|in stock)$/i;
@@ -133,33 +166,78 @@ async function smartScrape(page, url) {
     .filter((i) => i.title && i.title.length > 3 && i.price);
 }
 
-/** Collect links on the current page whose href matches a regex source string. */
+/**
+ * Collect links on the current page whose href matches a regex source string.
+ * Returns [{ href, text }] pairs so every crawled page gets a CATEGORY label
+ * (the link text, e.g. "Bluetooth & Gadgets").
+ */
 async function collectLinks(page, regexSource) {
   try {
     return await page.evaluate((pattern) => {
       const re = new RegExp(pattern, 'i');
       const out = [];
+      const seen = {};
       for (const a of Array.from(document.querySelectorAll('a[href]'))) {
         const h = a.href || '';
-        if (h && re.test(h) && out.indexOf(h) === -1) out.push(h);
+        if (!h || seen[h]) continue;
+        if (!re.test(h)) continue;
+        seen[h] = 1;
+        const t = String(a.innerText || a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+        out.push({ href: h, text: t });
       }
       return out;
     }, regexSource);
   } catch (_) { return []; }
 }
 
+/** Last-resort category discovery: read the supplier's sitemap.xml. */
+async function sitemapTargets(seed) {
+  const out = [];
+  try {
+    const res = await fetch(new URL('/sitemap.xml', seed).href, { headers: { 'User-Agent': 'Mozilla/5.0 DokkanioBot' } });
+    if (!res.ok) return out;
+    const xml = await res.text();
+    const re = /<loc>(.*?)<\/loc>/g;
+    let m;
+    const seen = new Set();
+    let origin = '';
+    try { origin = new URL(seed).origin; } catch (_) { return out; }
+    while ((m = re.exec(xml))) {
+      const u = m[1].trim();
+      if (!u || seen.has(u)) continue;
+      if (!u.startsWith('http')) continue;
+      if (!u.startsWith(origin)) continue; // same origin only
+      if (/product(?!-category)|checkout|cart|login|register|wp-|tag|author|\.xml/i.test(u)) continue; // keep category pages, drop product/checkout/system pages
+      seen.add(u);
+      let label = '';
+      try { label = decodeURIComponent(new URL(u).pathname.replace(/\/+$/, '').split('/').pop() || ''); } catch (_) {}
+      label = label.replace(/[-_]+/g, ' ').trim().slice(0, 60);
+      out.push({ url: u, label });
+      if (out.length >= MAX_CATEGORIES) break;
+    }
+  } catch (_) {}
+  return out;
+}
+
 (async () => {
   if (!URLS.length) { log.warn('SCRAPE_URLS is empty — add catalog URLs to bot/.env (see .env.example).'); process.exit(1); }
   const sb = makeClient();
-  const { data: store, error } = await sb.from('stores').select('id, slug, store_name').eq('slug', STORE_SLUG).maybeSingle();
-  if (error || !store) { log.err(`Store slug "${STORE_SLUG}" not found. Run npm run check-db to list your stores, then set STORE_SLUG in bot/.env.`); process.exit(1); }
+  const store = await ensureStore(sb, STORE_SLUG);
+  if (!store) { log.err(`Store slug "${STORE_SLUG}" not found and could not be created. Run npm run check-db to list your stores, then set STORE_SLUG in bot/.env.`); process.exit(1); }
   log.info(`Importing into store: ${store.slug} (${store.store_name}) — markup +${MARKUP}% — DRY_RUN=${DRY_RUN}`);
 
   // ---- Pass 1: discover category pages from the seed URL(s) ----
+  // targets are { url, label } — label becomes the product's category.
   let targets = [];
   const seenTargets = new Set();
-  const pushTarget = (t) => { if (t && !seenTargets.has(t)) { seenTargets.add(t); targets.push(t); } };
-  URLS.forEach(pushTarget);
+  const pushTarget = (t) => {
+    if (!t) return;
+    const url = typeof t === 'string' ? t : t.url;
+    if (!url || seenTargets.has(url)) return;
+    seenTargets.add(url);
+    targets.push({ url, label: (typeof t === 'object' && t.label) || '' });
+  };
+  URLS.forEach((u) => pushTarget({ url: u, label: 'Featured' }));
 
   if (SCRAPE_CATEGORIES) {
     for (const seed of URLS) {
@@ -174,9 +252,15 @@ async function collectLinks(page, regexSource) {
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
         const cats = await collectLinks(page, 'categor|collection|shop|cat=');
-        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget(c);
+        for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget({ url: c.href, label: c.text });
         log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
-        if (!cats.length) log.warn(`[${supplierId}] no /category/ links found on ${seed} — this supplier names category URLs differently. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
+        if (!cats.length) {
+          log.warn(`[${supplierId}] no category links found on ${seed} — trying the supplier's sitemap.xml...`);
+          const sm = await sitemapTargets(seed);
+          for (const t of sm.slice(0, MAX_CATEGORIES)) pushTarget(t);
+          log.info(`[${supplierId}] sitemap fallback: +${sm.length} page(s)`);
+          if (!sm.length) log.warn(`[${supplierId}] sitemap had no usable pages either. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
+        }
         await page.close().catch(() => {});
       } catch (e) {
         log.warn(`[${supplierId}] category discovery failed for ${seed}: ${e && e.message}`);
@@ -193,7 +277,11 @@ async function collectLinks(page, regexSource) {
   const seenTitles = new Set();
   const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-  async function upsertRows(rows) {
+  // The products.category column is optional — if the user has not run the
+  // SQL yet, warn ONCE and keep importing without categories.
+  let CATEGORY_OK = true;
+
+  async function upsertRows(rows, category) {
     for (const row of rows) {
       if (imported + updated >= MAX_TOTAL) return;
       const title = String(row.title || '').trim();
@@ -205,17 +293,35 @@ async function collectLinks(page, regexSource) {
       const sell = sellPrice(priceNum);
       const image = String(row.image || '');
       if (!image) { skipped++; continue; } // no picture — never import
-      log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}`);
+      log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
       if (DRY_RUN) { imported++; continue; }
       const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
       if (existing) {
         const patch = { price: sell, image_url: image };
         if (row.description) patch.description = row.description;
-        await sb.from('products').update(patch).eq('id', existing.id);
+        if (category && CATEGORY_OK) patch.category = category;
+        const up = await sb.from('products').update(patch).eq('id', existing.id);
+        if (up.error && CATEGORY_OK && /column/i.test(String(up.error.message || '')) && /category/i.test(String(up.error.message || ''))) {
+          CATEGORY_OK = false;
+          log.warn('products.category column missing — run the SQL in bot/README.md to enable categories. Importing without them for now.');
+          delete patch.category;
+          await sb.from('products').update(patch).eq('id', existing.id);
+        }
         touchedIds.push(existing.id);
         updated++;
       } else {
-        const ins = await sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image, description: row.description || '' }]).select('id');
+        const payload = { store_id: store.id, title, price: sell, image_url: image, description: row.description || '' };
+        if (category && CATEGORY_OK) payload.category = category;
+        const ins = await sb.from('products').insert([payload]).select('id');
+        if (ins.error && CATEGORY_OK && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
+          CATEGORY_OK = false;
+          log.warn('products.category column missing — run the SQL in bot/README.md to enable categories. Importing without them for now.');
+          delete payload.category;
+          const ins2 = await sb.from('products').insert([payload]).select('id');
+          if (ins2.data && ins2.data[0] && ins2.data[0].id) touchedIds.push(ins2.data[0].id);
+          imported++;
+          continue;
+        }
         if (ins.data && ins.data[0] && ins.data[0].id) touchedIds.push(ins.data[0].id);
         imported++;
       }
@@ -230,7 +336,7 @@ async function collectLinks(page, regexSource) {
       const items = await azanApi.fetchProducts({ maxProducts: MAX_TOTAL });
       log.info(`[azan-wholesale] API returned ${items.length} product(s) — applying +${MARKUP}% markup`);
       const rows = items.map((p) => ({ title: p.title, price: p.price, image: p.image, description: p.description }));
-      await upsertRows(rows);
+      await upsertRows(rows, 'Azan Wholesale');
     } catch (e) {
       log.err('[azan-wholesale] API import failed:', e && e.message);
     }
@@ -241,24 +347,25 @@ async function collectLinks(page, regexSource) {
 
   outer:
   for (const target of targets) {
-    const supplierId = detectSupplier(target);
-    if (!supplierId) { log.warn(`unknown supplier for ${target} — skipping`); continue; }
-    if (supplierId === 'azan-wholesale' && azanApi.configured()) { log.info(`[azan-wholesale] ${target}: already imported via the API — skipping the browser crawl`); continue; }
+    const supplierId = detectSupplier(target.url);
+    if (!supplierId) { log.warn(`unknown supplier for ${target.url} — skipping`); continue; }
+    if (supplierId === 'azan-wholesale' && azanApi.configured()) { log.info(`[azan-wholesale] ${target.url}: already imported via the API — skipping the browser crawl`); continue; }
     const sel = JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors', `${supplierId}.json`), 'utf8'));
     const sc = sel.scraping || {};
+    const catLabel = target.label || '';
     let context;
     try {
       context = await launch(supplierId, { headless: true });
       const page = await context.newPage();
       for (let p = 1; p <= MAX_PAGES; p++) {
-        const pageUrl = p === 1 ? target : target + (target.includes('?') ? '&' : '?') + 'page=' + p;
+        const pageUrl = p === 1 ? target.url : target.url + (target.url.includes('?') ? '&' : '?') + 'page=' + p;
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
 
         let rows = [];
         if (sc.cards && sc.title && sc.price) {
           const cards = await page.locator(sc.cards).all();
-          if (p === 1) log.info(`[${supplierId}] ${target}: ${cards.length} product card(s) (recorded selectors)`);
+          if (p === 1) log.info(`[${supplierId}] ${target.url}: ${cards.length} product card(s) (recorded selectors)`);
           for (const card of cards) {
             let title = '', price = '', image = '', link = '';
             try { title = ((await card.locator(sc.title).first().textContent()) || '').trim(); } catch (_) {}
@@ -271,7 +378,7 @@ async function collectLinks(page, regexSource) {
           rows = await smartScrape(page, pageUrl);
           rows = rows.slice(0, MAX_PER_URL);
           if (p === 1) {
-            log.info(`[${supplierId}] ${target}: ${rows.length} product(s) (SMART mode)`);
+            log.info(`[${supplierId}] ${target.url}${catLabel ? ` (${catLabel})` : ''}: ${rows.length} product(s) (SMART mode)`);
             // Diagnostic: if most products share ONE price, the page's cards
             // are probably structured unusually — flag it instead of silently
             // importing wrong prices.
@@ -285,14 +392,14 @@ async function collectLinks(page, regexSource) {
         }
 
         const before = imported + updated;
-        await upsertRows(rows);
+        await upsertRows(rows, catLabel);
         const fresh = imported + updated - before;
         if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
         if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); break outer; }
       }
       await page.close().catch(() => {});
     } catch (e) {
-      log.err(`[${supplierId}] scrape failed for ${target}:`, e && e.message);
+      log.err(`[${supplierId}] scrape failed for ${target.url}:`, e && e.message);
     } finally {
       if (context) await context.close().catch(() => {});
     }
