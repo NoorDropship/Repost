@@ -80,7 +80,11 @@ async function smartScrape(page, url) {
   const items = await page.evaluate(() => {
     const out = [];
     const seen = new Set();
-    const priceRe = /(?:৳|\bTk\b|\bTK\b)\s*[\d,০-৯]+(?:\.\d+)?/;
+    const bn = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+    const toEn = (s) => String(s).replace(/[০-৯]/g, (d) => bn[d] || d);
+    // fresh regex each call (a /g regex keeps lastIndex between .test calls)
+    const mkRe = () => /(?:৳|Tk|TK|টাকা)\s*[\d,০-৯]+(?:\.\d+)?|[\d,০-৯]+(?:\.\d+)?\s*(?:Tk\b|TK\b|টাকা)/g;
+    const hasPrice = (txt) => mkRe().test(toEn(txt));
     for (const a of Array.from(document.querySelectorAll('a[href]'))) {
       const href = a.href || '';
       if (!href || seen.has(href)) continue;
@@ -88,18 +92,27 @@ async function smartScrape(page, url) {
       seen.add(href);
       const img = a.querySelector('img');
       let rawTitle = (img && (img.alt || '').trim()) || (a.textContent || '').trim().replace(/\s+/g, ' ');
-      // find ALL price candidates near the link (walk up to 4 parent levels)
-      let priceCands = [];
-      let scope = a;
-      for (let i = 0; i < 4 && scope; i++) {
+      // Find the product's OWN card: the CLOSEST ancestor that contains BOTH
+      // an image AND a price. Staying inside one product's card stops every
+      // product from inheriting the FIRST product's price when many cards
+      // share a big wrapper element.
+      let card = null;
+      let scope = a.parentElement;
+      for (let i = 0; i < 6 && scope; i++) {
+        if (scope.querySelector('img') && hasPrice(scope.innerText || '')) { card = scope; break; }
         scope = scope.parentElement;
-        if (!scope) break;
-        const txt = scope.innerText || '';
-        const re1 = /(?:৳|Tk|TK|টাকা)\s*[\d,]+(?:\.\d+)?/g;
+      }
+      // collect price candidates inside the card (or walk up from the link as fallback)
+      const priceCands = [];
+      let sc = card || a;
+      const maxSteps = card ? 2 : 4;
+      for (let i = 0; i < maxSteps && sc; i++) {
+        if (i > 0) sc = sc.parentElement;
+        if (!sc) break;
+        const txt = toEn(sc.innerText || '');
         let m;
-        while ((m = re1.exec(txt))) priceCands.push(m[0]);
-        const re2 = /[\d,]+(?:\.\d+)?\s*(?:Tk\b|TK\b|টাকা)/g;
-        while ((m = re2.exec(txt))) priceCands.push(m[0]);
+        const re = mkRe();
+        while ((m = re.exec(txt))) priceCands.push(m[0]);
         if (priceCands.length) break;
       }
       const imgSrc = img ? (img.currentSrc || img.src || img.getAttribute('data-src') || img.getAttribute('srcset') || '') : '';
@@ -152,7 +165,7 @@ async function collectLinks(page, regexSource) {
         const page = await context.newPage();
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
-        const cats = await collectLinks(page, 'category');
+        const cats = await collectLinks(page, 'categor|collection|shop|cat=');
         for (const c of cats.slice(0, MAX_CATEGORIES)) pushTarget(c);
         log.info(`[${supplierId}] ${seed}: found ${cats.length} category link(s) — will crawl up to ${Math.min(cats.length, MAX_CATEGORIES)}`);
         if (!cats.length) log.warn(`[${supplierId}] no /category/ links found on ${seed} — this supplier names category URLs differently. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
@@ -246,7 +259,18 @@ async function collectLinks(page, regexSource) {
         } else {
           rows = await smartScrape(page, pageUrl);
           rows = rows.slice(0, MAX_PER_URL);
-          if (p === 1) log.info(`[${supplierId}] ${target}: ${rows.length} product(s) (SMART mode)`);
+          if (p === 1) {
+            log.info(`[${supplierId}] ${target}: ${rows.length} product(s) (SMART mode)`);
+            // Diagnostic: if most products share ONE price, the page's cards
+            // are probably structured unusually — flag it instead of silently
+            // importing wrong prices.
+            const counts = {};
+            for (const r of rows) counts[r.price] = (counts[r.price] || 0) + 1;
+            const top = Object.entries(counts).sort((x, y) => y[1] - x[1])[0];
+            if (rows.length >= 4 && top && top[1] >= Math.ceil(rows.length * 0.6)) {
+              log.warn(`[${supplierId}] WARNING: ${top[1]}/${rows.length} products show the same price (${top[0]}) — prices on this page may be misread. Check a few on the supplier site before trusting them.`);
+            }
+          }
         }
 
         const before = imported + updated;
