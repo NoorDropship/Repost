@@ -98,6 +98,25 @@ function run(cmd, args, extraEnv) {
       log.warn(`No credentials for ${s.id} (${s.userEnv}/${s.passEnv}) — trying the saved session.`);
     }
 
+    /* r121: dropshipping.com.bd has an OFFICIAL reseller API — try it FIRST
+       (no browser, no blank pages, no bot-blocking). Only scrape if the API
+       credentials are absent or the API imports nothing. */
+    let apiDelivered = false;
+    if (s.id === 'dropshipping-combd') {
+      const hasApiCreds = !!(process.env.DROPSHIPPING_API_KEY && process.env.DROPSHIPPING_API_SECRET);
+      if (hasApiCreds) {
+        const bApi = await catalogCount(sb);
+        const apiOk = run('node', ['import-api.js'], { STORE_SLUG });
+        const aApi = await catalogCount(sb);
+        log.info(`${s.id}: after API import ${bApi} -> ${aApi}${apiOk ? '' : ' (import-api exited non-zero)'}`);
+        if (aApi - bApi > 0) apiDelivered = true;
+        else log.info('API imported nothing — falling back to the browser scraper for this supplier.');
+      } else {
+        log.warn('No DROPSHIPPING_API_KEY/DROPSHIPPING_API_SECRET — using the browser scraper for dropshipping.com.bd.');
+      }
+    }
+    if (apiDelivered) continue; /* API delivered — no browser needed at all */
+
     const b = await catalogCount(sb);
     const ok = run('node', ['scraper.js'], { SCRAPE_URLS: s.url, STORE_SLUG });
     const a = await catalogCount(sb);

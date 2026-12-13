@@ -38,6 +38,11 @@ jobs:
       MOHASAGOR_PASS: ${{ secrets.MOHASAGOR_PASS }}
       AZAN_USER: ${{ secrets.AZAN_USER }}
       AZAN_PASS: ${{ secrets.AZAN_PASS }}
+      # r121: dropshipping.com.bd OFFICIAL reseller API (Mohasagor Group).
+      # API key + reseller id are already known; only the SECRET key is a secret.
+      DROPSHIPPING_API_KEY: ${{ secrets.DROPSHIPPING_API_KEY || 'KG165HNNN65fvJBe' }}
+      DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET || '' }}
+      DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
       DRY_RUN: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
