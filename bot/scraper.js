@@ -479,20 +479,23 @@ async function sitemapTargets(seed) {
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
 
-        /* r106: MULTI-LEVEL DISCOVERY — gateway pages like mohasagor's
+        /* r106/r108: MULTI-LEVEL DISCOVERY — gateway pages like mohasagor's
            /dropshipper/categories are themselves category LISTINGS, not product
-           listings. When we crawl one, harvest the real category links it shows
-           and add them to the crawl queue (depth 0 targets only, so we go one
-           level deep and never loop). Discovered pages are crawled later in this
-           same run because the queue is walked with for...of. */
-        if (p === 1 && SCRAPE_CATEGORIES && target.depth === 0) {
+           listings. When we crawl one, harvest the category links it shows and
+           add them to the crawl queue. Mohasagor's structure is
+           gateway -> top-level category (e.g. "Gadgets & Electronics") ->
+           subcategory (e.g. "Mobile Accessories") -> PRODUCTS, so we harvest
+           down to depth 2 (and depth 0+1 pages get re-harvested too, still
+           loop-safe via seenTargets dedupe). Discovered pages are crawled later
+           in this same run because the queue is walked with for...of. */
+        if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
             const links = await collectLinks(page, 'categor|collection|shop|cat=');
             const catLinks = links.filter((c) => !looksLikeProductUrl(c.href));
             const fresh = [];
             for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
               const before = targets.length;
-              pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text), depth: 1 });
+              pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text), depth: target.depth + 1 });
               if (targets.length > before) fresh.push(catLabelFromUrl(c.href, c.text) || c.href);
             }
             if (fresh.length) log.info(`[${supplierId}] harvested ${fresh.length} more category page(s) from ${target.url} — queue is now ${targets.length} page(s)`);
