@@ -33,7 +33,11 @@ const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : proc
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
 const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
 const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 150);
-const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 10);
+/* r113: 10 pages (~500 products) can never cover a multi-thousand-product
+   catalog like mohasagor's portal — and since each run restarts at page 1,
+   dedupe meant later pages were NEVER reached. Raising the ceiling is safe:
+   pagination still stops as soon as a page yields 0 new products. */
+const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 200);
 const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
 
 /**
@@ -341,7 +345,9 @@ async function sitemapTargets(seed) {
         const page = await context.newPage();
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
-        const found = await collectLinks(page, 'categor|collection|shop|cat=');
+        /* r113: + products/show — mohasagor's logged-in portal lists categories as
+           /dropshipper/products/show/<category>, which the old pattern missed. */
+        const found = await collectLinks(page, 'categor|collection|shop|cat=|products/show');
         const cats = found.filter((c) => !looksLikeProductUrl(c.href)); /* r105: product pages are NOT categories */
         const labeled = [];
         for (const c of cats.slice(0, MAX_CATEGORIES)) {
@@ -516,7 +522,7 @@ async function sitemapTargets(seed) {
         let seededFresh = 0; /* r112: did link discovery on this page find any new category pages? */
         if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
-            const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat='), 30000, 'link harvest');
+            const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat=|products/show'), 30000, 'link harvest');
             const catLinks = links.filter((c) => !looksLikeProductUrl(c.href));
             const fresh = [];
             for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
