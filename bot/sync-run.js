@@ -1,0 +1,94 @@
+/** sync-run.js — CI orchestrator: import EVERY supplier product into the catalog.
+ *  Runs on GitHub Actions (workflow: .github/workflows/supplier-sync.yml) with a
+ *  virtual screen, so the user's laptop never needs to be on. For each supplier:
+ *
+ *    1. log in automatically with the stored credentials (login-auto.js)
+ *    2. run the full scraper (scraper.js) against the supplier's product list
+ *    3. if the scraper imported nothing (portal renders blank), fall back to the
+ *       portal's own CSV export (import-csv.js)
+ *    4. log the catalog count before/after so the logs prove progress
+ *
+ *  Safety: everything upserts by title INSIDE the catalog store only — it adds
+ *  new products and updates matching ones; nothing is ever deleted, and the
+ *  user's own stores are never touched.
+ */
+require('dotenv').config();
+const { spawnSync } = require('child_process');
+const path = require('path');
+const log = require('./lib/log');
+const { makeClient } = require('./lib/supabase');
+
+const STORE_SLUG = process.env.STORE_SLUG || 'catalog';
+const STEP_TIMEOUT_MS = 40 * 60 * 1000;
+
+const SUPPLIERS = [
+  {
+    id: 'mohasagor',
+    url: process.env.MOHASAGOR_URL || 'https://mohasagor.com/dropshipper/products/show/all',
+    userEnv: 'MOHASAGOR_USER',
+    passEnv: 'MOHASAGOR_PASS',
+    csvFallback: true,
+  },
+  {
+    id: 'azan-wholesale',
+    url: process.env.AZAN_URL || 'https://azanwholesale.com',
+    userEnv: 'AZAN_USER',
+    passEnv: 'AZAN_PASS',
+    csvFallback: false,
+  },
+];
+
+async function catalogCount(sb) {
+  const { data: store } = await sb.from('stores').select('id, slug').eq('slug', STORE_SLUG).maybeSingle();
+  if (!store) return -1;
+  const { count, error } = await sb.from('products').select('id', { count: 'exact', head: true }).eq('store_id', store.id);
+  if (error) return -1;
+  return count || 0;
+}
+
+function run(cmd, args, extraEnv) {
+  log.info(`$ ${cmd} ${args.join(' ')}`);
+  const r = spawnSync(cmd, args, {
+    stdio: 'inherit',
+    cwd: __dirname,
+    env: { ...process.env, ...extraEnv },
+    timeout: STEP_TIMEOUT_MS,
+  });
+  return r.status === 0;
+}
+
+(async () => {
+  const sb = makeClient();
+  const before = await catalogCount(sb);
+  log.info(`Catalog "${STORE_SLUG}" product count before: ${before}`);
+
+  for (const s of SUPPLIERS) {
+    log.info(`=== supplier: ${s.id} ===`);
+    const user = process.env[s.userEnv];
+    const pass = process.env[s.passEnv];
+    if (user && pass) {
+      const okLogin = run('node', ['login-auto.js', s.id], { LOGIN_USER: user, LOGIN_PASS: pass });
+      if (!okLogin) log.warn(`Auto-login failed for ${s.id} — trying the saved session anyway.`);
+    } else {
+      log.warn(`No credentials for ${s.id} (${s.userEnv}/${s.passEnv}) — trying the saved session.`);
+    }
+
+    const b = await catalogCount(sb);
+    const ok = run('node', ['scraper.js'], { SCRAPE_URLS: s.url, STORE_SLUG });
+    const a = await catalogCount(sb);
+    log.info(`${s.id}: catalog ${b} -> ${a}${ok ? '' : ' (scraper exited non-zero)'}`);
+
+    if (s.csvFallback && a - b <= 0) {
+      log.info('Scraper imported nothing — falling back to the portal CSV export…');
+      run('node', ['import-csv.js'], { STORE_SLUG });
+      const a2 = await catalogCount(sb);
+      log.info(`${s.id}: after CSV fallback ${a} -> ${a2}`);
+    }
+  }
+
+  const after = await catalogCount(sb);
+  log.info(`DONE: catalog "${STORE_SLUG}" ${before} -> ${after}`);
+})().catch((e) => {
+  log.err('sync-run failed: ' + (e && e.message));
+  process.exit(1);
+});
