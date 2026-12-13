@@ -132,6 +132,19 @@ That's it:
 | `incomplete order` | The order has no name/phone/address — extend `lib/map-order.js` with your real column name (check `npm run check-db`) |
 | Order stuck as `error` | Fix the cause, then in Supabase set that order's `supplier_status` back to `pending` — the bot retries it |
 
+## Cloud sync (GitHub Actions)
+
+The workflow `.github/workflows/supplier-sync.yml` imports ALL supplier
+products into the catalog every 15 minutes on GitHub's computers — the user's
+laptop stays off. It needs these repository secrets (Settings → Secrets and
+variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
+`MOHASAGOR_USER`, `MOHASAGOR_PASS`, `AZAN_USER`, `AZAN_PASS`.
+
+Per run: auto-login (`login-auto.js`) → full scraper (`scraper.js`) → if
+mohasagor imports nothing, automatic portal CSV export fallback
+(`import-csv.js`). Catalog count is logged before/after. Everything upserts by
+title inside the catalog store only — adds/updates, never deletes.
+
 ## Files
 ```
 bot.js            main loop (watch orders → place → write back → status sync)
