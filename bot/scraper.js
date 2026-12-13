@@ -43,7 +43,7 @@ const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
  * Falls back to the configured slug with a warning if creation fails.
  */
 async function ensureStore(sb, slug) {
-  const { data: found, error } = await sb.from('stores').select('id, slug, store_name').eq('slug', slug).maybeSingle();
+  const { data: found, error } = await withTimeout(sb.from('stores').select('id, slug, store_name').eq('slug', slug).maybeSingle(), 20000, 'store lookup').catch(() => ({ data: null, error: { message: 'store lookup timed out' } }));
   if (!error && found) return found;
   // missing -> try to create it (needs an owner_id: use an admin account)
   let ownerId = null;
@@ -407,6 +407,17 @@ async function sitemapTargets(seed) {
     return orig;
   }
 
+  /* r109: every database call gets a 20s deadline too — a stalled network
+     connection used to freeze the run just like a hung page did. */
+  const safeDb = (pr, label) =>
+    withTimeout(Promise.resolve(pr), 20000, `database ${label}`).catch((e) => {
+      log.warn(`DB problem (${label}): ${e && e.message} — retrying once...`);
+      return withTimeout(Promise.resolve(pr), 20000, `database ${label} retry`).catch((e2) => {
+        log.warn(`DB problem (${label}): ${e2 && e2.message} — skipping this item.`);
+        return { data: null, error: { message: String(e2 && e2.message) } };
+      });
+    });
+
   async function upsertRows(rows, category) {
     category = broadCat(category); /* r104: store broad, simple category names */
     for (const row of rows) {
@@ -422,29 +433,29 @@ async function sitemapTargets(seed) {
       if (!image) { skipped++; continue; } // no picture — never import
       log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
       if (DRY_RUN) { imported++; continue; }
-      const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
+      const { data: existing } = await safeDb(sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle(), 'product lookup');
       if (existing) {
         const patch = { price: sell, image_url: image };
         if (row.description) patch.description = row.description;
         if (category && CATEGORY_OK) patch.category = category;
-        const up = await sb.from('products').update(patch).eq('id', existing.id);
+        const up = await safeDb(sb.from('products').update(patch).eq('id', existing.id), 'product update');
         if (up.error && CATEGORY_OK && /column/i.test(String(up.error.message || '')) && /category/i.test(String(up.error.message || ''))) {
           CATEGORY_OK = false;
           log.warn('products.category column missing — run the SQL in bot/README.md to enable categories. Importing without them for now.');
           delete patch.category;
-          await sb.from('products').update(patch).eq('id', existing.id);
+          await safeDb(sb.from('products').update(patch).eq('id', existing.id), 'product update retry');
         }
         touchedIds.push(existing.id);
         updated++;
       } else {
         const payload = { store_id: store.id, title, price: sell, image_url: image, description: row.description || '' };
         if (category && CATEGORY_OK) payload.category = category;
-        const ins = await sb.from('products').insert([payload]).select('id');
+        const ins = await safeDb(sb.from('products').insert([payload]).select('id'), 'product insert');
         if (ins.error && CATEGORY_OK && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
           CATEGORY_OK = false;
           log.warn('products.category column missing — run the SQL in bot/README.md to enable categories. Importing without them for now.');
           delete payload.category;
-          const ins2 = await sb.from('products').insert([payload]).select('id');
+          const ins2 = await safeDb(sb.from('products').insert([payload]).select('id'), 'product insert retry');
           if (ins2.data && ins2.data[0] && ins2.data[0].id) touchedIds.push(ins2.data[0].id);
           imported++;
           continue;
@@ -577,7 +588,7 @@ async function sitemapTargets(seed) {
       log.info(`Bundles: would turn OFF bundle discount tiers for ${touchedIds.length} product(s) (variations stay).`);
     } else {
       try {
-        const { data: fresh } = await sb.from('stores').select('custom_css').eq('id', store.id).maybeSingle();
+        const { data: fresh } = await safeDb(sb.from('stores').select('custom_css').eq('id', store.id).maybeSingle(), 'store meta read');
         const raw = String((fresh && fresh.custom_css) || '');
         const m = raw.match(/\/\*DK_META:([\s\S]*?)\*\//);
         let meta = {};
@@ -589,7 +600,7 @@ async function sitemapTargets(seed) {
         }
         const cleanCss = m ? raw.replace(m[0], '') : raw;
         const css = '/*DK_META:' + JSON.stringify(meta) + '*/\n' + (cleanCss || '');
-        const { error: metaErr } = await sb.from('stores').update({ custom_css: css }).eq('id', store.id);
+        const { error: metaErr } = await safeDb(sb.from('stores').update({ custom_css: css }).eq('id', store.id), 'store meta write');
         if (metaErr) throw metaErr;
         log.info(`Bundles: turned OFF for ${touchedIds.length} product(s) — no fake discount tiers (variations untouched). ✔`);
       } catch (e) {
@@ -628,7 +639,7 @@ async function sitemapTargets(seed) {
     // every product of the catalog store (1000 at a time)
     let rows = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999);
+      const { data, error } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'stock check read');
       if (error) { log.warn('Stock check: could not read the catalog products — nothing hidden.', error && error.message); return; }
       rows = rows.concat(data || []);
       if (!data || data.length < 1000) break;
@@ -638,9 +649,9 @@ async function sitemapTargets(seed) {
     for (const r of stale) {
       try {
         // keep at most ONE archive copy per product
-        const { data: dups } = await sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title);
-        for (const d of (dups || [])) await sb.from('products').delete().eq('id', d.id);
-        const up = await sb.from('products').update({ store_id: archive.id }).eq('id', r.id);
+        const { data: dups } = await safeDb(sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title), 'archive dup read');
+        for (const d of (dups || [])) await safeDb(sb.from('products').delete().eq('id', d.id), 'archive dup delete');
+        const up = await safeDb(sb.from('products').update({ store_id: archive.id }).eq('id', r.id), 'hide product');
         if (!up.error) hidden++;
       } catch (_) {}
     }
