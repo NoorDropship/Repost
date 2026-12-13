@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # ONE-TIME setup: makes Dokkanio sync supplier products AUTOMATICALLY.
 # Installs a systemd user timer on this Chromebook (Linux) that runs the bot
-# every day at 9:00 and 21:00 (local time), even catching up after the
-# Chromebook was off. Nothing else to do — ever.
+# EVERY 15 MINUTES — each run refreshes prices/categories, imports new
+# products, and hides products the supplier no longer lists (stock check).
+# Missed runs catch up automatically after the Chromebook was off.
 #
 # Run it once:   bash bot/setup-auto-sync.sh
 # Check it:      systemctl --user status dokkanio-sync.timer
@@ -30,11 +31,11 @@ EOF
 
 cat > "$UNIT_DIR/dokkanio-sync.timer" <<'EOF'
 [Unit]
-Description=Sync supplier products into Dokkanio twice a day
+Description=Sync supplier products into Dokkanio every 15 minutes
 
 [Timer]
-OnCalendar=*-*-* 09,21:00:00
-RandomizedDelaySec=300
+OnCalendar=*:0/15
+RandomizedDelaySec=60
 Persistent=true
 
 [Install]
@@ -45,7 +46,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now dokkanio-sync.timer
 
 echo ""
-echo "✔ DONE — Dokkanio now syncs automatically, twice a day (9:00 and 21:00)."
+echo "✔ DONE — Dokkanio now syncs automatically, every 15 minutes."
 echo "  The bot also updates itself each run, so future fixes apply on their own."
 echo ""
 echo "  Check anytime:   systemctl --user status dokkanio-sync.timer"
