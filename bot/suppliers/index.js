@@ -2,5 +2,6 @@
 module.exports = {
   'dropshipping-combd': require('./dropshipping-combd'),
   'azan-wholesale': require('./azan-wholesale'),
-  'mohasagor': require('./mohasagor')
+  'mohasagor': require('./mohasagor'),
+  'banglashoppers': require('./banglashoppers')
 };

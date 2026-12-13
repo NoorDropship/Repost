@@ -1,0 +1,36 @@
+{
+  "_doc": "Selectors for banglashoppers.com — PUBLIC retail site, no login needed. Scraping selectors left null on purpose: the bot uses SMART mode (auto-detects product cards, titles, TK/৳ prices, images) which works on this server-rendered site. Checkout selectors null = orders for this supplier are NEVER auto-placed (left untouched with a clear log message) until recorded with Codegen.",
+  "loginUrl": null,
+  "orderPanelUrl": null,
+  "productSearchUrlTemplate": null,
+  "product": {
+    "searchInput": null,
+    "resultLink": null,
+    "quantityInput": null,
+    "addToCart": null
+  },
+  "checkout": {
+    "url": null,
+    "urlTemplate": null,
+    "name": null,
+    "phone": null,
+    "address": null,
+    "note": null,
+    "submitOrder": null,
+    "successSelector": null,
+    "orderIdSelector": null
+  },
+  "ordersList": {
+    "url": null,
+    "rowSelector": null,
+    "idSelector": null,
+    "statusSelector": null
+  },
+  "scraping": {
+    "cards": null,
+    "title": null,
+    "price": null,
+    "image": null,
+    "link": null
+  }
+}
