@@ -513,6 +513,7 @@ async function sitemapTargets(seed) {
            down to depth 2 (and depth 0+1 pages get re-harvested too, still
            loop-safe via seenTargets dedupe). Discovered pages are crawled later
            in this same run because the queue is walked with for...of. */
+        let seededFresh = 0; /* r112: did link discovery on this page find any new category pages? */
         if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
             const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat='), 30000, 'link harvest');
@@ -523,7 +524,16 @@ async function sitemapTargets(seed) {
               pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text), depth: target.depth + 1 });
               if (targets.length > before) fresh.push(catLabelFromUrl(c.href, c.text) || c.href);
             }
+            seededFresh = fresh.length;
             if (fresh.length) { harvestCount += fresh.length; log.info(`[${supplierId}] harvested ${fresh.length} more category page(s) from ${target.url} — queue is now ${targets.length} page(s)`); }
+            else if (target.depth === 0) {
+              /* r112 diagnostic: show which links exist so a crawl that only ever
+                 finds the front page is explainable from the log alone */
+              try {
+                const all = await withTimeout(page.evaluate(() => Array.from(document.querySelectorAll('a[href]')).map((a) => (a.getAttribute('href') || '').slice(0, 110)).filter(Boolean)), 20000, 'href dump');
+                log.info(`[${supplierId}] no category links matched on the seed page — link sample: ` + Array.from(new Set(all)).slice(0, 20).join('  |  '));
+              } catch (_) {}
+            }
           } catch (_) {}
         }
 
@@ -563,6 +573,62 @@ async function sitemapTargets(seed) {
         const fresh = imported + updated - before;
         if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
         if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); runComplete = false; break outer; }
+
+        /* r112: CLICK MODE — mohasagor's public shop filters its categories with
+           JavaScript, so visiting a category URL still renders the same default
+           front page and yields 0 new products (exactly what happened: the run
+           added ~100 homepage products, then nothing). When link discovery came
+           up empty on the seed page, or a category page produced nothing new,
+           click through the menu items like a human instead: click label ->
+           wait for the grid to change -> scrape -> return to the page. */
+        if (p === 1 && SCRAPE_CATEGORIES && imported + updated < MAX_TOTAL && (target.depth === 0 ? seededFresh === 0 : fresh === 0)) {
+          try {
+            const labels = await withTimeout(page.evaluate(() => {
+              const out = [];
+              const seen = new Set();
+              for (const a of Array.from(document.querySelectorAll('a, [role="menuitem"]'))) {
+                const t = String(a.innerText || a.textContent || '').trim().replace(/\s+/g, ' ');
+                if (!t || t.length < 2 || t.length > 40 || seen.has(t)) continue;
+                if (/^(home|categor(?:y|ies)|cart|call|login|register|view all|order now|place order|checkout|blog|contact|faqs?|0 items?)$/i.test(t)) continue;
+                if (/^[\d\s.,()%+\-TKtk\u09f3]+$/.test(t)) continue; /* prices / numbers */
+                seen.add(t);
+                out.push(t);
+              }
+              return out.slice(0, 150);
+            }), 20000, 'menu labels');
+            if (labels.length) {
+              log.info(`[${supplierId}] link discovery came up empty — CLICK MODE: trying ${labels.length} menu item(s)`);
+              for (const t of labels) {
+                try {
+                  await withTimeout(page.click(`text="${t.replace(/["\\]/g, '')}"`, { timeout: 8000 }).catch(() => {}), 15000, `click "${t}"`);
+                  await page.waitForTimeout(2500);
+                  let crows = [];
+                  if (sc.cards && sc.title && sc.price) {
+                    const cards = await withTimeout(page.locator(sc.cards).all(), 20000, 'find cards');
+                    await withTimeout((async () => {
+                      for (const card of cards.slice(0, MAX_PER_URL)) {
+                        let title = '', price = '', image = '';
+                        try { title = ((await card.locator(sc.title).first().textContent({ timeout: 5000 })) || '').trim(); } catch (_) {}
+                        try { price = ((await card.locator(sc.price).first().textContent({ timeout: 5000 })) || '').trim(); } catch (_) {}
+                        try { image = sc.image ? ((await card.locator(sc.image).first().getAttribute('src', { timeout: 5000 })) || '') : ''; } catch (_) {}
+                        if (title && price) crows.push({ title, price, image, link: '' });
+                      }
+                    })(), 60000, 'click-mode card scraping');
+                  } else {
+                    crows = (await withTimeout(smartScrape(page, target.url), 60000, 'click-mode smart scrape')).slice(0, MAX_PER_URL);
+                  }
+                  const before2 = imported + updated;
+                  await upsertRows(crows, t);
+                  const got = imported + updated - before2;
+                  log.info(`[${supplierId}] click "${t}": ${crows.length} product(s), ${got} new`);
+                  if (imported + updated >= MAX_TOTAL) { log.warn('Reached MAX_PRODUCTS_TOTAL — stopping click mode.'); break; }
+                  await page.goto(target.url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+                  await page.waitForTimeout(1200);
+                } catch (_) { /* one bad click never kills the run */ }
+              }
+            }
+          } catch (e) { log.warn(`[${supplierId}] click mode failed: ${e && e.message} — continuing.`); }
+        }
         } catch (e) {
           /* r109: one bad page never kills the run */
           log.warn(`[${supplierId}] page problem at ${pageUrl}: ${e && e.message} — moving on.`);
