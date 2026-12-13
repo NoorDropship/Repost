@@ -13,6 +13,12 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - 'bot/**'
+      - '.github/workflows/supplier-sync.yml'
 
 concurrency:
   group: supplier-sync
