@@ -11,7 +11,7 @@ const log = require('./lib/log');
 (async () => {
   const url = process.argv[2] || 'https://mohasagor.com/dropshipper/products/show/all';
   log.info(`Opening ${url} with the saved login (headless, exactly like the bot)…`);
-  const context = await launch('mohasagor', { headless: true });
+  const context = await launch('mohasagor', { headless: process.env.HEADFUL !== '1' });
   const page = await context.newPage();
   const consoleErrs = [];
   const failedReq = [];

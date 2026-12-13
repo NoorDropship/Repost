@@ -78,8 +78,10 @@ function run(cmd, args, extraEnv) {
     const a = await catalogCount(sb);
     log.info(`${s.id}: catalog ${b} -> ${a}${ok ? '' : ' (scraper exited non-zero)'}`);
 
-    if (s.csvFallback && a - b <= 0) {
-      log.info('Scraper imported nothing — falling back to the portal CSV export…');
+    if (s.id === 'mohasagor' && a - b <= 0) {
+      log.info('Scraper imported nothing — capturing the portal page state (body text / console errors / failed requests) into this log…');
+      run('node', ['dump-portal.js'], { HEADFUL: '1' });
+      log.info('Now trying the portal CSV export fallback…');
       run('node', ['import-csv.js'], { STORE_SLUG });
       const a2 = await catalogCount(sb);
       log.info(`${s.id}: after CSV fallback ${a} -> ${a2}`);
