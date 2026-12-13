@@ -81,8 +81,16 @@ function run(cmd, args, extraEnv) {
 
   for (const s of SUPPLIERS) {
     log.info(`=== supplier: ${s.id} ===`);
-    const user = process.env[s.userEnv];
-    const pass = process.env[s.passEnv];
+    let user = process.env[s.userEnv];
+    let pass = process.env[s.passEnv];
+    if (s.id === 'dropshipping-combd' && !(user && pass)) {
+      /* r120: dropshipping.com.bd is Mohasagor Group's own marketplace — the same
+         Mohasagor account usually works on both doors, so fall back to the
+         MOHASAGOR_* secrets when DROPSHIPPING_* are absent (zero setup). */
+      user = user || process.env.MOHASAGOR_USER;
+      pass = pass || process.env.MOHASAGOR_PASS;
+      if (user && pass) log.info(`DROPSHIPPING_* secrets absent — falling back to the MOHASAGOR_* credentials for ${s.id}.`);
+    }
     if (user && pass) {
       const okLogin = run('node', ['login-auto.js', s.id], { LOGIN_USER: user, LOGIN_PASS: pass });
       if (!okLogin) log.warn(`Auto-login failed for ${s.id} — trying the saved session anyway.`);
