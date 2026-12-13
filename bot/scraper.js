@@ -296,6 +296,11 @@ async function sitemapTargets(seed) {
   if (!store) { log.err(`Store slug "${STORE_SLUG}" not found and could not be created. Run npm run check-db to list your stores, then set STORE_SLUG in bot/.env.`); process.exit(1); }
   log.info(`Importing into store: ${store.slug} (${store.store_name}) — markup +${MARKUP}% — DRY_RUN=${DRY_RUN}`);
 
+  /* r107: a run only counts as COMPLETE (and may auto-hide out-of-stock
+     products) when discovery found real categories, every page crawled OK,
+     and no limit cut the run short. */
+  let runComplete = true;
+
   // ---- Pass 1: discover category pages from the seed URL(s) ----
   // targets are { url, label } — label becomes the product's category.
   // r106: depth tracks how the target was found — 0 = seed / pass-1 discovery,
@@ -348,12 +353,17 @@ async function sitemapTargets(seed) {
         }
         await page.close().catch(() => {});
       } catch (e) {
+        runComplete = false; /* r107: incomplete discovery — never auto-hide on a partial run */
         log.warn(`[${supplierId}] category discovery failed for ${seed}: ${e && e.message}`);
       } finally {
         if (context) await context.close().catch(() => {});
       }
     }
     log.info(`Total pages to crawl: ${targets.length}`);
+    if (targets.length <= URLS.length) {
+      runComplete = false; /* r107: only the seed page(s) were discovered — coverage too thin to judge stock */
+      log.warn('Category discovery found nothing beyond the seed page(s) — the stock check will be skipped this run.');
+    }
   }
 
   // ---- Pass 2: scrape every target page (with pagination) ----
@@ -522,10 +532,11 @@ async function sitemapTargets(seed) {
         await upsertRows(rows, catLabel);
         const fresh = imported + updated - before;
         if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
-        if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); break outer; }
+        if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); runComplete = false; break outer; }
       }
       await page.close().catch(() => {});
     } catch (e) {
+      runComplete = false; /* r107: a target failed — coverage incomplete, never auto-hide */
       log.err(`[${supplierId}] scrape failed for ${target.url}:`, e && e.message);
     } finally {
       if (context) await context.close().catch(() => {});
@@ -560,6 +571,61 @@ async function sitemapTargets(seed) {
       }
     }
   }
+
+  /* r107: AUTO-HIDE PRODUCTS THE SUPPLIER NO LONGER LISTS (stock check).
+     After a COMPLETE run, any catalog product missing from the supplier's
+     listings on THIS run AND the previous run is moved to an invisible
+     archive store (${STORE_SLUG}-archive). The public site and the Sourcing
+     Catalog only read the catalog store, so the product disappears everywhere
+     with zero database/website changes — and if the supplier lists it again,
+     the next run re-imports it fresh (price refreshed, category back-filled).
+     The two-miss rule means one slow page or one hiccup never hides anything. */
+  async function hideUnavailable() {
+    if (DRY_RUN) { log.info('Stock check: skipped (DRY RUN — nothing was hidden).'); return; }
+    if (!SCRAPE_CATEGORIES) { log.info('Stock check: skipped (SCRAPE_CATEGORIES=false — run only covers the seed pages).'); return; }
+    if (!runComplete) { log.warn('Stock check: skipped — this run did not finish cleanly (a page failed or a limit was hit). Nothing was hidden.'); return; }
+    const archiveSlug = STORE_SLUG + '-archive';
+    const archive = await ensureStore(sb, archiveSlug);
+    if (!archive || archive.id === store.id) { log.warn('Stock check: could not get the archive store — nothing hidden.'); return; }
+    // what the PREVIOUS run saw (two-miss rule). No baseline yet (first run,
+    // or the last run saw nothing) -> just record this run and hide nothing.
+    const cachePath = path.join(__dirname, '.missing-cache.json');
+    let lastSeen = {};
+    try { lastSeen = JSON.parse(fs.readFileSync(cachePath, 'utf8')) || {}; } catch (_) { lastSeen = {}; }
+    if (!fs.existsSync(cachePath) || Object.keys(lastSeen).length === 0) {
+      const cur = {};
+      for (const k of seenTitles) cur[k] = true;
+      try { fs.writeFileSync(cachePath, JSON.stringify(cur)); } catch (_) {}
+      log.info('Stock check: first run — recorded the catalog baseline. Products only get hidden if they stay missing on the NEXT run too.');
+      return;
+    }
+    // every product of the catalog store (1000 at a time)
+    let rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999);
+      if (error) { log.warn('Stock check: could not read the catalog products — nothing hidden.', error && error.message); return; }
+      rows = rows.concat(data || []);
+      if (!data || data.length < 1000) break;
+    }
+    const stale = rows.filter((r) => { const k = norm(r.title); return !seenTitles.has(k) && !lastSeen[k]; });
+    let hidden = 0;
+    for (const r of stale) {
+      try {
+        // keep at most ONE archive copy per product
+        const { data: dups } = await sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title);
+        for (const d of (dups || [])) await sb.from('products').delete().eq('id', d.id);
+        const up = await sb.from('products').update({ store_id: archive.id }).eq('id', r.id);
+        if (!up.error) hidden++;
+      } catch (_) {}
+    }
+    // remember what THIS run saw for the next run's two-miss rule
+    const cur = {};
+    for (const k of seenTitles) cur[k] = true;
+    try { fs.writeFileSync(cachePath, JSON.stringify(cur)); } catch (_) {}
+    if (hidden) log.info(`Stock check: moved ${hidden} product(s) the supplier no longer lists to the archive (invisible everywhere). If they come back in stock they are re-imported automatically.`);
+    else log.info(`Stock check: OK — all ${rows.length} catalog product(s) are still listed by the supplier.`);
+  }
+  await hideUnavailable();
 
   log.info(`Done. new=${imported} updated=${updated} skipped=${skipped}${DRY_RUN ? ' (DRY RUN — nothing was written)' : ''}`);
 })();
