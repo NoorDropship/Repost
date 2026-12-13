@@ -32,7 +32,7 @@ const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim(
 const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
 const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
-const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 100);
+const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 150);
 const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 10);
 const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
 
@@ -310,6 +310,7 @@ async function sitemapTargets(seed) {
      products) when discovery found real categories, every page crawled OK,
      and no limit cut the run short. */
   let runComplete = true;
+  let harvestCount = 0; /* r110: how many extra category pages multi-level discovery found this run */
 
   // ---- Pass 1: discover category pages from the seed URL(s) ----
   // targets are { url, label } — label becomes the product's category.
@@ -522,7 +523,7 @@ async function sitemapTargets(seed) {
               pushTarget({ url: c.href, label: catLabelFromUrl(c.href, c.text), depth: target.depth + 1 });
               if (targets.length > before) fresh.push(catLabelFromUrl(c.href, c.text) || c.href);
             }
-            if (fresh.length) log.info(`[${supplierId}] harvested ${fresh.length} more category page(s) from ${target.url} — queue is now ${targets.length} page(s)`);
+            if (fresh.length) { harvestCount += fresh.length; log.info(`[${supplierId}] harvested ${fresh.length} more category page(s) from ${target.url} — queue is now ${targets.length} page(s)`); }
           } catch (_) {}
         }
 
@@ -621,6 +622,14 @@ async function sitemapTargets(seed) {
     if (DRY_RUN) { log.info('Stock check: skipped (DRY RUN — nothing was hidden).'); return; }
     if (!SCRAPE_CATEGORIES) { log.info('Stock check: skipped (SCRAPE_CATEGORIES=false — run only covers the seed pages).'); return; }
     if (!runComplete) { log.warn('Stock check: skipped — this run did not finish cleanly (a page failed or a limit was hit). Nothing was hidden.'); return; }
+    /* r110: never judge stock from a thin run. If discovery barely found any
+       pages (like the mohasagor portal gateway that renders no links), the run
+       only saw a handful of products — hiding based on that would wrongly
+       archive the whole catalog. Require real coverage first. */
+    if (targets.length < 10 || seenTitles.size < 20) {
+      log.warn(`Stock check: skipped — coverage too thin to judge (only ${targets.length} page(s) crawled, ${seenTitles.size} product(s) seen). Nothing was hidden.`);
+      return;
+    }
     const archiveSlug = STORE_SLUG + '-archive';
     const archive = await ensureStore(sb, archiveSlug);
     if (!archive || archive.id === store.id) { log.warn('Stock check: could not get the archive store — nothing hidden.'); return; }
