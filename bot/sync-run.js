@@ -37,6 +37,15 @@ const SUPPLIERS = [
     csvFallback: false,
   },
   {
+    /* Mohasagor Group's OWN marketplace (5,000+ products, 200+ categories) —
+       same catalog as the mohasagor portal through a door that renders! */
+    id: 'dropshipping-combd',
+    url: process.env.DROPSHIPPING_URL || 'https://www.dropshipping.com.bd',
+    userEnv: 'DROPSHIPPING_USER',
+    passEnv: 'DROPSHIPPING_PASS',
+    csvFallback: false,
+  },
+  {
     /* PUBLIC site — no login needed, smart-scrapes like mohasagor's public shop */
     id: 'banglashoppers',
     url: process.env.BANGLASHOPPERS_URL || 'https://www.banglashoppers.com',
