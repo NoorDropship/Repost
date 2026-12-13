@@ -23,6 +23,15 @@ const STEP_TIMEOUT_MS = 40 * 60 * 1000;
 
 const SUPPLIERS = [
   {
+    /* r121b: PUBLIC site — no login needed. FAST, so it runs FIRST and its
+       products land within minutes of every sync, before the slow logged-in crawls. */
+    id: 'banglashoppers',
+    url: process.env.BANGLASHOPPERS_URL || 'https://www.banglashoppers.com',
+    userEnv: null,
+    passEnv: null,
+    csvFallback: false,
+  },
+  {
     id: 'mohasagor',
     url: process.env.MOHASAGOR_URL || 'https://mohasagor.com/dropshipper/products/show/all',
     userEnv: 'MOHASAGOR_USER',
@@ -43,14 +52,6 @@ const SUPPLIERS = [
     url: process.env.DROPSHIPPING_URL || 'https://www.dropshipping.com.bd',
     userEnv: 'DROPSHIPPING_USER',
     passEnv: 'DROPSHIPPING_PASS',
-    csvFallback: false,
-  },
-  {
-    /* PUBLIC site — no login needed, smart-scrapes like mohasagor's public shop */
-    id: 'banglashoppers',
-    url: process.env.BANGLASHOPPERS_URL || 'https://www.banglashoppers.com',
-    userEnv: null,
-    passEnv: null,
     csvFallback: false,
   },
 ];
