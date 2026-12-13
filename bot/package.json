@@ -15,7 +15,8 @@
     "scrape": "node scraper.js",
     "restore": "node restore.js",
     "cleanup": "node cleanup.js",
-    "scrape:dry": "node scraper.js --dry"
+    "scrape:dry": "node scraper.js --dry",
+    "dump-portal": "node dump-portal.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
