@@ -79,7 +79,7 @@ const isJunkTitle = (t) => JUNK_RE.test(String(t || '').trim());
 
 function detectSupplier(url) {
   if (/mohasagor\.com/.test(url)) return 'mohasagor';
-  if (/dropshipping\.com\.bd/.test(url)) return 'dropshipping-combd';
+  if (/(^|\/\/|\.)(?:www\.)?dropshipping\.com\.bd(?=[:/?#]|$)/.test(url)) return 'dropshipping-combd';
   if (/azanwholesale\.com/.test(url)) return 'azan-wholesale';
   if (/(^|\/\/|\.)banglashoppers\.com/.test(url)) return 'banglashoppers';
   return null;
@@ -467,6 +467,7 @@ async function sitemapTargets(seed) {
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
       const priceNum = parsePrice(row.price);
+      if (!priceNum) { skipped++; continue; } /* r119: never import a product whose price is hidden (e.g. dropshipping.com.bd hides prices from guests) */
       const sell = sellPrice(priceNum);
       const image = String(row.image || '');
       if (!image) { skipped++; continue; } // no picture — never import
