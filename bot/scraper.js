@@ -249,6 +249,16 @@ async function collectLinks(page, regexSource) {
    so the old 'categor|collection|shop|cat=' detector matched thousands of product
    pages as "categories" — each one shows the same ~26 related products, which
    dedupe down to a tiny catalog with no category labels. */
+/* r109: never hang silently. Playwright's page.evaluate has NO timeout — one
+   page with runaway JavaScript could freeze the whole run forever (this exact
+   freeze happened on mohasagor). Every risky browser call gets a deadline: if
+   it does not answer in time, the run logs it and moves on. */
+function withTimeout(promise, ms, label) {
+  let timer;
+  const deadline = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`${label} timed out after ${ms}ms`)), ms); });
+  return Promise.race([Promise.resolve(promise), deadline]).finally(() => clearTimeout(timer));
+}
+
 function looksLikeProductUrl(u) {
   try {
     const p = new URL(u);
@@ -476,6 +486,9 @@ async function sitemapTargets(seed) {
       const page = await context.newPage();
       for (let p = 1; p <= MAX_PAGES; p++) {
         const pageUrl = p === 1 ? target.url : target.url + (target.url.includes('?') ? '&' : '?') + 'page=' + p;
+        /* r109: heartbeat so a slow page is visible in the terminal instead of silence */
+        const heartbeat = setInterval(() => log.info(`  (still working on ${String(pageUrl).slice(0, 90)})`), 45000);
+        try {
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
 
@@ -490,7 +503,7 @@ async function sitemapTargets(seed) {
            in this same run because the queue is walked with for...of. */
         if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
-            const links = await collectLinks(page, 'categor|collection|shop|cat=');
+            const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat='), 30000, 'link harvest');
             const catLinks = links.filter((c) => !looksLikeProductUrl(c.href));
             const fresh = [];
             for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
@@ -504,18 +517,20 @@ async function sitemapTargets(seed) {
 
         let rows = [];
         if (sc.cards && sc.title && sc.price) {
-          const cards = await page.locator(sc.cards).all();
+          const cards = await withTimeout(page.locator(sc.cards).all(), 30000, 'find product cards');
           if (p === 1) log.info(`[${supplierId}] ${target.url}: ${cards.length} product card(s) (recorded selectors)`);
-          for (const card of cards) {
-            let title = '', price = '', image = '', link = '';
-            try { title = ((await card.locator(sc.title).first().textContent()) || '').trim(); } catch (_) {}
-            try { price = ((await card.locator(sc.price).first().textContent()) || '').trim(); } catch (_) {}
-            try { image = sc.image ? ((await card.locator(sc.image).first().getAttribute('src')) || '') : ''; } catch (_) {}
-            try { link = sc.link ? ((await card.locator(sc.link).first().getAttribute('href')) || '') : ''; } catch (_) {}
-            rows.push({ title, price, image, link });
-          }
+          await withTimeout((async () => {
+            for (const card of cards) {
+              let title = '', price = '', image = '', link = '';
+              try { title = ((await card.locator(sc.title).first().textContent({ timeout: 10000 })) || '').trim(); } catch (_) {}
+              try { price = ((await card.locator(sc.price).first().textContent({ timeout: 10000 })) || '').trim(); } catch (_) {}
+              try { image = sc.image ? ((await card.locator(sc.image).first().getAttribute('src', { timeout: 10000 })) || '') : ''; } catch (_) {}
+              try { link = sc.link ? ((await card.locator(sc.link).first().getAttribute('href', { timeout: 10000 })) || '') : ''; } catch (_) {}
+              rows.push({ title, price, image, link });
+            }
+          })(), 120000, 'card scraping');
         } else {
-          rows = await smartScrape(page, pageUrl);
+          rows = await withTimeout(smartScrape(page, pageUrl), 90000, 'smart scrape');
           rows = rows.slice(0, MAX_PER_URL);
           if (p === 1) {
             log.info(`[${supplierId}] ${target.url}${catLabel ? ` (${catLabel})` : ''}: ${rows.length} product(s) (SMART mode)`);
@@ -536,6 +551,14 @@ async function sitemapTargets(seed) {
         const fresh = imported + updated - before;
         if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
         if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); runComplete = false; break outer; }
+        } catch (e) {
+          /* r109: one bad page never kills the run */
+          log.warn(`[${supplierId}] page problem at ${pageUrl}: ${e && e.message} — moving on.`);
+          runComplete = false;
+          if (p > 1) break;
+        } finally {
+          clearInterval(heartbeat);
+        }
       }
       await page.close().catch(() => {});
     } catch (e) {
