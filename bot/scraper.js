@@ -184,6 +184,37 @@ async function smartScrape(page, url) {
       const imgSrc = img ? (img.currentSrc || img.src || img.getAttribute('data-src') || img.getAttribute('srcset') || '') : '';
       out.push({ title: rawTitle, price: priceCands[0] || '', image: String(imgSrc).split(' ')[0], link: href });
     }
+    /* r114: TABLE/LISTING fallback — supplier portals (like mohasagor's logged-in
+       /dropshipper/products/show/all) list products as table rows (thumbnail +
+       name + price + status) where the product name is NOT a link, so the
+       link-based pass above finds nothing. When no links produced items, read
+       rows instead: a row qualifies when its text contains a price; the title
+       is the image alt or the longest price-free text line in the row. */
+    if (!out.length) {
+      const seenT = new Set();
+      for (const row of Array.from(document.querySelectorAll('tr, .product-row, [role="row"]'))) {
+        const txt = toEn(row.innerText || '');
+        if (!txt || txt.length > 500) continue;
+        const re = mkRe();
+        const prices = [];
+        let m2;
+        while ((m2 = re.exec(txt))) prices.push(m2[0]);
+        if (!prices.length) continue; /* header / section rows carry no price */
+        const img = row.querySelector('img');
+        const imgSrc = img ? (img.currentSrc || img.src || img.getAttribute('data-src') || img.getAttribute('srcset') || '') : '';
+        let title = ((img && img.alt) || '').trim();
+        if (!title || title.length < 4) {
+          const parts = txt.split(/\n+|\s{2,}/).map((s) => s.trim()).filter(Boolean);
+          parts.sort((x, y) => y.length - x.length);
+          title = parts.find((p) => !hasPrice(p) && p.length > 3) || '';
+        }
+        if (title && title.length > 3 && !seenT.has(title)) {
+          seenT.add(title);
+          const link = row.querySelector('a[href]');
+          out.push({ title, price: prices[0], image: String(imgSrc).split(' ')[0], link: (link && link.href) || '' });
+        }
+      }
+    }
     return out;
   });
   return items
@@ -580,14 +611,12 @@ async function sitemapTargets(seed) {
         if (p > 1 && fresh === 0) break; // no page-N content -> stop paginating
         if (imported + updated >= MAX_TOTAL) { log.warn(`Reached MAX_PRODUCTS_TOTAL=${MAX_TOTAL} — stopping.`); runComplete = false; break outer; }
 
-        /* r112: CLICK MODE — mohasagor's public shop filters its categories with
-           JavaScript, so visiting a category URL still renders the same default
-           front page and yields 0 new products (exactly what happened: the run
-           added ~100 homepage products, then nothing). When link discovery came
-           up empty on the seed page, or a category page produced nothing new,
-           click through the menu items like a human instead: click label ->
-           wait for the grid to change -> scrape -> return to the page. */
-        if (p === 1 && SCRAPE_CATEGORIES && imported + updated < MAX_TOTAL && (target.depth === 0 ? seededFresh === 0 : fresh === 0)) {
+        /* r112/r114: CLICK MODE — some shops filter categories with JavaScript or
+           hide listings behind menu navigation. Only trigger when THIS page truly
+           had nothing to read (0 rows scraped): r114 found the old gate also fired
+           on rich pages whose links were simply already queued, wasting ~10 min
+           clicking a portal's nav menu (Dashboard, Orders… — no products there). */
+        if (p === 1 && SCRAPE_CATEGORIES && rows.length === 0 && imported + updated < MAX_TOTAL) {
           try {
             const labels = await withTimeout(page.evaluate(() => {
               const out = [];
