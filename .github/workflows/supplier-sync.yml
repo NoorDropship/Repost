@@ -1,0 +1,48 @@
+# supplier-sync — imports ALL supplier products into the Dokkanio Supplier
+# Catalog on a schedule, on GitHub's computers (the user's laptop can be off).
+#
+#   - every 15 minutes (also manually triggerable from the Actions tab)
+#   - logs into each supplier portal with stored secrets (no human)
+#   - runs headful under a virtual screen (xvfb) — the mohasagor portal
+#     refuses to render in a plain headless browser
+#   - upserts by title into the catalog store ONLY: adds new products,
+#     updates matching ones, never deletes, never touches user stores
+name: supplier-sync
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: supplier-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      MOHASAGOR_USER: ${{ secrets.MOHASAGOR_USER }}
+      MOHASAGOR_PASS: ${{ secrets.MOHASAGOR_PASS }}
+      AZAN_USER: ${{ secrets.AZAN_USER }}
+      AZAN_PASS: ${{ secrets.AZAN_PASS }}
+      DRY_RUN: 'false'
+      STORE_SLUG: catalog
+      PRICE_MARKUP_PERCENT: '10'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install bot dependencies
+        run: npm install
+      - name: Install Playwright Chromium (with system deps)
+        run: npx playwright install --with-deps chromium
+      - name: Sync all suppliers
+        run: xvfb-run -a node sync-run.js
