@@ -36,6 +36,14 @@ const SUPPLIERS = [
     passEnv: 'AZAN_PASS',
     csvFallback: false,
   },
+  {
+    /* PUBLIC site — no login needed, smart-scrapes like mohasagor's public shop */
+    id: 'banglashoppers',
+    url: process.env.BANGLASHOPPERS_URL || 'https://www.banglashoppers.com',
+    userEnv: null,
+    passEnv: null,
+    csvFallback: false,
+  },
 ];
 
 async function catalogCount(sb) {

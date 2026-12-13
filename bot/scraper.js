@@ -81,6 +81,7 @@ function detectSupplier(url) {
   if (/mohasagor\.com/.test(url)) return 'mohasagor';
   if (/dropshipping\.com\.bd/.test(url)) return 'dropshipping-combd';
   if (/azanwholesale\.com/.test(url)) return 'azan-wholesale';
+  if (/(^|\/\/|\.)banglashoppers\.com/.test(url)) return 'banglashoppers';
   return null;
 }
 
