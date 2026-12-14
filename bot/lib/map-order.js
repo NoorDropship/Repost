@@ -30,6 +30,9 @@ function mapOrder(o) {
     address: String(pick(o, ['address', 'shipping_address', 'customer_address', 'delivery_address', 'full_address'])),
     note: String(pick(o, ['note', 'notes', 'order_note', 'comment'])),
     amount: Number(pick(o, ['amount', 'total', 'total_amount', 'grand_total'])) || 0,
+    district: String(pick(o, ['district', 'city', 'shipping_city'])),
+    payment_method: String(pick(o, ['payment_method', 'payment', 'payment_type'])),
+    trx_id: String(pick(o, ['trx_id', 'transaction_id', 'trxid'])),
     items: items.map((it) => ({
       title: String(pick(it, ['title', 'name', 'product_title', 'product', 'product_name'])),
       qty: Number(pick(it, ['qty', 'quantity'])) || 1,
