@@ -1863,7 +1863,7 @@
         justify-content: flex-start !important;
       }
       #view-product .dk-thumb, .dk-feat-detail .dk-thumb { border-radius: 10px !important; }
-      #view-product .dk-thumb.active, .dk-feat-detail .dk-thumb.active { border-color: #2d5fe0 !important; }
+      #view-product .dk-thumb.active, .dk-feat-detail .dk-thumb.active { border-color: rgba(255,255,255,0.85) !important; }
       #view-product .product-config-card, .dk-feat-detail .product-config-card {
         background: var(--accent, #14532d) !important; /* r141: theme color instead of white */
         border: 1px solid rgba(255, 255, 255, 0.22) !important;
@@ -1904,10 +1904,10 @@
       }
       /* r86: selected option UNMISTAKABLE (solid blue fill) + options clearly clickable */
       #view-product .var-pill.active, .dk-feat-detail .var-pill.active {
-        border-color: #2d5fe0 !important;
-        background: linear-gradient(135deg, #4d8bff, #2d5fe0) !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35) !important;
+        border-color: #ffffff !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       }
       .var-pill, .bundle-card { cursor: pointer; }
       #view-product .bundle-card, .dk-feat-detail .bundle-card {
@@ -1922,23 +1922,31 @@
         box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55) !important;
       }
       #view-product .btn-primary, .dk-feat-detail .btn-primary {
-        background: linear-gradient(135deg, #2d5fe0, #1d4ed0) !important;
-        color: #ffffff !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
         border-radius: 12px !important;
         padding: 11px 22px !important; /* r92: smaller button on laptop */
         font-size: 14px !important;
         font-weight: 800 !important;
-        box-shadow: 0 8px 20px rgba(29, 78, 216, 0.28) !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important;
       }
       #view-product .sync-spec-card .dk-prod-desc, .dk-feat-detail .sync-spec-card .dk-prod-desc {
         display: none;
         padding: 14px 16px 20px;
-        border-top: 1px solid #e6e8ee;
-        background: #ffffff;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
         font-size: 13.5px;
         line-height: 1.7;
-        color: #4b5563;
+        color: rgba(255, 255, 255, 0.85);
       }
+      /* r143: miniature trust badges (editor-style) fill the space between price and Buy Now */
+      #view-product .dk-trust-row, .dk-feat-detail .dk-trust-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 16px; }
+      #view-product .dk-trust-pill, .dk-feat-detail .dk-trust-pill {
+        font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+        color: rgba(255,255,255,0.92); background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.30); border-radius: 999px; padding: 5px 11px; white-space: nowrap;
+      }
+      #view-product .dk-trust-pill::before, .dk-feat-detail .dk-trust-pill::before { content: '\2713\0020'; opacity: 0.75; }
       @media (max-width: 960px) {
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { grid-template-columns: 1fr !important; }
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { gap: 14px !important; }
@@ -6811,7 +6819,7 @@
             priceRow('<div class="product-price-display" data-base="' + base + '" style="margin-bottom:0;">' + priceNow(effBase(poptFor(poptPidOf(p)), base)) + '</div>' + discTag(poptFor(poptPidOf(p)), base), 14) +
             (cardVars(p) ? '<div class="option-group"><span class="option-label">Finish Variation</span><div class="variation-pills">' + cardPills(cardVars(p)) + '</div></div>' : '') +
             (cardBund(p) ? '<div class="option-group" style="margin-bottom: 0;"><span class="option-label">Volume Bundle</span><div class="dk-bundle-mini">' + tierCards(cardBund(p), base) + '</div></div>' : '') +
-            '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:22px; padding:12px 20px; font-size:12px; font-weight:700; background:linear-gradient(135deg, #4d8bff, #2d5fe0); color:#ffffff; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 26px rgba(29,78,216,0.30);">Checkout Now</button>' +
+            '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:22px; padding:12px 20px; font-size:12px; font-weight:700; background:#ffffff; color:#0f172a; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Checkout Now</button>' +
             '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
             '</article>';
         }).join('') : '<article class="product-config-card"><span class="sync-tag">CATALOG \u2022 SYNCED</span><h3 class="product-title" style="font-size:24px;">Products coming soon</h3><div class="product-price-display">\u2014</div></article>';
@@ -6851,7 +6859,7 @@
                 '<div class="dk-detail-thumbs" id="dkProdThumbs" style="display:none;"></div>' +
                 '<div class="dk-prod-desc" id="dkProdDesc" style="display:none;"></div>' +
               '</div>' +
-              '<div class="product-config-card" style="display:flex;flex-direction:column;">' +
+              '<div class="product-config-card" style="display:flex;flex-direction:column;min-height:520px;">' +
                 '<div class="hero-eyebrow" style="margin-bottom:8px;">FEATURED \u2022 IN STOCK</div>' +
                 '<h2 class="product-title" id="prodTitleDisplay">' + dkEsc(fTitle) + '</h2>' +
                 priceRow('<div class="product-price-display" id="prodPriceDisplay" data-base="' + fBase + '" style="margin-bottom:0;">' + priceNow(effBase(fOpt, fBase)) + '</div>' + discBadge(fOpt, fBase)) +
@@ -6866,7 +6874,12 @@
                   '<span class="option-label">2. Curated Volume Bundles</span>' +
                   '<div class="bundle-cards">' + featTierHtml + '</div>' +
                 '</div>') +
-                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:linear-gradient(135deg, #4d8bff, #2d5fe0); color:#ffffff; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 26px rgba(29,78,216,0.30);">Buy Now</button>' +
+                '<div class="dk-trust-row">' +
+                  '<span class="dk-trust-pill">Nationwide Delivery</span>' +
+                  '<span class="dk-trust-pill">Easy Payments</span>' +
+                  '<span class="dk-trust-pill">Quality Checked</span>' +
+                '</div>' +
+                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:#ffffff; color:#0f172a; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Buy Now</button>' +
               '</div>' +
             '</div>' +
           '</section>';
@@ -6916,7 +6929,7 @@
                     '<div class="dk-detail-thumbs" id="dkProdThumbs" style="display:none;"></div>' +
                     '<div class="dk-prod-desc" id="dkProdDesc" style="display:none;"></div>' +
                   '</div>' +
-                  '<div class="product-config-card">' +
+                  '<div class="product-config-card" style="display:flex;flex-direction:column;min-height:520px;">' +
                     '<div class="hero-eyebrow" style="margin-bottom:8px;">SYNCED CATALOG ITEM</div>' +
                     '<h2 class="product-title" id="prodTitleDisplay">' + dkEsc(firstTitle) + '</h2>' +
                     priceRow('<div class="product-price-display" id="prodPriceDisplay" style="margin-bottom:0;">' + fmt(effBase(nOpt, firstPrice)) + '</div>' + discBadge(nOpt, firstPrice)) +
@@ -6931,7 +6944,12 @@
                       '<span class="option-label">2. Curated Volume Bundles</span>' +
                       '<div class="bundle-cards">' + normTierHtml + '</div>' +
                     '</div>') +
-                    '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center;">Proceed to Aesthetic Checkout</button>' +
+                    '<div class="dk-trust-row">' +
+                      '<span class="dk-trust-pill">Nationwide Delivery</span>' +
+                      '<span class="dk-trust-pill">Easy Payments</span>' +
+                      '<span class="dk-trust-pill">Quality Checked</span>' +
+                    '</div>' +
+                    '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center; margin-top:auto;">Proceed to Aesthetic Checkout</button>' +
                   '</div>' +
                 '</div>' +
               '</section>' +
@@ -7249,7 +7267,7 @@
           const desc = pshow('#dkProdDesc');
           if (desc) {
             const dtxt = ((popt && String(popt.description || '').trim()) || String(p.description || '')).trim();
-            desc.textContent = dtxt || 'Quality-checked at the Dokkanio sourcing hub and ready to ship to all 64 districts. Pay with bKash, Nagad, Card or Cash on Delivery.';
+            desc.textContent = dtxt || 'Genuine product, quality-checked and ready to ship to all 64 districts. Pay with bKash, Nagad, Card or Cash on Delivery.';
             desc.style.display = 'block';
           }
           /* r78+r79+r80: apply this product's display options (hide variations/colors or bundles; custom labels; owner-built lists; discount + description) */
@@ -7374,7 +7392,7 @@
             (pc > 0 && pc <= 90 ? '<div style="margin-bottom:10px;font-size:13px;"><s style="opacity:0.65;font-weight:700;">' + fmtL(base) + '</s> <span class="bundle-badge">' + pc + '% Off</span></div>' : '') +
             (pillsHtml ? '<div class="option-group"><span class="option-label" style="color:rgba(255,255,255,0.78);">Finish Variation</span><div class="variation-pills">' + pillsHtml + '</div></div>' : '') +
             (tiersHtml ? '<div class="option-group"><span class="option-label" style="color:rgba(255,255,255,0.78);">Volume Bundles</span><div class="bundle-cards">' + tiersHtml + '</div></div>' : '') +
-            '<button type="button" class="dk-real-checkout" style="width:100%;margin-top:18px;padding:13px 20px;font-size:12px;font-weight:700;background:linear-gradient(135deg,#4d8bff,#2d5fe0);color:#ffffff;border:none;border-radius:12px;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;">Buy Now</button>' +
+            '<button type="button" class="dk-real-checkout" style="width:100%;margin-top:18px;padding:13px 20px;font-size:12px;font-weight:700;background:#ffffff;color:#0f172a;border:none;border-radius:12px;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;">Buy Now</button>' +
             '</div>';
           ov.addEventListener('click', (ev) => {
             if (ev.target === ov || ev.target.closest('.dk-cfg-close')) { ev.preventDefault(); ev.stopPropagation(); dkCloseConfigPopup(); }
@@ -7722,7 +7740,8 @@
         "Delivered": "bg-emerald-100 text-emerald-700",
         "Shipped": "bg-cyan-100 text-cyan-700",
         "Packed": "bg-indigo-100 text-indigo-700",
-        "Hub Processing (Dokkanio)": "bg-amber-100 text-amber-700"
+        "Hub Processing (Dokkanio)": "bg-amber-100 text-amber-700",
+        "Cancelled": "bg-red-100 text-red-700"
       };
       return `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${map[st]||'bg-blue-100 text-blue-800'}">${st || 'Hub Processing (Dokkanio)'}</span>`;
     }
