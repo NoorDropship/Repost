@@ -371,7 +371,41 @@ async function fetchXml(url) {
   if (!res.ok) return '';
   return await res.text();
 }
-async function sitemapTargets(seed) {
+
+/* r127: Cloudflare-protected sites (banglashoppers) serve a challenge page to
+   plain HTTP fetches — and sometimes to a freshly launched browser. Retry the
+   fetch through the bot's own browser: it executes the challenge and the XML
+   arrives as the page content. */
+async function fetchXmlViaBrowser(page, url) {
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(2500);
+      const html = await page.content();
+      if (/<loc[\s>]/i.test(html)) return html;
+    }
+  } catch (_) {}
+  return '';
+}
+
+/* r127: sitemap XML with an automatic browser fallback. */
+async function fetchSitemapXml(page, url) {
+  const xml = await fetchXml(url).catch(() => '');
+  if (xml && /<loc[\s>]/i.test(xml)) return xml;
+  if (page) return await fetchXmlViaBrowser(page, url);
+  return xml || '';
+}
+
+/* r127: Cloudflare challenge pages carry almost no visible text — wait them
+   out instead of reading an empty page and concluding "0 products". */
+async function settlePage(page) {
+  for (let i = 0; i < 4; i++) {
+    const len = await page.evaluate(() => String((document.body && document.body.innerText) || '').length).catch(() => 9999);
+    if (len > 200) return;
+    await page.waitForTimeout(3000);
+  }
+}
+async function sitemapTargets(seed, page) {
   const out = [];
   const seen = new Set();
   let origin = '';
@@ -389,7 +423,7 @@ async function sitemapTargets(seed) {
     out.push({ url: u, label });
   };
   try {
-    const root = await fetchXml(new URL('/sitemap.xml', seed).href);
+    const root = await fetchSitemapXml(page, new URL('/sitemap.xml', seed).href);
     if (!root) return out;
     const isIndex = /<sitemapindex/i.test(root);
     if (!isIndex) {
@@ -402,8 +436,20 @@ async function sitemapTargets(seed) {
         const u = m[1].trim();
         if (/\.xml(\?|$)/i.test(u) && u.startsWith(origin)) chunks.push(u);
       }
-      for (const c of chunks.slice(0, SITEMAP_MAX_CHUNKS)) {
-        const xml = await fetchXml(c);
+      /* r127: rotate through the chunk list across runs — sites like
+         banglashoppers expose their whole catalog as 249 chunks, far more
+         than one run can read. Each run reads a different slice, so the
+         whole sitemap is covered over a few runs. */
+      let picked = chunks;
+      if (chunks.length > SITEMAP_MAX_CHUNKS) {
+        const slot = Math.floor(Date.now() / (30 * 60 * 1000));
+        const start = (slot * SITEMAP_MAX_CHUNKS) % chunks.length;
+        picked = [];
+        for (let i = 0; i < SITEMAP_MAX_CHUNKS; i++) picked.push(chunks[(start + i) % chunks.length]);
+        log.info(`sitemap: reading chunk(s) ${start + 1}-${start + picked.length} of ${chunks.length} (rotates every run)`);
+      }
+      for (const c of picked) {
+        const xml = await fetchSitemapXml(page, c);
         for (const u of sitemapLocs(xml)) { keep(u); if (out.length >= MAX_CATEGORIES) break; }
         if (out.length >= MAX_CATEGORIES) break;
       }
@@ -455,6 +501,7 @@ async function sitemapTargets(seed) {
         const page = await context.newPage();
         await page.goto(seed, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
+        await settlePage(page).catch(() => {});
         /* r113: + products/show — mohasagor's logged-in portal lists categories as
            /dropshipper/products/show/<category>, which the old pattern missed. */
         const found = await collectLinks(page, 'categor|collection|shop|cat=|products/show');
@@ -478,7 +525,7 @@ async function sitemapTargets(seed) {
              sitemap index lists every category while its product entries are
              filtered by their image/priority signature. */
           log.warn(`[${supplierId}] thin category discovery on ${seed} (${cats.length} link(s)) — adding the supplier's sitemap categories...`);
-          const sm = await sitemapTargets(seed);
+          const sm = await sitemapTargets(seed, page);
           for (const t of sm.slice(0, MAX_CATEGORIES)) pushTarget(t);
           log.info(`[${supplierId}] sitemap fallback: +${sm.length} page(s)`);
           if (!sm.length && !cats.length) log.warn(`[${supplierId}] sitemap had no usable pages either. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
@@ -657,6 +704,7 @@ async function sitemapTargets(seed) {
         try {
         await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForTimeout(2000);
+        await settlePage(page).catch(() => {});
 
         /* r106/r108: MULTI-LEVEL DISCOVERY — gateway pages like mohasagor's
            /dropshipper/categories are themselves category LISTINGS, not product
