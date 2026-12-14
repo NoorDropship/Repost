@@ -581,7 +581,9 @@ async function sitemapTargets(seed, page) {
     if (!s) return '';
     const has = (...ws) => ws.some((w) => s.includes(w));
     if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
-    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
+    /* r129: Bangla labels are common on Dhaka supplier sites — map the frequent
+       ones too (বোরকা borka, শাড়ি saree, সালোয়ার salwar, পাঞ্জাবি panjabi, লেহেঙ্গা lehenga). */
+    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস')) return 'Women';
     /* r123: 'men' is a substring of words like "supplements" / "ornament" —
        those must NOT drag categories into Men. */
     const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
@@ -952,6 +954,36 @@ async function sitemapTargets(seed, page) {
     else log.info(`Stock check: OK — all ${rows.length} catalog product(s) are still listed by the supplier.`);
   }
   await hideUnavailable();
+
+  /* r129: CATEGORY CLEANUP — the catalog should only ever show the broad
+     buckets. Old runs left junk behind (supplier "Featured", raw product
+     titles, Bengali labels, blanks) and those broke the category dropdown.
+     Re-map every row whose category is not a broad bucket by its title;
+     whatever still maps nowhere lands in "Other". */
+  const BROAD_CATS = new Set(['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Bags & Shoes', 'Accessories', 'Winter', 'Other']);
+  async function normalizeCategories() {
+    if (DRY_RUN) return;
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const { data } = await safeDb(sb.from('products').select('id,title,category').eq('store_id', store.id).range(from, from + 999), 'category read');
+      const rows = data || [];
+      all.push(...rows);
+      if (rows.length < 1000 || all.length >= 20000) break;
+      from += 1000;
+    }
+    const bad = all.filter((r) => !BROAD_CATS.has(String(r.category || '').trim()));
+    if (!bad.length) { log.info(`Category check: OK — all ${all.length} product(s) already carry broad categories.`); return; }
+    let fixed = 0;
+    for (const r of bad) {
+      let cat = broadCat(r.title);
+      if (!cat || !BROAD_CATS.has(cat)) cat = 'Other';
+      const up = await safeDb(sb.from('products').update({ category: cat }).eq('id', r.id), 'category fix');
+      if (!up.error) fixed++;
+    }
+    log.info(`Category cleanup: re-mapped ${fixed}/${bad.length} product(s) into the broad categories.`);
+  }
+  await normalizeCategories().catch(() => {});
 
   log.info(`Done. new=${imported} updated=${updated} skipped=${skipped}${DRY_RUN ? ' (DRY RUN — nothing was written)' : ''}`);
 })();

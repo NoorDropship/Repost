@@ -4028,7 +4028,7 @@
       if (!s) return '';
       const has = (...ws) => ws.some((w) => s.includes(w));
       if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
-      if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
+      if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস')) return 'Women';
       if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
       if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
       if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
@@ -4041,6 +4041,34 @@
       return orig; /* unknown labels keep their original name */
     }
     try { window.dkBroadCat = dkBroadCat; } catch (_e) {}
+    /* r129: the dropdown must ONLY ever show broad buckets — anything the
+       mapper doesn't recognize gets re-tried against the product title, and
+       if that fails too it lands in a single clean "Other" bucket instead of
+       polluting the filter list with supplier junk labels. */
+    const DK_BROAD_CATS = ['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Bags & Shoes', 'Accessories', 'Winter', 'Other'];
+    function dkCleanCat(cat, title) {
+      const c = dkBroadCat(cat);
+      if (DK_BROAD_CATS.indexOf(c) >= 0) return c;
+      const t = dkBroadCat(title || '');
+      return DK_BROAD_CATS.indexOf(t) >= 0 ? t : 'Other';
+    }
+    try { window.dkCleanCat = dkCleanCat; } catch (_e) {}
+    /* r129: fetch EVERY catalog product, not just the newest 500 — paginate
+       through the whole store 1000 rows at a time. Returns null when the
+       category column is missing so callers can fall back. */
+    async function dkSupCatFetch(storeId, withCategory) {
+      const cols = withCategory ? 'id,title,price,image_url,description,category' : 'id,title,price,image_url,description';
+      const out = [];
+      for (let off = 0; off < 20000; off += 1000) {
+        const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=1000&offset=' + off + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
+        const page = await r.json();
+        if (!Array.isArray(page)) return (off === 0 && withCategory) ? null : out;
+        out.push(...page);
+        if (page.length < 1000) break;
+      }
+      return out;
+    }
+    try { window.dkSupCatFetch = dkSupCatFetch; } catch (_e) {}
     function dkSupCatMarkup() {
       let m = 10;
       try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
@@ -4055,14 +4083,10 @@
         const cs = await r0.json();
         const c = Array.isArray(cs) && cs[0];
         if (!c || !c.id) throw new Error('Supplier Catalog is empty — run the supplier bot first.');
-        let res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description,category&store_id=eq.' + c.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: h });
-        let prods = await res2.json();
-        if (!Array.isArray(prods)) { /* category column not added yet — fall back to basic columns */
-          res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description&store_id=eq.' + c.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: h });
-          prods = await res2.json();
-        }
+        let prods = await dkSupCatFetch(c.id, true);
+        if (!prods) prods = await dkSupCatFetch(c.id, false); /* category column not added yet — fall back to basic columns */
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
-        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: dkBroadCat(p.category || '') })).filter((p) => p.title);
+        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
         dkSupCatErr = '';
       } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
       dkSupCatLoading = false; dkSupCatLoaded = true;
@@ -6127,16 +6151,10 @@
               const stores = await res.json();
               const cat = Array.isArray(stores) ? stores[0] : null;
               if (!cat) { reply([], 'The Supplier Catalog is empty right now — it fills up as supplier products are imported.'); return; }
-              let prods = null;
-              let res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description,category&store_id=eq.' + cat.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
-              prods = await res2.json();
-              if (!Array.isArray(prods)) {
-                // category column not added yet — fall back to the basic columns
-                res2 = await fetch(SUPABASE_URL + '/rest/v1/products?select=id,title,price,image_url,description&store_id=eq.' + cat.id + '&order=created_at.desc&limit=500&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
-                prods = await res2.json();
-              }
+              let prods = (typeof window !== 'undefined' && window.dkSupCatFetch) ? await window.dkSupCatFetch(cat.id, true) : null;
+              if (!prods && typeof window !== 'undefined' && window.dkSupCatFetch) prods = await window.dkSupCatFetch(cat.id, false);
               if (!Array.isArray(prods)) { reply([], 'Could not read the Supplier Catalog.'); return; }
-              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: (typeof window !== 'undefined' && window.dkBroadCat ? window.dkBroadCat(p.category || '') : (p.category || '')) })).filter((p) => p.title));
+              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: (typeof window !== 'undefined' && window.dkCleanCat ? window.dkCleanCat(p.category, p.title) : (p.category || '')) })).filter((p) => p.title));
             } catch (err) { reply([], 'Could not load the Supplier Catalog.'); }
           })();
         }
