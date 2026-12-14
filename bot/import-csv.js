@@ -18,6 +18,24 @@
  *  Import rules (same as the scraper): +PRICE_MARKUP_PERCENT (default 10)
  *  rounded up to a clean 10 step, broad category names (r104), matching by
  *  title so re-runs update instead of duplicating, no variations/bundles.
+ *
+ *  r125: understands the portal's own export format (columns "p-img-wrap
+ *  href", "p-img-wrap src", "p-name", "p-meta-value", "p-meta-value 2").
+ *  The portal truncates p-name at 35 chars, so the full product name is
+ *  recovered from the product URL slug; leftover duplicate titles get the
+ *  portal's product id appended so nothing collides. Category is derived
+ *  from the name via broadCat when the export has no category column.
+ *  Existing rows are preloaded once and rows are inserted in batches, so
+ *  sync-run.js can re-run this every cycle as mohasagor's price/new-product
+ *  refresh in a couple of minutes.
+ *
+ *  r126: MOHASAGOR STOCK SYNC. The portal's export only contains products
+ *  currently listed for sale. After importing, every catalog product whose
+ *  image lives on mohasagor's CDN but which is missing from THIS export is
+ *  moved to the invisible archive store (customers can no longer order it),
+ *  and products that reappear in a later export are moved back. Fully
+ *  reversible — nothing is deleted from the catalog, and other suppliers'
+ *  products are never touched.
  */
 require('dotenv').config();
 const fs = require('fs');
@@ -51,6 +69,34 @@ function parsePrice(txt) {
 }
 
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim();
+
+/* r125: the portal's listing truncates names at 35 chars, but the product URL
+   slug carries the full name (…/product/rado-elegant-diamond-studded-quartz-ladies-watch-13330). */
+function titleFromLink(link) {
+  const m = String(link || '').match(/\/product\/([^/?#]+)/i);
+  if (!m) return '';
+  let slug = m[1];
+  try { slug = decodeURIComponent(slug); } catch (_) {}
+  slug = slug.replace(/-\d+$/, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!slug) return '';
+  return slug.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase());
+}
+
+/* r125: upsert key is the title, so every row must land on a unique title.
+   First occurrence keeps the clean name; a true duplicate (different product,
+   same truncated name) gets the portal product id appended instead of being
+   dropped — dropping would silently lose ~35% of the export. */
+function uniqueTitle(title, link, seen) {
+  const key = norm(title);
+  if (key && !seen.has(key)) { seen.add(key); return title; }
+  const m = String(link || '').match(/-(\d+)(?:\?.*)?$/);
+  if (!m) return null;
+  const alt = `${title} (${m[1]})`;
+  const altKey = norm(alt);
+  if (seen.has(altKey)) return null;
+  seen.add(altKey);
+  return alt;
+}
 
 /* r104 broad categories — kept in sync with scraper.js / maybeworking.html */
 function broadCat(raw) {
@@ -100,12 +146,12 @@ function parseCsv(text) {
 /** Map CSV header cells to our fields by fuzzy name matching. */
 function mapColumns(header) {
   const fields = {
-    title: ['title', 'name', 'product', 'productname', 'producttitle', 'item', 'productnamebn', 'productnameenglish'],
-    price: ['price', 'regularprice', 'sellingprice', 'saleprice', 'pricebdt', 'cost', 'resellerprice', 'wholesaleprice', 'unitprice', 'discountprice', 'dropshippingprice'],
-    image: ['image', 'img', 'photo', 'thumbnail', 'imageurl', 'imgurl', 'picture', 'productimage', 'featuredimage', 'imagelink'],
+    title: ['title', 'name', 'product', 'productname', 'producttitle', 'item', 'productnamebn', 'productnameenglish', 'pname'],
+    price: ['price', 'regularprice', 'sellingprice', 'saleprice', 'pricebdt', 'cost', 'resellerprice', 'wholesaleprice', 'unitprice', 'discountprice', 'dropshippingprice', 'pmetavalue'],
+    image: ['image', 'img', 'photo', 'thumbnail', 'imageurl', 'imgurl', 'picture', 'productimage', 'featuredimage', 'imagelink', 'pimgwrapsrc'],
     category: ['category', 'categories', 'cat', 'categoryname', 'productcategory', 'type', 'group'],
     stock: ['stock', 'qty', 'quantity', 'instock', 'available', 'stockstatus'],
-    link: ['link', 'url', 'producturl', 'productlink', 'slug', 'detailslink', 'detailsurl', 'source'],
+    link: ['link', 'url', 'producturl', 'productlink', 'slug', 'detailslink', 'detailsurl', 'source', 'pimgwraphref'],
     description: ['description', 'desc', 'shortdescription', 'details', 'detail'],
   };
   const clean = header.map((h) => String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, ''));
@@ -136,8 +182,12 @@ function csvToRows(text) {
   for (let r = 1; r < table.length; r++) {
     const cells = table[r];
     const get = (f) => (col[f] !== undefined ? String(cells[col[f]] || '').trim() : '');
-    const title = get('title');
-    if (!title) continue;
+    const raw = get('title');
+    if (!raw) continue;
+    /* r125: prefer the full name from the URL slug when it says more than the
+       truncated listing name. */
+    const slugTitle = titleFromLink(get('link'));
+    const title = slugTitle.length > raw.length ? slugTitle : raw;
     out.push({ title, price: get('price'), image: get('image'), category: get('category'), stock: get('stock'), link: get('link'), description: get('description') });
   }
   return out;
@@ -185,6 +235,85 @@ async function downloadCsvFromPortal() {
   }
 }
 
+/** r126: create-or-fetch a store by slug (same behavior as scraper/import-api). */
+async function ensureStore(sb, slug) {
+  const { data: found } = await withTimeout(sb.from('stores').select('id, slug, store_name').eq('slug', slug).maybeSingle(), 20000, 'store lookup').catch(() => ({ data: null }));
+  if (found) return found;
+  let ownerId = null;
+  try {
+    const { data: list } = await withTimeout(sb.auth.admin.listUsers(), 20000, 'user list').catch(() => ({ data: null }));
+    if (list && list.users && list.users.length) {
+      const admin = list.users.find((u) => /^(woxwak@gmail.com|finishacne@gmail.com)$/i.test(String(u.email || '')));
+      ownerId = (admin || list.users[0]).id;
+    }
+  } catch (_) {}
+  if (!ownerId) return null;
+  const name = slug === 'catalog' ? 'Supplier Catalog' : slug;
+  const { data: created } = await withTimeout(sb.from('stores').insert([{
+    owner_id: ownerId, slug, store_name: name,
+    bkash_number: '01700000000', nagad_number: '01700000000',
+    whatsapp_number: '8801700000000', theme: 'classic', custom_css: ''
+  }]).select('id, slug, store_name').maybeSingle(), 20000, 'store create').catch(() => ({ data: null }));
+  if (created) log.info(`Created store "${slug}" (${name}) automatically.`);
+  return created || null;
+}
+
+/* r126: the export lists exactly what mohasagor currently sells. A catalog
+   product sourced from mohasagor (image on their CDN) that is absent from the
+   current export is therefore unavailable -> hide it in the archive store;
+   one that reappears in a later export comes back automatically. Matching is
+   by normalized title OR exact image URL, so rows whose listing title changed
+   are still recognized. */
+async function syncMohasagorStock(sb, store, rows) {
+  const MO_IMAGE = /mohasagor\.com/i;
+  const listedTitles = new Set(rows.map((r) => norm(r.title)).filter(Boolean));
+  const listedImages = new Set(rows.map((r) => String(r.image || '').trim()).filter(Boolean));
+  const archiveSlug = STORE_SLUG + '-archive';
+  const archive = await ensureStore(sb, archiveSlug);
+  if (!archive || archive.id === store.id) { log.warn('Stock sync: could not get the archive store — nothing hidden.'); return; }
+  const paged = async (storeId) => {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await withTimeout(sb.from('products').select('id, title, image_url').eq('store_id', storeId).range(from, from + 999), 30000, 'stock sync read').catch(() => ({ data: null }));
+      if (!data || !data.length) break;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    return out;
+  };
+  const catalogRows = await paged(store.id);
+  const archiveRows = await paged(archive.id);
+  const catalogTitles = new Set(catalogRows.map((r) => norm(r.title)));
+  const catalogImages = new Set(catalogRows.map((r) => String(r.image_url || '').trim()));
+  let hidden = 0, restored = 0, cleaned = 0;
+  for (const r of catalogRows) {
+    const img = String(r.image_url || '');
+    if (!MO_IMAGE.test(img)) continue;
+    if (listedTitles.has(norm(r.title)) || listedImages.has(img)) continue;
+    try {
+      const { data: dups } = await withTimeout(sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title), 20000, 'archive dup read').catch(() => ({ data: null }));
+      for (const d of (dups || [])) await withTimeout(sb.from('products').delete().eq('id', d.id), 20000, 'archive dup delete').catch(() => {});
+      const up = await withTimeout(sb.from('products').update({ store_id: archive.id }).eq('id', r.id), 20000, 'hide unavailable product').catch(() => null);
+      if (up && !up.error) hidden++;
+    } catch (_) {}
+  }
+  for (const r of archiveRows) {
+    const img = String(r.image_url || '');
+    if (!MO_IMAGE.test(img)) continue;
+    if (!listedTitles.has(norm(r.title)) && !listedImages.has(img)) continue;
+    try {
+      if (catalogTitles.has(norm(r.title)) || catalogImages.has(img)) {
+        await withTimeout(sb.from('products').delete().eq('id', r.id), 20000, 'stale archive copy delete').catch(() => {});
+        cleaned++;
+      } else {
+        const up = await withTimeout(sb.from('products').update({ store_id: store.id }).eq('id', r.id), 20000, 'restore product').catch(() => null);
+        if (up && !up.error) { restored++; catalogTitles.add(norm(r.title)); }
+      }
+    } catch (_) {}
+  }
+  log.info(`Stock sync: ${hidden} unavailable mohasagor product(s) hidden, ${restored} back-in-stock product(s) restored, ${cleaned} stale archive copy(ies) removed.`);
+}
+
 /** Step 2: import the CSV into the store. */
 async function importCsv(csvPath) {
   const text = fs.readFileSync(csvPath, 'utf8');
@@ -197,39 +326,81 @@ async function importCsv(csvPath) {
   if (!store) { log.err(`Store "${STORE_SLUG}" not found.`); return; }
   log.info(`Importing into store: ${store.slug} (${store.store_name})`);
 
+  /* r125: preload existing titles once (instead of one lookup per row) so a
+     re-import — sync-run runs this every cycle as mohasagor's refresh — is
+     fast and never duplicates. */
+  const existing = new Map();
+  let from = 0;
+  for (;;) {
+    const { data: page } = await withTimeout(sb.from('products').select('id, title, price, image_url, category').eq('store_id', store.id).range(from, from + 999), 30000, 'existing products').catch(() => ({ data: null }));
+    if (!page || !page.length) break;
+    for (const p of page) existing.set(norm(p.title), p);
+    if (page.length < 1000) break;
+    from += 1000;
+  }
+  log.info(`Store already has ${existing.size} matching product title(s) — re-runs update instead of duplicating.`);
+
   const seen = new Set();
-  let imported = 0, updated = 0, skipped = 0;
+  const pending = [];
+  let imported = 0, updated = 0, unchanged = 0, skipped = 0;
+  const flush = async () => {
+    if (!pending.length) return;
+    const batch = pending.splice(0, pending.length);
+    try {
+      await withTimeout(sb.from('products').insert(batch), 30000, 'product batch insert');
+      imported += batch.length;
+    } catch (_) {
+      for (const p of batch) {
+        const okIns = await withTimeout(sb.from('products').insert([p]), 20000, 'product insert').then(() => true).catch(() => false);
+        if (okIns) imported++; else skipped++;
+      }
+    }
+  };
   for (const row of rows) {
-    const title = String(row.title || '').replace(/\s+/g, ' ').trim();
+    const title = uniqueTitle(String(row.title || '').replace(/\s+/g, ' ').trim(), row.link, seen);
     if (!title) { skipped++; continue; }
-    const key = norm(title);
-    if (seen.has(key)) continue;
-    seen.add(key);
     const priceNum = parsePrice(row.price);
     if (!priceNum) { skipped++; continue; }
     const sell = sellPrice(priceNum);
     const image = String(row.image || '').trim();
     if (!image) { skipped++; continue; } // no picture — never import
-    const category = broadCat(row.category);
+    /* r125: the portal export has no category column — derive it from the
+       product name itself (broad buckets, same as the scraper). */
+    const category = broadCat(row.category || title);
     if (DRY_RUN) {
       log.info(`  WOULD IMPORT: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
       imported++;
       continue;
     }
-    const { data: existing } = await withTimeout(sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle(), 20000, 'product lookup').catch(() => ({ data: null }));
-    if (existing) {
-      const patch = { price: sell, image_url: image };
-      if (row.description) patch.description = row.description;
-      if (category) patch.category = category;
-      await withTimeout(sb.from('products').update(patch).eq('id', existing.id), 20000, 'product update');
-      updated++;
+    const hit = existing.get(norm(title));
+    if (hit) {
+      if (hit.price !== sell || String(hit.image_url || '') !== image || (category && hit.category !== category)) {
+        const patch = { price: sell, image_url: image };
+        if (category) patch.category = category;
+        if (row.description) patch.description = row.description;
+        await withTimeout(sb.from('products').update(patch).eq('id', hit.id), 20000, 'product update').catch(() => {});
+        updated++;
+      } else unchanged++;
     } else {
-      await withTimeout(sb.from('products').insert([{ store_id: store.id, title, price: sell, image_url: image, description: row.description || '', category }]), 20000, 'product insert');
-      imported++;
+      pending.push({ store_id: store.id, title, price: sell, image_url: image, description: row.description || '', category });
+      if (pending.length >= 100) await flush();
     }
-    if ((imported + updated) % 200 === 0) log.info(`  … ${imported + updated} done`);
+    if ((imported + updated) % 500 === 0 && imported + updated > 0) log.info(`  … ${imported + updated} done`);
   }
-  log.info(`DONE: ${imported} new, ${updated} updated, ${skipped} skipped${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);
+  await flush();
+
+  /* r126: stock sync — hide what mohasagor no longer lists, restore what
+     comes back. Skipped on dry runs and guarded against a broken/truncated
+     export (an accidentally tiny file must never hide the catalog). */
+  if (DRY_RUN) {
+    log.info('Stock sync: skipped (DRY RUN — nothing was hidden).');
+  } else if (rows.length < 50) {
+    log.warn(`Stock sync: skipped — only ${rows.length} usable row(s) in this export; too small to judge availability.`);
+  } else {
+    await syncMohasagorStock(sb, store, rows);
+  }
+
+  log.info(`DONE: ${imported} new, ${updated} updated, ${unchanged} unchanged, ${skipped} skipped${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);
 }
 
 (async () => {

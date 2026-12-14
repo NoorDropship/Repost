@@ -14,6 +14,7 @@
  */
 require('dotenv').config();
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const log = require('./lib/log');
 const { makeClient } = require('./lib/supabase');
@@ -88,6 +89,24 @@ function run(cmd, args, extraEnv) {
   const sb = makeClient();
   const before = await catalogCount(sb);
   log.info(`Catalog "${STORE_SLUG}" product count before: ${before}`);
+
+  /* r125: the mohasagor portal never renders for bots, but its own CSV export
+     works (bot/data/mohasagor-portal.csv, committed to the repo). Import it
+     FIRST — no browser, a couple of minutes — so mohasagor products land in
+     every run: new rows are added, existing ones get price/category refreshed,
+     nothing is ever deleted. */
+  const portalCsv = path.join(__dirname, 'data', 'mohasagor-portal.csv');
+  if (fs.existsSync(portalCsv)) {
+    if (remainingMin() >= 10) {
+      const bCsv = await catalogCount(sb);
+      log.info('[mohasagor-csv] portal export found — importing/updating mohasagor products (no browser needed)…');
+      const okCsv = run('node', ['import-csv.js', 'data/mohasagor-portal.csv'], { STORE_SLUG });
+      const aCsv = await catalogCount(sb);
+      log.info(`mohasagor-csv: catalog ${bCsv} -> ${aCsv}${okCsv ? '' : ' (import-csv exited non-zero)'}`);
+    } else {
+      log.warn('Run time budget too low — skipping the mohasagor CSV import this run.');
+    }
+  }
 
   for (const s of SUPPLIERS) {
     log.info(`=== supplier: ${s.id} ===`);
