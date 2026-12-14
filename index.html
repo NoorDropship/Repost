@@ -1843,7 +1843,7 @@
         align-items: start !important;
       }
       #view-product .sync-spec-card, .dk-feat-detail .sync-spec-card {
-        background: #f5f5f7 !important;
+        background: rgba(255, 255, 255, 0.06) !important; /* r141: theme-tinted instead of white */
         border: none !important;
         border-radius: 18px !important;
         box-shadow: none !important;
@@ -1865,12 +1865,12 @@
       #view-product .dk-thumb, .dk-feat-detail .dk-thumb { border-radius: 10px !important; }
       #view-product .dk-thumb.active, .dk-feat-detail .dk-thumb.active { border-color: #2d5fe0 !important; }
       #view-product .product-config-card, .dk-feat-detail .product-config-card {
-        background: #ffffff !important;
-        border: 1px solid #ececf1 !important;
+        background: var(--accent, #14532d) !important; /* r141: theme color instead of white */
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
         border-radius: 18px !important;
         box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
         padding: 20px 20px 18px !important; /* r92: tighter card on laptop */
-        color: #1f2329 !important;
+        color: #ffffff !important;
       }
       /* r92: product section compact on laptop — smaller title, price, detail photo cap */
       #view-product .dk-detail-media img, .dk-feat-detail .dk-detail-media img {
@@ -1880,11 +1880,12 @@
         object-fit: contain !important;
         border-radius: 14px !important;
       }
-      #view-product .product-config-card .hero-eyebrow, .dk-feat-detail .product-config-card .hero-eyebrow { color: #6b7280 !important; }
+      #view-product .product-config-card .hero-eyebrow, .dk-feat-detail .product-config-card .hero-eyebrow { color: rgba(255,255,255,0.78) !important; }
       #view-product .product-title, .dk-feat-detail .product-title {
         font-size: clamp(18px, 1.8vw, 22px) !important; /* r92: smaller on laptop */
         line-height: 1.3 !important;
-        color: #1f2329 !important;
+        color: #ffffff !important; /* r141: strong on the theme-colored card */
+        font-weight: 800 !important;
         margin-bottom: 10px !important;
       }
       #view-product .product-price-display, .dk-feat-detail .product-price-display {
@@ -1893,12 +1894,12 @@
         font-weight: 800 !important;
         margin-bottom: 14px !important;
       }
-      #view-product .option-label, .dk-feat-detail .option-label { color: #6b7280 !important; font-size: 12.5px !important; }
+      #view-product .option-label, .dk-feat-detail .option-label { color: rgba(255,255,255,0.78) !important; font-size: 12.5px !important; }
       #view-product .option-group, .dk-feat-detail .option-group { margin-bottom: 16px !important; }
       #view-product .var-pill, .dk-feat-detail .var-pill {
-        background: #ffffff !important;
-        border: 1.5px solid #e5e7eb !important;
-        color: #1f2329 !important;
+        background: rgba(255, 255, 255, 0.10) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.38) !important;
+        color: #ffffff !important;
         border-radius: 10px !important;
       }
       /* r86: selected option UNMISTAKABLE (solid blue fill) + options clearly clickable */
@@ -1910,15 +1911,15 @@
       }
       .var-pill, .bundle-card { cursor: pointer; }
       #view-product .bundle-card, .dk-feat-detail .bundle-card {
-        background: #ffffff !important;
-        border: 1.5px solid #e5e7eb !important;
-        color: #1f2329 !important;
+        background: rgba(255, 255, 255, 0.10) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.38) !important;
+        color: #ffffff !important;
         border-radius: 12px !important;
       }
       #view-product .bundle-card.active, .dk-feat-detail .bundle-card.active {
-        border-color: #2d5fe0 !important;
-        background: rgba(45, 95, 224, 0.10) !important;
-        box-shadow: 0 0 0 2px rgba(45, 95, 224, 0.35) !important;
+        border-color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.24) !important;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55) !important;
       }
       #view-product .btn-primary, .dk-feat-detail .btn-primary {
         background: linear-gradient(135deg, #2d5fe0, #1d4ed0) !important;
@@ -5684,7 +5685,7 @@
       const featuredOnly = meta.store_mode === "featured" && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
-      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad, Card & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad, Card &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div><footer class="px-5 sm:px-10 py-10 border-t" style="border-color:var(--dk-border);background:var(--dk-card)"><div class="max-w-6xl mx-auto text-center"><b class="text-lg">${storeName}</b><p class="text-xs dk-muted mt-2">A storefront powered by Dokkanio</p><p class="text-[10px] dk-muted mt-8">Powered by Dokkanio \u00b7 Fulfillment support by Dokkanio Hub</p></div></footer>` : "";
+      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad, Card & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad, Card &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div>` : "";
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
         <div id="top-${rootId}">${hero}</div>
         ${trust}
@@ -6648,10 +6649,6 @@
           String(imageUrl || '').split(/\||\n|,\s*(?=https?:)|(?<=jpe?g|png|webp|gif)\s*,\s*/i).forEach(push);
           if (!list.length) push(window.dkCatalogPhotoFor ? window.dkCatalogPhotoFor(title) : '');
           if (!list.length) push(BASE + 'dokkanio-default-product.jpeg');
-          if (list.length <= 1) {
-            push(BASE + 'dk-lifestyle-1.jpeg');
-            push(BASE + 'dk-lifestyle-2.jpeg');
-          }
         } catch (_e) {}
         return list;
       };
@@ -6798,6 +6795,10 @@
         const discBadge = (o, price) => { const pc = pctOf(o); return pc ? '<div id="dkProdDiscount" style="display:flex; align-items:baseline; gap:10px;"><s style="font-size:20px; font-weight:700; color:#1f2329; opacity:0.6; text-decoration-thickness:2.5px;">' /* r90: detail card is always white, so fixed dark strike (theme ink can be cream = invisible) */ + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : '<div id="dkProdDiscount" style="display:none;"></div>'; };
         const discTag = (o, price) => { const pc = pctOf(o); return pc ? '<div style="display:flex; align-items:baseline; gap:8px;"><s style="font-size:16px; font-weight:700; color:var(--ink, #1f2329); opacity:0.6; text-decoration-thickness:2px;">' + fmt(Math.round(Number(price) || 0)) + '</s><span class="bundle-badge">' + pc + '% Off</span></div>' : ''; };
         const priceRow = (inner, mb) => '<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:' + (mb || 24) + 'px;">' + inner + '</div>'; /* r84 */
+        /* r141: catalog cards are OPT-IN too - variations/bundles appear ONLY if the owner added them for that product */
+        const cardVars = p => { const o = poptFor(poptPidOf(p)); if (!o || o.vars === 'off') return null; if (Array.isArray(o.varsList) && o.varsList.length) return o.varsList; if (typeof o.custom === 'string' && o.custom.trim()) return o.custom.split(',').map(s => s.trim()).filter(Boolean); return null; };
+        const cardBund = p => { const o = poptFor(poptPidOf(p)); return (o && o.bundles !== 'off' && Array.isArray(o.bundleList) && o.bundleList.length) ? o.bundleList : null; };
+        const cardPills = arr => arr.map((l, i) => '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-card-var="1" data-label="' + dkEsc(String(l)) + '">' + dkEsc(String(l)) + '</button>').join('');
         const cards = prods.length ? prods.map((p, ci) => {
           const title = p.title || p.name || 'Product';
           const img = (window.dkProductImageList ? window.dkProductImageList(title, p.image_url)[0] : (safeStoreImage(p.image_url) || (window.dkCatalogPhotoFor ? window.dkCatalogPhotoFor(title) : '')));
@@ -6808,20 +6809,8 @@
             '<span class="sync-tag">' + dkEsc(seq3(ci + 1)) + ' \u2022 In Stock</span>' +
             '<h3 class="product-title" style="font-size: 24px;">' + dkEsc(title) + '</h3>' +
             priceRow('<div class="product-price-display" data-base="' + base + '" style="margin-bottom:0;">' + priceNow(effBase(poptFor(poptPidOf(p)), base)) + '</div>' + discTag(poptFor(poptPidOf(p)), base), 14) +
-            '<div class="option-group">' +
-              '<span class="option-label">Finish Variation</span>' +
-              '<div class="variation-pills">' +
-                '<button type="button" class="var-pill active" data-card-var="1">Obsidian Matte</button>' +
-                '<button type="button" class="var-pill" data-card-var="1">Brushed Champagne</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="option-group" style="margin-bottom: 0;">' +
-              '<span class="option-label">Volume Bundle</span>' +
-              '<div class="dk-bundle-mini">' +
-                '<div class="bundle-card active" data-card-qty="2" data-card-disc="0.15"><div><strong>Duo Set</strong> <span class="bundle-badge">15% Off</span><div style="font-size:12px; color:var(--ink-muted);">2x Items \u2022 Paired Studio Box</div></div><div style="font-weight:600;">' + priceNow(base * 2 * 0.85) + '</div></div>' +
-                '<div class="bundle-card" data-card-qty="3" data-card-disc="0.25"><div><strong>Collector Trio</strong> <span class="bundle-badge">25% Off</span><div style="font-size:12px; color:var(--ink-muted);">3x Items \u2022 Priority Courier</div></div><div style="font-weight:600;">' + priceNow(base * 3 * 0.75) + '</div></div>' +
-              '</div>' +
-            '</div>' +
+            (cardVars(p) ? '<div class="option-group"><span class="option-label">Finish Variation</span><div class="variation-pills">' + cardPills(cardVars(p)) + '</div></div>' : '') +
+            (cardBund(p) ? '<div class="option-group" style="margin-bottom: 0;"><span class="option-label">Volume Bundle</span><div class="dk-bundle-mini">' + tierCards(cardBund(p), base) + '</div></div>' : '') +
             '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:22px; padding:12px 20px; font-size:12px; font-weight:700; background:linear-gradient(135deg, #4d8bff, #2d5fe0); color:#ffffff; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 26px rgba(29,78,216,0.30);">Checkout Now</button>' +
             '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
             '</article>';
@@ -6833,17 +6822,6 @@
         };
         const fOpt = poptFor(featProd ? poptPidOf(featProd) : '');
         const nOpt = poptFor(first ? poptPidOf(first) : '');
-        const finishPills = ['Obsidian Matte', 'Brushed Champagne', 'Raw Alabaster'].map((l, i) =>
-          '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-dk-var="finish" data-label="' + l + '">' + l + '</button>').join('');
-        const editionPills = [['Standard Archive', 0], ['Collector Numbered (+$40)', 40]].map((v, i) =>
-          '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-dk-var="edition" data-addon="' + v[1] + '" data-label="' + v[0] + '">' + v[0] + '</button>').join('');
-        const bundles = [[1, 0, 'Single Unit (1x)', 'Single Unit', '1x Item \u2022 Standard Packaging', 'bundlePrice1'],
-          [2, 0.15, 'Duo Set (2x \u2014 15% Off)', 'Duo Set', '2x Items \u2022 Paired Studio Box', 'bundlePrice2'],
-          [3, 0.25, 'Collector Trio (3x \u2014 25% Off)', 'Collector Trio', '3x Items \u2022 Priority Complimentary Courier', 'bundlePrice3']].map((b, i) =>
-          '<div class="bundle-card' + (i === 0 ? ' active' : '') + '" data-dk-bundle="1" data-qty="' + b[0] + '" data-disc="' + b[1] + '" data-label="' + b[2] + '">' +
-            '<div><strong>' + b[3] + '</strong>' + (b[1] > 0 ? ' <span class="bundle-badge">' + Math.round(b[1] * 100) + '% Off</span>' : '') +
-            '<div style="font-size:12px; color:var(--ink-muted);">' + b[4] + '</div></div>' +
-            '<div style="font-weight:600;" class="dk-bundle-price" id="' + b[5] + '">' + fmt(effBase(nOpt, firstPrice) * b[0] * (1 - b[1])) + '</div></div>').join('');
         /* r79: owner edits variations + bundles inside the editor's Product & Bundles view; lists stored per product in meta.product_options */
         const listOf = (o, k) => (o && Array.isArray(o[k])) ? o[k] : null;
         const fVars = listOf(fOpt, 'varsList');
@@ -6857,10 +6835,10 @@
         const nHideBund = (!!nOpt && nOpt.bundles === 'off') || !(nBund && nBund.length);
         const listPills = arr => (arr && arr.length) ? arr.map((l, i) => '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-dk-var="finish" data-label="' + dkEsc(String(l)) + '">' + dkEsc(String(l)) + '</button>').join('') : '';
         /* r79: tierCards hoisted to shared mirror scope (mSync in dkWireMirror rebuilds owner tiers) */
-        const featFinishPills = (fVars && fVars.length) ? listPills(fVars) : (custPills(fOpt) || finishPills);
-        const normFinishPills = (nVars && nVars.length) ? listPills(nVars) : (custPills(nOpt) || finishPills);
-        const featTierHtml = (fBund && fBund.length) ? tierCards(fBund, featProd ? effBase(fOpt, featProd.price) : firstPrice) : bundles;
-        const normTierHtml = (nBund && nBund.length) ? tierCards(nBund, effBase(nOpt, firstPrice)) : bundles;
+        const featFinishPills = (fVars && fVars.length) ? listPills(fVars) : (custPills(fOpt) || '');
+        const normFinishPills = (nVars && nVars.length) ? listPills(nVars) : (custPills(nOpt) || '');
+        const featTierHtml = (fBund && fBund.length) ? tierCards(fBund, featProd ? effBase(fOpt, featProd.price) : firstPrice) : '';
+        const normTierHtml = (nBund && nBund.length) ? tierCards(nBund, effBase(nOpt, firstPrice)) : '';
         /* r75: FEATURED MODE = the inside of the product section, already selected (no click needed) */
         if (featOnly && featProd) {
           const fTitle = featProd.title || featProd.name || 'Product';
@@ -6873,7 +6851,7 @@
                 '<div class="dk-detail-thumbs" id="dkProdThumbs" style="display:none;"></div>' +
                 '<div class="dk-prod-desc" id="dkProdDesc" style="display:none;"></div>' +
               '</div>' +
-              '<div class="product-config-card">' +
+              '<div class="product-config-card" style="display:flex;flex-direction:column;">' +
                 '<div class="hero-eyebrow" style="margin-bottom:8px;">FEATURED \u2022 IN STOCK</div>' +
                 '<h2 class="product-title" id="prodTitleDisplay">' + dkEsc(fTitle) + '</h2>' +
                 priceRow('<div class="product-price-display" id="prodPriceDisplay" data-base="' + fBase + '" style="margin-bottom:0;">' + priceNow(effBase(fOpt, fBase)) + '</div>' + discBadge(fOpt, fBase)) +
@@ -6881,17 +6859,14 @@
                 '<div class="option-group">' +
                   '<span class="option-label">1. Select Finish Variation</span>' +
                   '<div class="variation-pills" id="finishPills">' + featFinishPills + '</div>' +
-                '</div>' +
-                '<div class="option-group">' +
-                  '<span class="option-label">2. Select Specification</span>' +
-                  '<div class="variation-pills" id="editionPills">' + editionPills + '</div>' +
                 '</div>') +
+
                 (fHideBund ? '' :
                 '<div class="option-group">' +
-                  '<span class="option-label">3. Curated Volume Bundles</span>' +
+                  '<span class="option-label">2. Curated Volume Bundles</span>' +
                   '<div class="bundle-cards">' + featTierHtml + '</div>' +
                 '</div>') +
-                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:16px; padding:13px 20px; font-size:12px; font-weight:700; background:linear-gradient(135deg, #4d8bff, #2d5fe0); color:#ffffff; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 26px rgba(29,78,216,0.30);">Buy Now</button>' +
+                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:linear-gradient(135deg, #4d8bff, #2d5fe0); color:#ffffff; border:none; border-radius:12px; cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 26px rgba(29,78,216,0.30);">Buy Now</button>' +
               '</div>' +
             '</div>' +
           '</section>';
@@ -6949,14 +6924,11 @@
                     '<div class="option-group">' +
                       '<span class="option-label">1. Select Finish Variation</span>' +
                       '<div class="variation-pills" id="finishPills">' + normFinishPills + '</div>' +
-                    '</div>' +
-                    '<div class="option-group">' +
-                      '<span class="option-label">2. Select Specification</span>' +
-                      '<div class="variation-pills" id="editionPills">' + editionPills + '</div>' +
                     '</div>') +
+
                     (nHideBund ? '' :
                     '<div class="option-group">' +
-                      '<span class="option-label">3. Curated Volume Bundles</span>' +
+                      '<span class="option-label">2. Curated Volume Bundles</span>' +
                       '<div class="bundle-cards">' + normTierHtml + '</div>' +
                     '</div>') +
                     '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center;">Proceed to Aesthetic Checkout</button>' +
@@ -6996,9 +6968,9 @@
                     '<span class="sync-tag">Order Summary</span>' +
                     '<h3 style="font-family:var(--font-display); font-size:24px; margin-bottom:18px;" id="checkoutProdTitle">' + dkEsc(firstTitle) + '</h3>' +
                     '<div class="spec-list">' +
-                      '<div class="spec-row"><span>Finish</span><span id="checkoutFinish">Obsidian Matte</span></div>' +
-                      '<div class="spec-row"><span>Edition</span><span id="checkoutEdition">Standard Archive</span></div>' +
-                      '<div class="spec-row"><span>Bundle</span><span id="checkoutBundle">Single Unit (1x)</span></div>' +
+                      '<div class="spec-row"><span>Finish</span><span id="checkoutFinish"></span></div>' +
+                      '<div class="spec-row"><span>Edition</span><span id="checkoutEdition"></span></div>' +
+                      '<div class="spec-row"><span>Bundle</span><span id="checkoutBundle">1x Item</span></div>' +
                       '<div class="spec-row"><span>Shipping</span><span>Complimentary Insured</span></div>' +
                       '<div class="spec-row" style="font-size:17px; font-weight:600; color:var(--ink); border-bottom:none; padding-top:18px;">' +
                         '<span>Total Due</span><span id="checkoutTotal">' + fmt(firstPrice) + '</span>' +
@@ -7009,7 +6981,7 @@
                 '<div id="dkOrderSuccess" class="dk-order-success" style="display:none;"></div>' +
               '</section>' +
             '</div>' +
-            (secOff.footer ? '' :
+            ((featOnly || secOff.footer) ? '' :
             '<footer class="footer-aesthetic">' +
               '<div>' +
                 '<div class="store-logo" id="footerBrand">' + dkEsc(storeName).toUpperCase() + '</div>' +
@@ -7021,7 +6993,6 @@
                 '<span>Encrypted Checkout</span>' +
               '</div>' +
             '</footer>') +
-            '<div class="footer-stamp" id="footerStamp">Built &amp; Published in 2026 \u2014 Powered by Dokkanio</div>' +
           '</main>';
         return {
           html: html,
@@ -7107,7 +7078,7 @@
             follow();
           }
         } catch (_e) {}
-        const st = root.__dkMirror || (root.__dkMirror = { product: null, basePrice: 0, qty: 1, discount: 0, bundleLabel: 'Single Unit (1x)', finish: 'Obsidian Matte', edition: 'Standard Archive', editionAddon: 0, pay: 'bKash' });
+        const st = root.__dkMirror || (root.__dkMirror = { product: null, basePrice: 0, qty: 1, discount: 0, bundleLabel: '1x Item', finish: '', edition: '', editionAddon: 0, pay: 'bKash' });
         const fmt = v => '\u09f3' + Math.round(v).toLocaleString('en-US');
         const show = sel => canvas.querySelector(sel);
         const setTxt = (sel, txt) => { const el = show(sel); if (el) el.textContent = txt; };
@@ -7253,9 +7224,9 @@
           if (!sameProd) {
           st.qty = 1;
           st.discount = 0;
-          st.bundleLabel = 'Single Unit (1x)';
-          st.finish = 'Obsidian Matte';
-          st.edition = 'Standard Archive';
+          st.bundleLabel = '1x Item';
+          st.finish = '';
+          st.edition = '';
           st.editionAddon = 0;
           }
           const title = p.title || p.name || 'Product';
@@ -7319,7 +7290,7 @@
                 let matchedE = false;
                 ep.querySelectorAll('.var-pill').forEach((x, i) => { const isSel = keep ? x.textContent.trim() === st.edition : i === 0; x.classList.toggle('active', isSel); if (isSel) matchedE = true; });
                 if (!matchedE && ep.querySelector('.var-pill')) ep.querySelector('.var-pill').classList.add('active');
-                const el2 = (matchedE && keep && st.edition) ? st.edition : 'Standard Archive';
+                const el2 = (matchedE && keep && st.edition) ? st.edition : '';
                 setTxtP('#specEdition', el2);
                 setTxt('#checkoutEdition', el2);
               }
@@ -7332,18 +7303,18 @@
                 /* r79: rebuild tiers on every sync so a previous product's owner tiers never leak (defaults when this product has no owner list) */
                 bcw.innerHTML = (mBundList && mBundList.length)
                   ? tierCards(mBundList, st.basePrice)
-                  : tierCards([{ label: 'Single Unit', qty: 1, disc: 0 }, { label: 'Duo Set', qty: 2, disc: 0.15 }, { label: 'Collector Trio', qty: 3, disc: 0.25 }], st.basePrice);
+                  : tierCards([{ label: '1x Item', qty: 1, disc: 0 }], st.basePrice);
                 let matchedB = false;
                 bcw.querySelectorAll('.bundle-card').forEach((x, i) => { const isSel = keep ? (Number(x.getAttribute('data-qty')) === Number(st.qty) && Number(x.getAttribute('data-disc')) === Number(st.discount)) : i === 0; x.classList.toggle('active', isSel); if (isSel) matchedB = true; });
                 if (!matchedB && bcw.querySelector('.bundle-card')) bcw.querySelector('.bundle-card').classList.add('active');
               }
             }
             if (keep) {
-              setTxtP('#specBundle', st.bundleLabel || 'Single Unit (1x)');
-              setTxt('#checkoutBundle', st.bundleLabel || 'Single Unit (1x)');
+              setTxtP('#specBundle', st.bundleLabel || '1x Item');
+              setTxt('#checkoutBundle', st.bundleLabel || '1x Item');
             } else {
-              setTxtP('#specBundle', 'Single Unit (1x)');
-              setTxt('#checkoutBundle', 'Single Unit (1x)');
+              setTxtP('#specBundle', '1x Item');
+              setTxt('#checkoutBundle', '1x Item');
             }
             const cf = show('#checkoutFinish'); if (cf && cf.parentElement) cf.parentElement.style.display = showVars ? '' : 'none';
             const ce = show('#checkoutEdition'); if (ce && ce.parentElement) ce.parentElement.style.display = showVars ? '' : 'none';
@@ -7365,6 +7336,50 @@
           try { closeCheckout(); } catch (_e) {}
           try { closeProductOverlay(); } catch (_e) {}
           mSwitch('product');
+        }
+
+        function dkCloseConfigPopup() {
+          try { const ov = root.querySelector('#dkCfgOverlay'); if (ov) ov.remove(); } catch (_e) {}
+        }
+        /* r141: Configure This Product opens a customization POPUP instead of scrolling */
+        function dkOpenConfigPopup(pid) {
+          let p = null;
+          try {
+            const list = (root.__dkProducts && root.__dkProducts.length) ? root.__dkProducts : (typeof publicStoreProducts !== 'undefined' ? publicStoreProducts : []);
+            p = list.find(x => String(x.id) === String(pid)) || null;
+          } catch (_e) {}
+          if (!p) return;
+          dkCloseConfigPopup();
+          const title = p.title || p.name || 'Product';
+          const base = Math.round(Number(p.price) || 0);
+          const meta = root.__dkMeta || {};
+          const poptMap = (meta.product_options && typeof meta.product_options === 'object') ? meta.product_options : {};
+          let o = null;
+          try { const v = poptMap[String(p.id ?? title)]; o = (v && typeof v === 'object') ? v : null; } catch (_e2) {}
+          const fmtL = v => '\u09f3' + Math.round(v).toLocaleString('en-US');
+          const pc = (o && Number(o.discountPct)) || 0;
+          const eff = (pc > 0 && pc <= 90) ? Math.round(base * (1 - pc / 100)) : base;
+          const varsList = (o && o.vars !== 'off' && Array.isArray(o.varsList) && o.varsList.length) ? o.varsList : ((o && o.vars !== 'off' && typeof o.custom === 'string' && o.custom.trim()) ? o.custom.split(',').map(s => s.trim()).filter(Boolean) : null);
+          const bundList = (o && o.bundles !== 'off' && Array.isArray(o.bundleList) && o.bundleList.length) ? o.bundleList : null;
+          const pillsHtml = (varsList && varsList.length) ? varsList.map((l, i) => '<button type="button" class="var-pill' + (i === 0 ? ' active' : '') + '" data-dk-var="finish" data-label="' + dkEsc(String(l)) + '">' + dkEsc(String(l)) + '</button>').join('') : '';
+          const tiersHtml = (bundList && bundList.length) ? tierCards(bundList, eff) : '';
+          const ov = document.createElement('div');
+          ov.id = 'dkCfgOverlay';
+          ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(8,10,8,0.74);display:flex;align-items:center;justify-content:center;padding:16px;';
+          ov.innerHTML = '<div data-product-id="' + dkEsc(String(p.id ?? title)) + '" style="background:var(--accent,#14532d);color:#ffffff;border-radius:18px;max-width:440px;width:100%;max-height:86vh;overflow:auto;padding:26px 24px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,0.45);">' +
+            '<button type="button" class="dk-cfg-close" aria-label="Close customization" style="position:absolute;top:8px;right:12px;background:none;border:none;color:#ffffff;font-size:26px;line-height:1;cursor:pointer;">\u00d7</button>' +
+            '<div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;opacity:0.78;margin-bottom:8px;">Customize This Product</div>' +
+            '<h3 style="font-size:22px;font-weight:800;line-height:1.25;margin:0 0 8px;">' + dkEsc(title) + '</h3>' +
+            '<div style="font-size:22px;font-weight:800;margin-bottom:6px;">' + fmtL(eff) + '</div>' +
+            (pc > 0 && pc <= 90 ? '<div style="margin-bottom:10px;font-size:13px;"><s style="opacity:0.65;font-weight:700;">' + fmtL(base) + '</s> <span class="bundle-badge">' + pc + '% Off</span></div>' : '') +
+            (pillsHtml ? '<div class="option-group"><span class="option-label" style="color:rgba(255,255,255,0.78);">Finish Variation</span><div class="variation-pills">' + pillsHtml + '</div></div>' : '') +
+            (tiersHtml ? '<div class="option-group"><span class="option-label" style="color:rgba(255,255,255,0.78);">Volume Bundles</span><div class="bundle-cards">' + tiersHtml + '</div></div>' : '') +
+            '<button type="button" class="dk-real-checkout" style="width:100%;margin-top:18px;padding:13px 20px;font-size:12px;font-weight:700;background:linear-gradient(135deg,#4d8bff,#2d5fe0);color:#ffffff;border:none;border-radius:12px;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;">Buy Now</button>' +
+            '</div>';
+          ov.addEventListener('click', (ev) => {
+            if (ev.target === ov || ev.target.closest('.dk-cfg-close')) { ev.preventDefault(); ev.stopPropagation(); dkCloseConfigPopup(); }
+          });
+          root.appendChild(ov);
         }
 
         function showSuccess() {
@@ -7496,13 +7511,14 @@
             e.preventDefault();
             e.stopPropagation();
             const pc = cfgBtn.closest('[data-product-id]');
-            if (pc) mSelect(pc.getAttribute('data-product-id'));
+            if (pc) dkOpenConfigPopup(pc.getAttribute('data-product-id'));
             return;
           }
           const now = e.target.closest('.dk-real-checkout');
           if (now) {
             e.preventDefault();
             e.stopPropagation();
+            dkCloseConfigPopup();
             const card = now.closest('[data-product-id]');
             if (card) { mSelect(card.getAttribute('data-product-id')); mSwitch('checkout'); }
             return;
