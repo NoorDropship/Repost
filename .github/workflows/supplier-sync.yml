@@ -46,6 +46,12 @@ jobs:
       DRY_RUN: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
+      # r140: automatic ordering — the order bot picks up paid (bKash/Nagad with
+      # TrxID) and COD orders and places them with the supplier. Card orders are
+      # held (payment not confirmed). Flip AUTO_ORDER to 'false' to stop it.
+      AUTO_ORDER: 'true'
+      TRIGGER_STAGES: 'Hub Processing (Dokkanio),New Order'
+      DEFAULT_SUPPLIER: mohasagor
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,3 +63,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Sync all suppliers
         run: xvfb-run -a node sync-run.js
+      - name: Auto-place pending supplier orders
+        if: env.AUTO_ORDER == 'true'
+        run: node bot.js --once

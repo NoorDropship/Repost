@@ -23,7 +23,8 @@ const path = require('path');
 
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const INTERVAL_MIN = Math.max(1, Number(process.env.INTERVAL_MINUTES || 2));
-const TRIGGER_STAGE = process.env.TRIGGER_STAGE || 'Hub Processing (Dokkanio)';
+const TRIGGER_STAGE_ENV = process.env.TRIGGER_STAGES || process.env.TRIGGER_STAGE || 'Hub Processing (Dokkanio),New Order';
+const TRIGGER_STAGES = TRIGGER_STAGE_ENV.split(',').map((s) => s.trim()).filter(Boolean);
 const DEFAULT_SUPPLIER = process.env.DEFAULT_SUPPLIER || 'mohasagor';
 const CHECK_STATUS = String(process.env.CHECK_STATUS || 'true').toLowerCase() !== 'false';
 const ALLOW_STAGE_UPDATE = String(process.env.ALLOW_STAGE_UPDATE || 'false').toLowerCase() === 'false' ? false : true;
@@ -41,10 +42,10 @@ function selectors(supplierId) {
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function fetchPendingOrders(sb) {
-  // Only orders at the trigger stage that were never attempted.
+  // Only orders at the trigger stages that were never attempted.
   const { data, error } = await sb.from('orders')
     .select('*')
-    .eq('fulfillment_status', TRIGGER_STAGE)
+    .in('fulfillment_status', TRIGGER_STAGES)
     .in('supplier_status', ['pending']);
   if (error) {
     log.err('Could not read orders:', error.message);
@@ -70,11 +71,35 @@ async function markOrder(sb, orderId, patch) {
   if (error) log.err(`[db] failed to update order ${orderId}:`, error.message);
 }
 
+/* Route the order: an explicit supplier_name wins; otherwise use the official
+   dropshipping.com.bd API when configured (no browser needed); otherwise the
+   default portal supplier. */
+async function resolveSupplierId(sb, raw) {
+  const explicit = String(raw.supplier_name || '').trim();
+  if (explicit && suppliers[explicit]) return explicit;
+  const ds = suppliers['dropshipping-combd'];
+  if (ds && typeof ds.apiReady === 'function' && ds.apiReady()) return 'dropshipping-combd';
+  return DEFAULT_SUPPLIER;
+}
+
 async function processOrder(sb, raw) {
   const order = mapOrder(raw);
-  const supplierId = raw.supplier_name || DEFAULT_SUPPLIER;
+
+  if (!(order.amount > 0)) {
+    log.warn(`--- order ${order.id}: amount is ৳0 — NOT auto-ordered.`);
+    await markOrder(sb, order.id, { supplier_status: 'error', supplier_note: 'order amount is 0 — not auto-ordered' });
+    return;
+  }
+  const payMethod = String(raw.payment_method || '').trim();
+  if (/^card$/i.test(payMethod)) {
+    log.info(`--- order ${order.id}: Card payment not confirmed yet — NOT auto-ordered (place manually after the customer pays).`);
+    await markOrder(sb, order.id, { supplier_note: 'held: card payment not confirmed — place manually once the customer pays' });
+    return;
+  }
+
+  const supplierId = await resolveSupplierId(sb, raw);
   const supplier = suppliers[supplierId];
-  log.info(`--- order ${order.id} -> supplier "${supplierId}" (${order.items.length} line/s, ৳${order.amount})`);
+  log.info(`--- order ${order.id} -> supplier "${supplierId}" [${payMethod || 'unknown payment'}] (${order.items.length} line/s, ৳${order.amount})`);
 
   if (!supplier) {
     await markOrder(sb, order.id, { supplier_status: 'error', supplier_note: `unknown supplier "${supplierId}"` });
@@ -178,7 +203,7 @@ async function pass(sb) {
 }
 
 (async () => {
-  log.info(`Dokkanio supplier bot starting — DRY_RUN=${DRY_RUN ? 'YES (forms filled, nothing submitted)' : 'NO (real orders!)'}, stage="${TRIGGER_STAGE}", default supplier="${DEFAULT_SUPPLIER}"`);
+  log.info(`Dokkanio supplier bot starting — DRY_RUN=${DRY_RUN ? 'YES (forms filled, nothing submitted)' : 'NO (real orders!)'}, stages="${TRIGGER_STAGES.join(' | ')}", default supplier="${DEFAULT_SUPPLIER}"`);
   const sb = makeClient();
   if (ONCE) {
     await pass(sb);
