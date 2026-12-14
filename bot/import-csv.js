@@ -28,6 +28,14 @@
  *  Existing rows are preloaded once and rows are inserted in batches, so
  *  sync-run.js can re-run this every cycle as mohasagor's price/new-product
  *  refresh in a couple of minutes.
+ *
+ *  r126: MOHASAGOR STOCK SYNC. The portal's export only contains products
+ *  currently listed for sale. After importing, every catalog product whose
+ *  image lives on mohasagor's CDN but which is missing from THIS export is
+ *  moved to the invisible archive store (customers can no longer order it),
+ *  and products that reappear in a later export are moved back. Fully
+ *  reversible — nothing is deleted from the catalog, and other suppliers'
+ *  products are never touched.
  */
 require('dotenv').config();
 const fs = require('fs');
@@ -227,6 +235,85 @@ async function downloadCsvFromPortal() {
   }
 }
 
+/** r126: create-or-fetch a store by slug (same behavior as scraper/import-api). */
+async function ensureStore(sb, slug) {
+  const { data: found } = await withTimeout(sb.from('stores').select('id, slug, store_name').eq('slug', slug).maybeSingle(), 20000, 'store lookup').catch(() => ({ data: null }));
+  if (found) return found;
+  let ownerId = null;
+  try {
+    const { data: list } = await withTimeout(sb.auth.admin.listUsers(), 20000, 'user list').catch(() => ({ data: null }));
+    if (list && list.users && list.users.length) {
+      const admin = list.users.find((u) => /^(woxwak@gmail.com|finishacne@gmail.com)$/i.test(String(u.email || '')));
+      ownerId = (admin || list.users[0]).id;
+    }
+  } catch (_) {}
+  if (!ownerId) return null;
+  const name = slug === 'catalog' ? 'Supplier Catalog' : slug;
+  const { data: created } = await withTimeout(sb.from('stores').insert([{
+    owner_id: ownerId, slug, store_name: name,
+    bkash_number: '01700000000', nagad_number: '01700000000',
+    whatsapp_number: '8801700000000', theme: 'classic', custom_css: ''
+  }]).select('id, slug, store_name').maybeSingle(), 20000, 'store create').catch(() => ({ data: null }));
+  if (created) log.info(`Created store "${slug}" (${name}) automatically.`);
+  return created || null;
+}
+
+/* r126: the export lists exactly what mohasagor currently sells. A catalog
+   product sourced from mohasagor (image on their CDN) that is absent from the
+   current export is therefore unavailable -> hide it in the archive store;
+   one that reappears in a later export comes back automatically. Matching is
+   by normalized title OR exact image URL, so rows whose listing title changed
+   are still recognized. */
+async function syncMohasagorStock(sb, store, rows) {
+  const MO_IMAGE = /mohasagor\.com/i;
+  const listedTitles = new Set(rows.map((r) => norm(r.title)).filter(Boolean));
+  const listedImages = new Set(rows.map((r) => String(r.image || '').trim()).filter(Boolean));
+  const archiveSlug = STORE_SLUG + '-archive';
+  const archive = await ensureStore(sb, archiveSlug);
+  if (!archive || archive.id === store.id) { log.warn('Stock sync: could not get the archive store — nothing hidden.'); return; }
+  const paged = async (storeId) => {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await withTimeout(sb.from('products').select('id, title, image_url').eq('store_id', storeId).range(from, from + 999), 30000, 'stock sync read').catch(() => ({ data: null }));
+      if (!data || !data.length) break;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    return out;
+  };
+  const catalogRows = await paged(store.id);
+  const archiveRows = await paged(archive.id);
+  const catalogTitles = new Set(catalogRows.map((r) => norm(r.title)));
+  const catalogImages = new Set(catalogRows.map((r) => String(r.image_url || '').trim()));
+  let hidden = 0, restored = 0, cleaned = 0;
+  for (const r of catalogRows) {
+    const img = String(r.image_url || '');
+    if (!MO_IMAGE.test(img)) continue;
+    if (listedTitles.has(norm(r.title)) || listedImages.has(img)) continue;
+    try {
+      const { data: dups } = await withTimeout(sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title), 20000, 'archive dup read').catch(() => ({ data: null }));
+      for (const d of (dups || [])) await withTimeout(sb.from('products').delete().eq('id', d.id), 20000, 'archive dup delete').catch(() => {});
+      const up = await withTimeout(sb.from('products').update({ store_id: archive.id }).eq('id', r.id), 20000, 'hide unavailable product').catch(() => null);
+      if (up && !up.error) hidden++;
+    } catch (_) {}
+  }
+  for (const r of archiveRows) {
+    const img = String(r.image_url || '');
+    if (!MO_IMAGE.test(img)) continue;
+    if (!listedTitles.has(norm(r.title)) && !listedImages.has(img)) continue;
+    try {
+      if (catalogTitles.has(norm(r.title)) || catalogImages.has(img)) {
+        await withTimeout(sb.from('products').delete().eq('id', r.id), 20000, 'stale archive copy delete').catch(() => {});
+        cleaned++;
+      } else {
+        const up = await withTimeout(sb.from('products').update({ store_id: store.id }).eq('id', r.id), 20000, 'restore product').catch(() => null);
+        if (up && !up.error) { restored++; catalogTitles.add(norm(r.title)); }
+      }
+    } catch (_) {}
+  }
+  log.info(`Stock sync: ${hidden} unavailable mohasagor product(s) hidden, ${restored} back-in-stock product(s) restored, ${cleaned} stale archive copy(ies) removed.`);
+}
+
 /** Step 2: import the CSV into the store. */
 async function importCsv(csvPath) {
   const text = fs.readFileSync(csvPath, 'utf8');
@@ -301,6 +388,18 @@ async function importCsv(csvPath) {
     if ((imported + updated) % 500 === 0 && imported + updated > 0) log.info(`  … ${imported + updated} done`);
   }
   await flush();
+
+  /* r126: stock sync — hide what mohasagor no longer lists, restore what
+     comes back. Skipped on dry runs and guarded against a broken/truncated
+     export (an accidentally tiny file must never hide the catalog). */
+  if (DRY_RUN) {
+    log.info('Stock sync: skipped (DRY RUN — nothing was hidden).');
+  } else if (rows.length < 50) {
+    log.warn(`Stock sync: skipped — only ${rows.length} usable row(s) in this export; too small to judge availability.`);
+  } else {
+    await syncMohasagorStock(sb, store, rows);
+  }
+
   log.info(`DONE: ${imported} new, ${updated} updated, ${unchanged} unchanged, ${skipped} skipped${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);
 }
 
