@@ -4056,7 +4056,7 @@
        polluting the filter list with supplier junk labels. */
     const DK_BROAD_CATS = ['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Jewelry', 'Accessories', 'Winter', 'Mom & Baby', 'Other'];
     function dkCleanCat(cat, title) {
-      const parts = String(cat || '').split('|');
+      const parts = String(cat || '').split('|').map((sg) => sg.replace(/\.html?$/i, '').trim()); /* r137: never show a .html suffix */
       let c = dkBroadCat(parts[0]);
       if (DK_BROAD_CATS.indexOf(c) < 0) c = dkBroadCat(title || '');
       if (DK_BROAD_CATS.indexOf(c) < 0) return 'Other'; /* r136: Other = mystery boxes + random/unmapped titles */
