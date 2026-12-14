@@ -41,6 +41,16 @@ const SUPPLIERS = [
     csvFallback: false,
   },
   {
+    /* r128: runs SECOND, right after the fast public crawl — its official API
+       import is a plain HTTP call (seconds), so it gets its turn before the
+       slow logged-in crawls can eat the run's time budget. */
+    id: 'dropshipping-combd',
+    url: process.env.DROPSHIPPING_URL || 'https://www.dropshipping.com.bd',
+    userEnv: 'DROPSHIPPING_USER',
+    passEnv: 'DROPSHIPPING_PASS',
+    csvFallback: false,
+  },
+  {
     id: 'mohasagor',
     url: process.env.MOHASAGOR_URL || 'https://mohasagor.com/dropshipper/products/show/all',
     userEnv: 'MOHASAGOR_USER',
@@ -52,15 +62,6 @@ const SUPPLIERS = [
     url: process.env.AZAN_URL || 'https://azanwholesale.com',
     userEnv: 'AZAN_USER',
     passEnv: 'AZAN_PASS',
-    csvFallback: false,
-  },
-  {
-    /* Mohasagor Group's OWN marketplace (5,000+ products, 200+ categories) —
-       same catalog as the mohasagor portal through a door that renders! */
-    id: 'dropshipping-combd',
-    url: process.env.DROPSHIPPING_URL || 'https://www.dropshipping.com.bd',
-    userEnv: 'DROPSHIPPING_USER',
-    passEnv: 'DROPSHIPPING_PASS',
     csvFallback: false,
   },
 ];
