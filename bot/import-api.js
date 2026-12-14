@@ -100,6 +100,8 @@ const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const JUNK_RE = /^(order now|buy now|add to cart|shop now|view more|see more|read more|learn more|product images|order|cart|checkout|home|login|register|sign in|search|more info|details|hot|new|sale|sold out|in stock)$/i;
 const isJunkTitle = (t) => JUNK_RE.test(String(t || '').trim());
 
+let WIN_AUTH = null;
+
 function headers() {
   /* Their docs only say "authentication parameters in the header" — send every
      plausible name; unknown extra headers are ignored by servers. */
@@ -115,7 +117,31 @@ function headers() {
     'reseller-id': RESELLER_ID,
     reseller_id: RESELLER_ID,
   };
+  if (WIN_AUTH === 'bearer') h.authorization = 'Bearer ' + API_SECRET;
+  if (WIN_AUTH === 'token') h.token = API_SECRET;
   return h;
+}
+
+function qsAuth() {
+  if (WIN_AUTH === 'noqs') return '';
+  const k = encodeURIComponent(API_KEY);
+  const s = encodeURIComponent(API_SECRET);
+  const r = encodeURIComponent(RESELLER_ID);
+  if (WIN_AUTH === 'qs2') return `?api_key=${k}&secret_key=${s}&reseller_id=${r}`;
+  if (WIN_AUTH === 'qskebab') return `?api-key=${k}&secret-key=${s}&reseller-id=${r}`;
+  return `?api_key=${k}&api_secret=${s}&reseller_id=${r}`;
+}
+
+async function tryFetchH(url, hh, ms = 30000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try {
+    const res = await fetch(url, { headers: hh, signal: ac.signal });
+    const text = await res.text();
+    return { status: res.status, text };
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 async function tryFetch(url, ms = 30000) {
@@ -196,7 +222,8 @@ async function ensureStore(sb, slug) {
 }
 
 async function discoverEndpoint() {
-  const qs = `?api_key=${encodeURIComponent(API_KEY)}&api_secret=${encodeURIComponent(API_SECRET)}&reseller_id=${encodeURIComponent(RESELLER_ID)}`;
+  const qs = qsAuth();
+  let authMatrixDone = false;
   for (const base of BASES) {
     for (const p of PATHS) {
       for (const size of PAGE_SIZES) {
@@ -216,6 +243,37 @@ async function discoverEndpoint() {
           return { base, path: p, perPage: size, firstRows: rows };
         }
         log.info(`API probe: ${base}${p}${size ? ` per_page=${size}` : ''} -> status ${r.status}, body: ${String(r.text || '').slice(0, 140).replace(/\s+/g, ' ')}`);
+        if (r.status === 401 && !authMatrixDone) {
+          authMatrixDone = true;
+          const k = encodeURIComponent(API_KEY);
+          const s = encodeURIComponent(API_SECRET);
+          const rid = encodeURIComponent(RESELLER_ID);
+          const variants = [
+            ['bearer', { ...headers(), authorization: 'Bearer ' + API_SECRET }, ''],
+            ['token', { ...headers(), token: API_SECRET }, ''],
+            ['noqs', headers(), ''],
+            ['qs2', headers(), `?api_key=${k}&secret_key=${s}&reseller_id=${rid}`],
+            ['qskebab', headers(), `?api-key=${k}&secret-key=${s}&reseller-id=${rid}`],
+          ];
+          for (const [name, hh, q] of variants) {
+            let rv;
+            try {
+              rv = await tryFetchH(`${base}${p}${q}`, hh);
+            } catch (e) {
+              log.info(`API auth variant ${name} -> no answer (${e.message})`);
+              continue;
+            }
+            let vj = null;
+            try { vj = JSON.parse(rv.text); } catch (_) {}
+            const vr = findRows(vj);
+            log.info(`API auth variant ${name} -> status ${rv.status}, body: ${String(rv.text || '').slice(0, 140).replace(/\s+/g, ' ')}`);
+            if (rv.status === 200 && vr && vr.length) {
+              WIN_AUTH = name;
+              log.info(`API auth variant ${name} WORKS — adopting this scheme for the import.`);
+              return { base, path: p, perPage: size, firstRows: vr };
+            }
+          }
+        }
       }
     }
   }
@@ -286,7 +344,7 @@ async function discoverEndpoint() {
       await upsertRow(o);
     }
     page++;
-    const qs = `?page=${page}${disc.perPage ? `&per_page=${disc.perPage}` : ''}&api_key=${encodeURIComponent(API_KEY)}&api_secret=${encodeURIComponent(API_SECRET)}&reseller_id=${encodeURIComponent(RESELLER_ID)}`;
+    const qs = `?page=${page}${disc.perPage ? `&per_page=${disc.perPage}` : ''}${qsAuth().replace('?', '&')}`;
     let r;
     try { r = await tryFetch(`${disc.base}${disc.path}${qs}`); } catch (e) { log.warn(`page ${page} fetch failed: ${e.message}`); break; }
     let json = null;
