@@ -4027,7 +4027,9 @@
       const orig = String(raw || '').trim();
       if (!s) return '';
       const has = (...ws) => ws.some((w) => s.includes(w));
-      if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
+      if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food'; /* r131: top-level */
+      if (has('perfume', 'fragrance', 'attar', 'cologne', 'eau de')) return 'Perfumes'; /* r131: top-level */
+      if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
       if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস')) return 'Women';
       if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
       if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
@@ -4045,7 +4047,7 @@
        mapper doesn't recognize gets re-tried against the product title, and
        if that fails too it lands in a single clean "Other" bucket instead of
        polluting the filter list with supplier junk labels. */
-    const DK_BROAD_CATS = ['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Bags & Shoes', 'Accessories', 'Winter', 'Other'];
+    const DK_BROAD_CATS = ['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Accessories', 'Winter', 'Other'];
     function dkCleanCat(cat, title) {
       const parts = String(cat || '').split('|');
       let c = dkBroadCat(parts[0]);
@@ -4053,7 +4055,11 @@
       if (DK_BROAD_CATS.indexOf(c) < 0) return 'Other';
       const sub = String(parts[1] || '').trim();
       if (!sub || sub.length > 40 || sub.toLowerCase() === c.toLowerCase()) return c;
-      return c + '|' + sub; /* r130: keep the supplier's sub-category (e.g. Health & Beauty|Perfumes) */
+      /* r131: a sub that is now its own broad category (Perfumes, Cat Food)
+         shows at the TOP level, even before the bot rewrites the DB rows. */
+      const subBroad = dkBroadCat(sub);
+      if (DK_BROAD_CATS.indexOf(subBroad) >= 0 && subBroad !== c) return subBroad;
+      return c + '|' + sub; /* r130: keep the supplier's sub-category (e.g. Health & Beauty|Face Makeup) */
     }
     try { window.dkCleanCat = dkCleanCat; } catch (_e) {}
     /* r129: fetch EVERY catalog product, not just the newest 500 — paginate

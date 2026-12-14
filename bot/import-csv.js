@@ -104,7 +104,11 @@ function broadCat(raw) {
   const orig = String(raw || '').trim();
   if (!s) return '';
   const has = (...ws) => ws.some((w) => s.includes(w));
-  if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
+  /* r131: Perfumes and Cat Food are their own TOP-LEVEL categories —
+     they must win before the Pet Supplies / Health & Beauty lines. */
+  if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food';
+  if (has('perfume', 'fragrance', 'attar', 'cologne', 'eau de')) return 'Perfumes';
+  if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
   if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
   if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
   if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
