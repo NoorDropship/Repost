@@ -175,7 +175,32 @@ async function smartScrape(page, url) {
       // LONGER of (alt, link text) so titles don't come out cut mid-word.
       const altT = (img && (img.alt || '').trim()) || '';
       const txtT = (a.textContent || '').trim().replace(/\s+/g, ' ');
-      const rawTitle = txtT.length > altT.length ? txtT : altT;
+      let rawTitle = txtT.length > altT.length ? txtT : altT;
+      /* r131: banglashoppers cuts BOTH the image alt and the link text at
+         ~35 chars, so "the longer of the two" is still truncated. The product
+         URL slug (/product/<slug>, /<slug>.html) carries the full name —
+         prefer it when it is at least as long, or the card text was clearly
+         cut mid-name. */
+      let slugT = '';
+      const psm = href.match(/\/product\/([^/?#]+)/i);
+      const hsm = psm ? null : href.match(/\/([^/?#]+)\.html?(?:[?#]|$)/i);
+      const sm = psm || hsm;
+      if (sm) {
+        let slug = sm[1];
+        try { slug = decodeURIComponent(slug); } catch (_) {}
+        if (psm) slug = slug.replace(/-\d+$/, '');
+        slugT = slug.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+      if (slugT) {
+        slugT = slugT.replace(/(^|\s)([a-z])/g, (_, p, c) => p + c.toUpperCase());
+        for (const w of rawTitle.split(/\s+/)) {
+          if (w.length >= 2 && /^[A-Z0-9&.]+$/.test(w) && slugT.toLowerCase().indexOf(w.toLowerCase()) >= 0) {
+            const esc = w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            slugT = slugT.replace(new RegExp('\\b' + esc + '\\b', 'i'), w);
+          }
+        }
+        if (slugT.length >= rawTitle.length || rawTitle.length >= 34) rawTitle = slugT;
+      }
       // Find the product's OWN card: the CLOSEST ancestor that contains BOTH
       // an image AND a price. Staying inside one product's card stops every
       // product from inheriting the FIRST product's price when many cards
@@ -634,6 +659,23 @@ async function sitemapTargets(seed, page) {
       });
     });
 
+  /* r131: cache of the titles already in the catalog store, so upsertRows can
+     REPAIR rows the supplier's listing cards truncated (banglashoppers cuts
+     card text at ~35 chars) instead of inserting near-duplicates. Loaded once
+     per run, kept in sync as rows are repaired. */
+  let storeTitles = null;
+  async function loadStoreTitles() {
+    if (storeTitles) return storeTitles;
+    storeTitles = new Map();
+    for (let from = 0; ; from += 1000) {
+      const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title cache read');
+      const rows = data || [];
+      for (const r of rows) storeTitles.set(norm(r.title), { id: r.id, title: String(r.title || '') });
+      if (rows.length < 1000 || storeTitles.size >= 20000) break;
+    }
+    return storeTitles;
+  }
+
   async function upsertRows(rows, category) {
     const rawLabel = category;
     category = broadCat(category); /* r104: store broad, simple category names */
@@ -668,6 +710,30 @@ async function sitemapTargets(seed, page) {
         touchedIds.push(existing.id);
         updated++;
       } else {
+        /* r131: prefix-repair — a row already in the store whose (truncated)
+           title is a strict prefix of this full title gets UPDATED in place
+           with the full name, instead of inserting a near-duplicate. */
+        const titles = await loadStoreTitles();
+        let repair = null;
+        if (key.length >= 15) {
+          for (const [k, v] of titles) {
+            if (key.length > k.length && k.length >= 15 && key.startsWith(k) && (!repair || k.length > norm(repair.title).length)) repair = v;
+          }
+        }
+        if (repair) {
+          const patch = { title, price: sell, image_url: image };
+          if (row.description) patch.description = row.description;
+          if (category && CATEGORY_OK) patch.category = category;
+          const up = await safeDb(sb.from('products').update(patch).eq('id', repair.id), 'title repair update');
+          if (!up.error) {
+            titles.delete(norm(repair.title));
+            titles.set(key, { id: repair.id, title });
+            touchedIds.push(repair.id);
+            log.info(`  repaired: "${repair.title}" -> "${title}"`);
+            updated++;
+            continue;
+          }
+        }
         const payload = { store_id: store.id, title, price: sell, image_url: image, description: row.description || '' };
         if (category && CATEGORY_OK) payload.category = category;
         const ins = await safeDb(sb.from('products').insert([payload]).select('id'), 'product insert');
