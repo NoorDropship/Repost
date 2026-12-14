@@ -645,7 +645,9 @@ async function sitemapTargets(seed, page) {
     if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
     /* r129: Bangla labels are common on Dhaka supplier sites — map the frequent
        ones too (বোরকা borka, শাড়ি saree, সালোয়ার salwar, পাঞ্জাবি panjabi, লেহেঙ্গা lehenga). */
-    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস')) return 'Women';
+    /* r134: baby/kid words win over the women keywords — a "3 Piece Baby Care
+       Set" must land in Kids & Toys, not Women. */
+    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
     /* r123: 'men' is a substring of words like "supplements" / "ornament" —
        those must NOT drag categories into Men. */
     const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
@@ -805,12 +807,17 @@ async function sitemapTargets(seed, page) {
     }
   }
 
+  /* r134: BROAD_CATS must be declared BEFORE the start-of-run cleanup below —
+     the first live run proved it: declared further down, the cleanup hit a
+     temporal-dead-zone ReferenceError that the .catch swallowed silently. */
+  const BROAD_CATS = new Set(['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Accessories', 'Winter', 'Other']);
+
   /* r131/r132: clean up EXISTING catalog rows FIRST — titles (rating/discount
      junk like "13% OFF (Reviews) 0 0.0/5 Rated …") and categories — so the
      fixes land at the START of every run and can never be starved by a slow
      crawl exhausting the run budget. Update-only; nothing is deleted; new
      imports are already clean at insert time. */
-  await normalizeCategories().catch(() => {});
+  await normalizeCategories().catch((e) => { log.warn(`Category cleanup skipped: ${e && e.message}`); });
   await (async function normalizeTitles() {
     if (DRY_RUN) return;
     const all = [];
@@ -1131,7 +1138,6 @@ async function sitemapTargets(seed, page) {
      titles, Bengali labels, blanks) and those broke the category dropdown.
      Re-map every row whose category is not a broad bucket by its title;
      whatever still maps nowhere lands in "Other". */
-  const BROAD_CATS = new Set(['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Accessories', 'Winter', 'Other']);
   async function normalizeCategories() {
     if (DRY_RUN) return;
     const all = [];
