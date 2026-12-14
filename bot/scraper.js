@@ -1196,7 +1196,10 @@ async function sitemapTargets(seed, page) {
        (Health & Beauty|Perfumes, Pet Supplies|Cat Food) is promoted to the top level. */
     const bad = [];
     for (const r of all) {
-      const c = String(r.category || '');
+      const raw = String(r.category || '');
+      /* r137: strip ".html" suffixes from EVERY segment of stored categories
+         (user request - no category or sub-category may ever end in .html). */
+      const c = raw.split('|').map((seg) => seg.replace(/\.html?$/i, '').trim()).filter(Boolean).join('|');
       let cat = c.split('|')[0].trim();
       let promoted = false;
       if (BROAD_CATS.has(cat) && c.includes('|')) {
@@ -1229,6 +1232,7 @@ async function sitemapTargets(seed, page) {
         /* r136: Other = mystery boxes AND random/unmatchable titles. Rows whose
            title maps to a real bucket were already re-sorted by TITLE WINS above;
            everything left here stays in Other. */
+        if (c !== raw) bad.push({ id: r.id, cat: c }); /* r137: still strip .html */
       }
       else if ((cat === 'Women' || cat === 'Men') && !c.includes('|')) {
         /* r133/r136: refine plain Women rows into Women|Borka & Abaya /
@@ -1241,6 +1245,7 @@ async function sitemapTargets(seed, page) {
           if (ug) bad.push({ id: r.id, cat: cat + '|' + ug });
         }
       }
+      else if (c !== raw) bad.push({ id: r.id, cat: c }); /* r137: .html stripped, category otherwise valid */
     }
     if (!bad.length) { log.info(`Category check: OK — all ${all.length} product(s) already carry broad categories.`); return; }
     let fixed = 0;
