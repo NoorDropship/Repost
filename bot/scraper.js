@@ -138,13 +138,33 @@ function normalizeFancy(s) {
    them so titles are just the product name. Also used to clean rows already in
    the DB (titleJunk) without touching prices that are part of real names. */
 function titleJunk(s) {
-  return String(s || '')
+  let t = String(s || '');
+  /* r132: junk arrives in mixed orders ("13% OFF (Reviews) 0 0.0/5 Rated 0.0
+     out of 5 from 0 reviews") — cutting at the FIRST marker is more reliable
+     than stripping each pattern. Markers always carry a digit (or a paren),
+     so real names like "Top Rated Sunscreen" survive untouched. */
+  const cut = t.search(/(?:\d+\s*%\s*off|\(reviews?\b|\d(?:\.\d+)?\s*\/\s*5\b|\bout of 5\b|\brated\s+\d)/i);
+  if (cut > 0) t = t.slice(0, cut);
+  return t
     .replace(/rated\s+\d+(?:\.\d+)?\s+out\s+of\s+5(?:\s+from\s+\d+\s+reviews?)?/gi, ' ')
     .replace(/\d+(?:\.\d+)?\s*\/\s*5/g, ' ')
     .replace(/\(reviews?\)\s*[:\-]?\s*\d*/gi, ' ')
     .replace(/\d+\s*%\s*off/gi, ' ')
+    .replace(/[-\u2013\u2014.\u00b7|:,]+$/, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/* r133: WOMEN SUB-CATEGORIES — a plain "Women" row is refined by its title
+   into Borka & Abaya / Saree & Lehenga / Salwar & Kameez so the Women bucket
+   gets useful second dropdowns. Returns '' when the title names none of them. */
+function womenSubOf(s) {
+  const t = String(s || '').toLowerCase();
+  const has = (...ws) => ws.some((w) => t.includes(w));
+  if (has('borka', 'burka', 'boorka', 'abaya', 'hijab', 'niqab', 'বোরকা', 'বুরকা', 'হিজাব')) return 'Borka & Abaya';
+  if (has('saree', 'sari', 'lehenga', 'শাড়ি', 'লেহেঙ্গা')) return 'Saree & Lehenga';
+  if (has('salwar', 'kameez', 'three piece', '3 piece', 'সালোয়ার', 'কামিজ', 'থ্রি পিস')) return 'Salwar & Kameez';
+  return '';
 }
 
 /** Clean a product title: strip leaked prices, "Sold 1417" counts and trailing junk */
@@ -616,7 +636,6 @@ async function sitemapTargets(seed, page) {
      Kept in sync with dkBroadCat in maybeworking.html (both are idempotent). */
   function broadCat(raw) {
     const s = String(raw || '').toLowerCase();
-    const orig = String(raw || '').trim();
     if (!s) return '';
     const has = (...ws) => ws.some((w) => s.includes(w));
     /* r131: Perfumes and Cat Food are their own TOP-LEVEL categories (user
@@ -642,7 +661,11 @@ async function sitemapTargets(seed, page) {
     if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
     if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
     if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
-    return orig;
+    /* r133: "Other" is reserved for MYSTERY BOXES only — anything else unknown
+       returns '' so the caller can judge by the product title, with a final
+       Accessories fallback. The Other bucket never collects stray junk. */
+    if (has('mystery', 'lucky box', 'surprise box', 'blind box', 'random gift')) return 'Other';
+    return '';
   }
 
   /* r130: SUB-CATEGORIES — the supplier's own page label is the natural
@@ -699,12 +722,20 @@ async function sitemapTargets(seed, page) {
   async function upsertRows(rows, category) {
     const rawLabel = category;
     category = broadCat(category); /* r104: store broad, simple category names */
-    const sub = subCatOf(rawLabel, category); /* r130: keep the supplier's own sub-label */
+    const sub = category ? subCatOf(rawLabel, category) : ''; /* r130: keep the supplier's own sub-label */
     if (sub) category = `${category}|${sub}`;
     for (const row of rows) {
       if (imported + updated >= MAX_TOTAL) return;
       const title = String(row.title || '').trim();
       if (!title || isJunkTitle(title)) { skipped++; continue; }
+      /* r133: plain Women rows get a title-based sub-category
+         (Borka & Abaya / Saree & Lehenga / Salwar & Kameez) per row. */
+      let rowCat = category;
+      if (rowCat === 'Women') {
+        const ws = womenSubOf(title);
+        if (ws) rowCat = 'Women|' + ws;
+      }
+      if (!rowCat) rowCat = broadCat(title) || 'Accessories'; /* r133: unknown supplier label — judge by the title, never Other */
       const key = norm(title);
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
@@ -713,13 +744,13 @@ async function sitemapTargets(seed, page) {
       const sell = sellPrice(priceNum);
       const image = String(row.image || '');
       if (!image) { skipped++; continue; } // no picture — never import
-      log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
+      log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}${rowCat ? ` [${rowCat}]` : ''}`);
       if (DRY_RUN) { imported++; continue; }
       const { data: existing } = await safeDb(sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle(), 'product lookup');
       if (existing) {
         const patch = { price: sell, image_url: image };
         if (row.description) patch.description = row.description;
-        if (category && CATEGORY_OK) patch.category = category;
+        if (rowCat && CATEGORY_OK) patch.category = rowCat;
         const up = await safeDb(sb.from('products').update(patch).eq('id', existing.id), 'product update');
         if (up.error && CATEGORY_OK && /column/i.test(String(up.error.message || '')) && /category/i.test(String(up.error.message || ''))) {
           CATEGORY_OK = false;
@@ -745,7 +776,7 @@ async function sitemapTargets(seed, page) {
         if (repair) {
           const patch = { title, price: sell, image_url: image };
           if (row.description) patch.description = row.description;
-          if (category && CATEGORY_OK) patch.category = category;
+          if (rowCat && CATEGORY_OK) patch.category = rowCat;
           const up = await safeDb(sb.from('products').update(patch).eq('id', repair.id), 'title repair update');
           if (!up.error) {
             titles.delete(norm(repair.title));
@@ -757,7 +788,7 @@ async function sitemapTargets(seed, page) {
           }
         }
         const payload = { store_id: store.id, title, price: sell, image_url: image, description: row.description || '' };
-        if (category && CATEGORY_OK) payload.category = category;
+        if (rowCat && CATEGORY_OK) payload.category = rowCat;
         const ins = await safeDb(sb.from('products').insert([payload]).select('id'), 'product insert');
         if (ins.error && CATEGORY_OK && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
           CATEGORY_OK = false;
@@ -773,6 +804,34 @@ async function sitemapTargets(seed, page) {
       }
     }
   }
+
+  /* r131/r132: clean up EXISTING catalog rows FIRST — titles (rating/discount
+     junk like "13% OFF (Reviews) 0 0.0/5 Rated …") and categories — so the
+     fixes land at the START of every run and can never be starved by a slow
+     crawl exhausting the run budget. Update-only; nothing is deleted; new
+     imports are already clean at insert time. */
+  await normalizeCategories().catch(() => {});
+  await (async function normalizeTitles() {
+    if (DRY_RUN) return;
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title read');
+      const rows = data || [];
+      all.push(...rows);
+      if (rows.length < 1000 || all.length >= 20000) break;
+      from += 1000;
+    }
+    let fixed = 0;
+    for (const r of all) {
+      const nt = titleJunk(r.title);
+      if (nt && nt !== String(r.title || '').trim()) {
+        const up = await safeDb(sb.from('products').update({ title: nt }).eq('id', r.id), 'title fix');
+        if (!up.error) fixed++;
+      }
+    }
+    if (fixed) log.info(`Title cleanup: cleaned ${fixed} product title(s) (rating/discount junk removed).`);
+  })().catch(() => {});
 
   // ---- Azan Wholesale via the official reseller API (no browser needed) ----
   const hasAzanSeed = URLS.some((u) => detectSupplier(u) === 'azan-wholesale');
@@ -1098,10 +1157,24 @@ async function sitemapTargets(seed, page) {
       }
       if (!BROAD_CATS.has(cat)) {
         let t = broadCat(r.title);
-        if (!t || !BROAD_CATS.has(t)) t = 'Other';
+        if (!t || !BROAD_CATS.has(t)) t = 'Accessories'; /* r133: fallback — Other is for mystery boxes only */
         bad.push({ id: r.id, cat: t });
       }
       else if (promoted) bad.push({ id: r.id, cat });
+      else if (cat === 'Other' && !c.includes('|')) {
+        /* r133: "Other" is reserved for mystery boxes — anything else in Other
+           gets re-mapped by its title (strays land in Accessories). */
+        const t = broadCat(r.title);
+        if (t && t !== 'Other') bad.push({ id: r.id, cat: t }); /* a real bucket */
+        else if (!t) bad.push({ id: r.id, cat: 'Accessories' }); /* maps nowhere — not a mystery box */
+        /* t === 'Other' → the title IS a mystery box — stays in Other */
+      }
+      else if (cat === 'Women' && !c.includes('|')) {
+        /* r133: refine plain Women rows into Women|Borka & Abaya /
+           Saree & Lehenga / Salwar & Kameez when the title names one. */
+        const ws = womenSubOf(r.title);
+        if (ws) bad.push({ id: r.id, cat: 'Women|' + ws });
+      }
     }
     if (!bad.length) { log.info(`Category check: OK — all ${all.length} product(s) already carry broad categories.`); return; }
     let fixed = 0;
@@ -1111,32 +1184,5 @@ async function sitemapTargets(seed, page) {
     }
     log.info(`Category cleanup: re-mapped ${fixed}/${bad.length} product(s) into the broad categories.`);
   }
-  await normalizeCategories().catch(() => {});
-
-  /* r131: title cleanup — rows already imported with rating/discount junk
-     baked into the title ("13% OFF (Reviews) 0 0.0/5 Rated …") get the junk
-     stripped. Update-only; nothing is deleted. */
-  await (async function normalizeTitles() {
-    if (DRY_RUN) return;
-    const all = [];
-    let from = 0;
-    for (;;) {
-      const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title read');
-      const rows = data || [];
-      all.push(...rows);
-      if (rows.length < 1000 || all.length >= 20000) break;
-      from += 1000;
-    }
-    let fixed = 0;
-    for (const r of all) {
-      const nt = titleJunk(r.title);
-      if (nt && nt !== String(r.title || '').trim()) {
-        const up = await safeDb(sb.from('products').update({ title: nt }).eq('id', r.id), 'title fix');
-        if (!up.error) fixed++;
-      }
-    }
-    if (fixed) log.info(`Title cleanup: cleaned ${fixed} product title(s) (rating/discount junk removed).`);
-  })().catch(() => {});
-
   log.info(`Done. new=${imported} updated=${updated} skipped=${skipped}${DRY_RUN ? ' (DRY RUN — nothing was written)' : ''}`);
 })();

@@ -4024,7 +4024,6 @@
     /* r104: BROAD CATEGORIES — squeeze supplier-specific labels into a few simple buckets (Electronics, Men, Women, cat food → Pet Supplies, ...) */
     function dkBroadCat(raw) {
       const s = String(raw || '').toLowerCase();
-      const orig = String(raw || '').trim();
       if (!s) return '';
       const has = (...ws) => ws.some((w) => s.includes(w));
       if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food'; /* r131: top-level */
@@ -4040,7 +4039,10 @@
       if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
       if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
       if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
-      return orig; /* unknown labels keep their original name */
+      /* r133: "Other" is reserved for mystery boxes — unknown labels return ''
+         so dkCleanCat can judge by the product title (final fallback Accessories). */
+      if (has('mystery', 'lucky box', 'surprise box', 'blind box', 'random gift')) return 'Other';
+      return '';
     }
     try { window.dkBroadCat = dkBroadCat; } catch (_e) {}
     /* r129: the dropdown must ONLY ever show broad buckets — anything the
@@ -4052,7 +4054,7 @@
       const parts = String(cat || '').split('|');
       let c = dkBroadCat(parts[0]);
       if (DK_BROAD_CATS.indexOf(c) < 0) c = dkBroadCat(title || '');
-      if (DK_BROAD_CATS.indexOf(c) < 0) return 'Other';
+      if (DK_BROAD_CATS.indexOf(c) < 0) return 'Accessories'; /* r133: Other = mystery boxes only */
       const sub = String(parts[1] || '').trim();
       if (!sub || sub.length > 40 || sub.toLowerCase() === c.toLowerCase()) return c;
       /* r131: a sub that is now its own broad category (Perfumes, Cat Food)

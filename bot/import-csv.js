@@ -101,7 +101,6 @@ function uniqueTitle(title, link, seen) {
 /* r104 broad categories — kept in sync with scraper.js / maybeworking.html */
 function broadCat(raw) {
   const s = String(raw || '').toLowerCase();
-  const orig = String(raw || '').trim();
   if (!s) return '';
   const has = (...ws) => ws.some((w) => s.includes(w));
   /* r131: Perfumes and Cat Food are their own TOP-LEVEL categories —
@@ -119,7 +118,21 @@ function broadCat(raw) {
   if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
   if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
   if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
-  return orig;
+  /* r133: "Other" is reserved for MYSTERY BOXES only — anything else unknown
+     returns '' (the caller falls back to Accessories). */
+  if (has('mystery', 'lucky box', 'surprise box', 'blind box', 'random gift')) return 'Other';
+  return '';
+}
+
+/* r133: WOMEN SUB-CATEGORIES — mirrors womenSubOf in scraper.js.
+   Borka & Abaya / Saree & Lehenga / Salwar & Kameez, '' when none match. */
+function womenSubOf(s) {
+  const t = String(s || '').toLowerCase();
+  const has = (...ws) => ws.some((w) => t.includes(w));
+  if (has('borka', 'burka', 'boorka', 'abaya', 'hijab', 'niqab', 'বোরকা', 'বুরকা', 'হিজাব')) return 'Borka & Abaya';
+  if (has('saree', 'sari', 'lehenga', 'শাড়ি', 'লেহেঙ্গা')) return 'Saree & Lehenga';
+  if (has('salwar', 'kameez', 'three piece', '3 piece', 'সালোয়ার', 'কামিজ', 'থ্রি পিস')) return 'Salwar & Kameez';
+  return '';
 }
 
 /** RFC-ish CSV parser: quoted fields, "" escapes, commas/newlines inside quotes */
@@ -386,7 +399,12 @@ async function importCsv(csvPath) {
     if (!image) { skipped++; continue; } // no picture — never import
     /* r125: the portal export has no category column — derive it from the
        product name itself (broad buckets, same as the scraper). */
-    const category = broadCat(row.category || title);
+    let category = broadCat(row.category || title);
+    if (category === 'Women') {
+      const ws = womenSubOf(title); /* r133: Borka & Abaya / Saree & Lehenga / Salwar & Kameez */
+      if (ws) category = 'Women|' + ws;
+    }
+    if (!category) category = 'Accessories'; /* r133: never leave a row uncategorised, Other = mystery boxes only */
     if (DRY_RUN) {
       log.info(`  WOULD IMPORT: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
       imported++;
