@@ -20,6 +20,15 @@ const { makeClient } = require('./lib/supabase');
 
 const STORE_SLUG = process.env.STORE_SLUG || 'catalog';
 const STEP_TIMEOUT_MS = 40 * 60 * 1000;
+/* r123: soft budget for the WHOLE sync (minutes). The GitHub Actions job has a
+   hard 90-minute timeout, and crawls that outlive it are cancelled mid-flight —
+   every recent sync died exactly that way with nothing finished. sync-run now
+   tracks the clock and hands each scraper only the minutes that remain, so a
+   run always ends cleanly (work saved, stock check safely skipped) before the
+   hard kill. */
+const RUN_BUDGET_MIN = Number(process.env.RUN_BUDGET_MINUTES || 70);
+const RUN_T0 = Date.now();
+function remainingMin() { return Math.floor(RUN_BUDGET_MIN - (Date.now() - RUN_T0) / 60000); }
 
 const SUPPLIERS = [
   {
@@ -119,17 +128,23 @@ function run(cmd, args, extraEnv) {
     if (apiDelivered) continue; /* API delivered — no browser needed at all */
 
     const b = await catalogCount(sb);
-    const ok = run('node', ['scraper.js'], { SCRAPE_URLS: s.url, STORE_SLUG });
+    const left = remainingMin();
+    if (left < 5) { log.warn(`Run time budget (${RUN_BUDGET_MIN} min) exhausted — skipping ${s.id}; the next scheduled run continues.`); continue; }
+    const ok = run('node', ['scraper.js'], { SCRAPE_URLS: s.url, STORE_SLUG, MAX_RUN_MINUTES: String(Math.min(left, 38)) });
     const a = await catalogCount(sb);
     log.info(`${s.id}: catalog ${b} -> ${a}${ok ? '' : ' (scraper exited non-zero)'}`);
 
     if (s.id === 'mohasagor' && a - b <= 0) {
-      log.info('Scraper imported nothing — capturing the portal page state (body text / console errors / failed requests) into this log…');
-      run('node', ['dump-portal.js'], { HEADFUL: '1' });
-      log.info('Now trying the portal CSV export fallback…');
-      run('node', ['import-csv.js'], { STORE_SLUG });
-      const a2 = await catalogCount(sb);
-      log.info(`${s.id}: after CSV fallback ${a} -> ${a2}`);
+      if (remainingMin() < 5) {
+        log.warn('Run time budget exhausted — skipping the mohasagor portal-dump/CSV fallback this run.');
+      } else {
+        log.info('Scraper imported nothing — capturing the portal page state (body text / console errors / failed requests) into this log…');
+        run('node', ['dump-portal.js'], { HEADFUL: '1' });
+        log.info('Now trying the portal CSV export fallback…');
+        run('node', ['import-csv.js'], { STORE_SLUG });
+        const a2 = await catalogCount(sb);
+        log.info(`${s.id}: after CSV fallback ${a} -> ${a2}`);
+      }
     }
   }
 
