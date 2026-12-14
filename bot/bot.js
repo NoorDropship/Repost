@@ -148,8 +148,20 @@ async function processOrder(sb, raw) {
       log.warn(`order ${order.id} left pending until the selectors are recorded.`);
       return; // pending — retried after recording
     }
-    log.err(`order ${order.id} FAILED:`, e && e.message);
-    await markOrder(sb, order.id, { supplier_status: 'error', supplier_name: supplierId, supplier_note: String(e && e.message).slice(0, 300) });
+    const emsg = String((e && e.message) || e || '');
+    const productGone = /product not found|not found on supplier|could not find a product|unavailable|out of stock|sold out/i.test(emsg);
+    if (productGone) {
+      log.warn(`order ${order.id}: product unavailable at the supplier — order CANCELLED (refund/notify the customer from the dashboard).`);
+      await markOrder(sb, order.id, {
+        supplier_status: 'error',
+        supplier_name: supplierId,
+        supplier_note: 'cancelled: ' + emsg.slice(0, 240),
+        fulfillment_status: 'Cancelled'
+      });
+    } else {
+      log.err(`order ${order.id} FAILED:`, e && e.message);
+      await markOrder(sb, order.id, { supplier_status: 'error', supplier_name: supplierId, supplier_note: emsg.slice(0, 300) });
+    }
   } finally {
     if (context) await context.close().catch(() => {});
   }
