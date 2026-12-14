@@ -39,6 +39,14 @@ const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 150);
    pagination still stops as soon as a page yields 0 new products. */
 const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 200);
 const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
+/* r123: soft per-run time budget (minutes). sync-run hands each scraper the
+   minutes LEFT in the GitHub Actions job, so a run always finishes cleanly
+   before the workflow's hard 90-minute timeout — which used to kill runs
+   mid-crawl (every recent sync ended "cancelled" at exactly ~90 min).
+   0 = no budget (local runs behave exactly as before). */
+const RUN_BUDGET_MIN = Number(process.env.MAX_RUN_MINUTES || 0);
+const RUN_T0 = Date.now();
+const budgetLeft = () => !RUN_BUDGET_MIN || (Date.now() - RUN_T0) < RUN_BUDGET_MIN * 60000;
 
 /**
  * Find the store to import into. If the slug does not exist yet (e.g. the
@@ -151,7 +159,12 @@ async function smartScrape(page, url) {
     for (const a of Array.from(document.querySelectorAll('a[href]'))) {
       const href = a.href || '';
       if (!href || seen.has(href)) continue;
-      if (!/product/i.test(href) || /checkout|cart|login|register|category|search/i.test(href)) continue;
+      /* r123: accept Magento-style product URLs too — banglashoppers product
+         links are flat /product-name.html with NO "product" in the path, so the
+         old /product/i requirement found 1 product per page on that site.
+         Category/menu links still fail the card+price check below, so listings
+         stay clean. */
+      if ((!/product/i.test(href) && !/\.html?(\?|#|$)/i.test(href)) || /checkout|cart|login|register|category|search|customer|wishlist|account|contact|cdn-cgi/i.test(href)) continue;
       seen.add(href);
       const img = a.querySelector('img');
       // Some sites truncate the image alt-text ("...Wireless Bl") — prefer the
@@ -269,7 +282,13 @@ async function collectLinks(page, regexSource) {
       for (const a of Array.from(document.querySelectorAll('a[href]'))) {
         const h = a.href || '';
         if (!h || seen[h]) continue;
-        if (!re.test(h)) continue;
+        if (!/^https?:/i.test(h)) continue; /* r123: mailto:/tel: links are never categories or products */
+        /* r123: match against PATH+QUERY only — on banglashoppers.com the DOMAIN
+           itself contains "shop" (banglaSHOPpers), so testing the full href made
+           every one of the 268 links on the page look like a category. */
+        let pq = h;
+        try { const pu = new URL(h); pq = pu.pathname + pu.search; } catch (_) {}
+        if (!re.test(pq)) continue;
         seen[h] = 1;
         const t = String(a.innerText || a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
         out.push({ href: h, text: t });
@@ -295,6 +314,21 @@ function withTimeout(promise, ms, label) {
   return Promise.race([Promise.resolve(promise), deadline]).finally(() => clearTimeout(timer));
 }
 
+/* r123: account/system URLs are never categories and never products. On
+   banglashoppers every href is ABSOLUTE, so junk like
+   https://www.banglashoppers.com/customer/account/login and even mailto:/tel:
+   links used to be queued as "categories" and clicked one by one (0 products
+   each, ~15s per click — tens of minutes wasted per run). */
+function isJunkUrl(u) {
+  try {
+    const p = new URL(u);
+    if (!/^https?:$/.test(p.protocol)) return true; /* mailto:, tel:, javascript: */
+    if (/cdn-cgi/i.test(p.pathname + p.search)) return true; /* cloudflare beacon */
+    if (/^\/(customer|wishlist|checkout|cart|search|contact|login|register|account|sendfriend|catalog\/product_compare|newsletter|customer-service|terms|privacy)(\/|$)/i.test(p.pathname)) return true;
+    return false;
+  } catch (_) { return true; }
+}
+
 function looksLikeProductUrl(u) {
   try {
     const p = new URL(u);
@@ -306,30 +340,69 @@ function looksLikeProductUrl(u) {
   } catch (_) { return true; }
 }
 
-/** Last-resort category discovery: read the supplier's sitemap.xml. */
+/**
+ * Last-resort category discovery: read the supplier's sitemap.xml.
+ * r123: many Magento shops (banglashoppers.com) publish a sitemap INDEX of
+ * dozens of chunk files (sitemap-1-1.xml, sitemap-1-2.xml, …). Product entries
+ * always carry an <image:> tag and <priority>1.0</priority>, category entries
+ * carry neither — that difference is used to keep only category pages even on
+ * sites whose product URLs contain no "product" at all (flat .html links).
+ */
+const SITEMAP_MAX_CHUNKS = Number(process.env.SITEMAP_MAX_CHUNKS || 15);
+function sitemapLocs(xml) {
+  const out = [];
+  const blocks = String(xml || '').split(/<url>/);
+  for (const b of blocks.slice(1)) {
+    const loc = (b.match(/<loc>([\s\S]*?)<\/loc>/) || [])[1] || '';
+    const u = loc.trim();
+    if (!u) continue;
+    if (/<image:/i.test(b)) continue; /* product entry — carries the product image */
+    if (/<priority>\s*1\.0\s*<\/priority>/i.test(b)) continue; /* product/homepage entry */
+    out.push(u);
+  }
+  return out;
+}
+async function fetchXml(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 DokkanioBot' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) return '';
+  return await res.text();
+}
 async function sitemapTargets(seed) {
   const out = [];
+  const seen = new Set();
+  let origin = '';
+  try { origin = new URL(seed).origin; } catch (_) { return out; }
+  const keep = (u) => {
+    if (!u || seen.has(u)) return;
+    if (!u.startsWith('http')) return;
+    if (!u.startsWith(origin)) return; // same origin only
+    // keep category pages, drop product/checkout/system pages
+    if (/product(?!-category)|checkout|cart|login|register|wp-|tag|author|\.xml/i.test(u)) return;
+    seen.add(u);
+    let label = '';
+    try { label = decodeURIComponent(new URL(u).pathname.replace(/\/+$/, '').split('/').pop() || ''); } catch (_) {}
+    label = label.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 60);
+    out.push({ url: u, label });
+  };
   try {
-    const res = await fetch(new URL('/sitemap.xml', seed).href, { headers: { 'User-Agent': 'Mozilla/5.0 DokkanioBot' } });
-    if (!res.ok) return out;
-    const xml = await res.text();
-    const re = /<loc>(.*?)<\/loc>/g;
-    let m;
-    const seen = new Set();
-    let origin = '';
-    try { origin = new URL(seed).origin; } catch (_) { return out; }
-    while ((m = re.exec(xml))) {
-      const u = m[1].trim();
-      if (!u || seen.has(u)) continue;
-      if (!u.startsWith('http')) continue;
-      if (!u.startsWith(origin)) continue; // same origin only
-      if (/product(?!-category)|checkout|cart|login|register|wp-|tag|author|\.xml/i.test(u)) continue; // keep category pages, drop product/checkout/system pages
-      seen.add(u);
-      let label = '';
-      try { label = decodeURIComponent(new URL(u).pathname.replace(/\/+$/, '').split('/').pop() || ''); } catch (_) {}
-      label = label.replace(/[-_]+/g, ' ').trim().slice(0, 60);
-      out.push({ url: u, label });
-      if (out.length >= MAX_CATEGORIES) break;
+    const root = await fetchXml(new URL('/sitemap.xml', seed).href);
+    if (!root) return out;
+    const isIndex = /<sitemapindex/i.test(root);
+    if (!isIndex) {
+      for (const u of sitemapLocs(root)) { keep(u); if (out.length >= MAX_CATEGORIES) break; }
+    } else {
+      const chunks = [];
+      const re = /<loc>(.*?)<\/loc>/g;
+      let m;
+      while ((m = re.exec(root))) {
+        const u = m[1].trim();
+        if (/\.xml(\?|$)/i.test(u) && u.startsWith(origin)) chunks.push(u);
+      }
+      for (const c of chunks.slice(0, SITEMAP_MAX_CHUNKS)) {
+        const xml = await fetchXml(c);
+        for (const u of sitemapLocs(xml)) { keep(u); if (out.length >= MAX_CATEGORIES) break; }
+        if (out.length >= MAX_CATEGORIES) break;
+      }
     }
   } catch (_) {}
   return out;
@@ -367,6 +440,7 @@ async function sitemapTargets(seed) {
 
   if (SCRAPE_CATEGORIES) {
     for (const seed of URLS) {
+      if (!budgetLeft()) { runComplete = false; log.warn('Run time budget reached during discovery — skipping the remaining seeds. Nothing is hidden from the stock check this run.'); break; }
       const supplierId = detectSupplier(seed);
       if (!supplierId) continue;
       // Azan with API keys never needs the browser — imported via API below.
@@ -380,7 +454,7 @@ async function sitemapTargets(seed) {
         /* r113: + products/show — mohasagor's logged-in portal lists categories as
            /dropshipper/products/show/<category>, which the old pattern missed. */
         const found = await collectLinks(page, 'categor|collection|shop|cat=|products/show');
-        const cats = found.filter((c) => !looksLikeProductUrl(c.href)); /* r105: product pages are NOT categories */
+        const cats = found.filter((c) => !looksLikeProductUrl(c.href)).filter((c) => !isJunkUrl(c.href)); /* r105/r123: product pages and account/system pages are NOT categories */
         const labeled = [];
         for (const c of cats.slice(0, MAX_CATEGORIES)) {
           const label = catLabelFromUrl(c.href, c.text);
@@ -393,12 +467,17 @@ async function sitemapTargets(seed) {
         const emptyLabels = labeled.filter((s) => !s.label).length;
         if (labeled.length && emptyLabels === labeled.length) log.warn(`[${supplierId}] every category label came out empty — products will have no category. Check the sample lines above and report them.`);
         else if (emptyLabels) log.warn(`[${supplierId}] ${emptyLabels}/${labeled.length} category link(s) had no clean label (they will import without a category).`);
-        if (!cats.length) {
-          log.warn(`[${supplierId}] no category links found on ${seed} — trying the supplier's sitemap.xml...`);
+        if (cats.length < 10) {
+          /* r123: thin discovery ALSO reaches for the sitemap now — banglashoppers
+             keeps most of its category tree out of page links that match the
+             category regex (e.g. /skin-care.html contains no keyword), and its
+             sitemap index lists every category while its product entries are
+             filtered by their image/priority signature. */
+          log.warn(`[${supplierId}] thin category discovery on ${seed} (${cats.length} link(s)) — adding the supplier's sitemap categories...`);
           const sm = await sitemapTargets(seed);
           for (const t of sm.slice(0, MAX_CATEGORIES)) pushTarget(t);
           log.info(`[${supplierId}] sitemap fallback: +${sm.length} page(s)`);
-          if (!sm.length) log.warn(`[${supplierId}] sitemap had no usable pages either. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
+          if (!sm.length && !cats.length) log.warn(`[${supplierId}] sitemap had no usable pages either. Paste 2-3 category URLs into SCRAPE_URLS (comma-separated) and their pattern will be crawled.`);
         }
         await page.close().catch(() => {});
       } catch (e) {
@@ -434,11 +513,17 @@ async function sitemapTargets(seed) {
     const has = (...ws) => ws.some((w) => s.includes(w));
     if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
     if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
-    if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
+    /* r123: 'men' is a substring of words like "supplements" / "ornament" —
+       those must NOT drag categories into Men. */
+    const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
+    if (menish) return 'Men';
     if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
     if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
     if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
-    if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup')) return 'Health & Beauty';
+    /* r123: + cosmetics/hair/oral words from banglashoppers' category tree
+       (Lipstick, Foundation, Blush, Mascara, Shampoo, Vitamins… all belong in
+       Health & Beauty instead of showing up as their own tiny categories). */
+    if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'lipstick', 'lip gloss', 'mascara', 'eyeliner', 'foundation', 'blush', 'concealer', 'nail', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'feminine', 'wellness', 'lenses', 'shower', 'bath &', 'body wash', 'talcum', 'deodorant')) return 'Health & Beauty';
     if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
     if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
     if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
@@ -525,6 +610,7 @@ async function sitemapTargets(seed) {
 
   outer:
   for (const target of targets) {
+    if (!budgetLeft()) { runComplete = false; log.warn(`Run time budget (${RUN_BUDGET_MIN} min) reached — stopping cleanly. Everything imported so far is saved; the next run continues.`); break; }
     const supplierId = detectSupplier(target.url);
     if (!supplierId) { log.warn(`unknown supplier for ${target.url} — skipping`); continue; }
     if (supplierId === 'azan-wholesale' && azanApi.configured()) { log.info(`[azan-wholesale] ${target.url}: already imported via the API — skipping the browser crawl`); continue; }
@@ -535,8 +621,15 @@ async function sitemapTargets(seed) {
     try {
       context = await launch(supplierId, { headless: true });
       const page = await context.newPage();
+      /* r123: pagination scheme — some shops use ?page=2 (WooCommerce-style),
+         Magento shops (banglashoppers) use ?p=2. Asking for the wrong one
+         silently returns page 1 again, so only the first 50 products of every
+         category were ever read. The page's own "next" link reveals the right
+         scheme on page 1. */
+      let pagScheme = 'page';
       for (let p = 1; p <= MAX_PAGES; p++) {
-        const pageUrl = p === 1 ? target.url : target.url + (target.url.includes('?') ? '&' : '?') + 'page=' + p;
+        if (!budgetLeft()) { runComplete = false; log.warn('Run time budget reached mid-category — moving on. Everything imported so far is saved.'); break; }
+        const pageUrl = p === 1 ? target.url : target.url + (target.url.includes('?') ? '&' : '?') + pagScheme + '=' + p;
         /* r109: heartbeat so a slow page is visible in the terminal instead of silence */
         const heartbeat = setInterval(() => log.info(`  (still working on ${String(pageUrl).slice(0, 90)})`), 45000);
         try {
@@ -556,7 +649,7 @@ async function sitemapTargets(seed) {
         if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
             const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat=|products/show'), 30000, 'link harvest');
-            const catLinks = links.filter((c) => !looksLikeProductUrl(c.href));
+            const catLinks = links.filter((c) => !looksLikeProductUrl(c.href)).filter((c) => !isJunkUrl(c.href));
             const fresh = [];
             for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
               const before = targets.length;
@@ -573,6 +666,17 @@ async function sitemapTargets(seed) {
                 log.info(`[${supplierId}] no category links matched on the seed page — link sample: ` + Array.from(new Set(all)).slice(0, 20).join('  |  '));
               } catch (_) {}
             }
+          } catch (_) {}
+        }
+
+        /* r123: read the page's own pager links to learn the pagination scheme */
+        if (p === 1) {
+          try {
+            const pagHref = await withTimeout(page.evaluate(() => {
+              const a = Array.from(document.querySelectorAll('a[href]')).find((x) => /[?&](p|page)=\d+/.test(x.href || ''));
+              return a ? (a.href || '') : '';
+            }), 15000, 'pager detect');
+            if (/[?&]p=\d+/.test(pagHref) && !/[?&]page=\d+/.test(pagHref)) pagScheme = 'p';
           } catch (_) {}
         }
 
@@ -618,7 +722,7 @@ async function sitemapTargets(seed) {
            had nothing to read (0 rows scraped): r114 found the old gate also fired
            on rich pages whose links were simply already queued, wasting ~10 min
            clicking a portal's nav menu (Dashboard, Orders… — no products there). */
-        if (p === 1 && SCRAPE_CATEGORIES && rows.length === 0 && imported + updated < MAX_TOTAL) {
+        if (p === 1 && SCRAPE_CATEGORIES && rows.length === 0 && imported + updated < MAX_TOTAL && budgetLeft()) {
           try {
             const labels = await withTimeout(page.evaluate(() => {
               const out = [];
