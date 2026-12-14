@@ -654,10 +654,10 @@ async function sitemapTargets(seed, page) {
        Set" must land in Kids & Toys, not Women. */
     /* r136: MOM & BABY is its own top-level category (diapers, baby care, maternity, feeding...) - it must win before Women / Kids & Toys. */
     if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
-    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
+    if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
     /* r123: 'men' is a substring of words like "supplements" / "ornament" —
        those must NOT drag categories into Men. */
-    const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
+    const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion', 'lungi', 'payjama', 'pajama', 'pyjama', 'kabli', 'sherwani', 'genji', 'gents', 'fatua') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
     if (menish) return 'Men';
     if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
     if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
