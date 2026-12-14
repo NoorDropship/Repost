@@ -4037,13 +4037,16 @@
       if (has('perfume', 'fragrance', 'attar', 'cologne', 'eau de')) return 'Perfumes'; /* r131: top-level */
       if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
       /* r136: MOM & BABY is its own top-level category (diapers, baby care, maternity, feeding...) - it must win before Women / Kids & Toys. */
+      /* r144: strong makeup/skincare words WIN over Mom & Baby - "Baby Bright" is a cosmetics
+         BRAND, not a baby product; lip tints, toners and face masks must never land in Mom & Baby. */
+      if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'mascara', 'eyeliner', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
       if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
       if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('kid', 'child', 'toy', 'doll')) return 'Women'; /* r134: baby/kid wins; r136: 'baby' moved to Mom & Baby above */
       if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion', 'lungi', 'payjama', 'pajama', 'pyjama', 'kabli', 'sherwani', 'genji', 'gents', 'fatua')) return 'Men';
       if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
       if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
-      if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
-      if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup')) return 'Health & Beauty';
+      if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
+      if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'deodorant', 'bath &', 'body wash', 'talcum', 'feminine', 'wellness', 'lenses')) return 'Health & Beauty'; /* r144: kept in sync with scraper.js */
       if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
       if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
       /* r136: JEWELRY is its own top-level category (necklace, earrings, bangles...). */

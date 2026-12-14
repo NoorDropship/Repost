@@ -653,6 +653,9 @@ async function sitemapTargets(seed, page) {
     /* r134: baby/kid words win over the women keywords — a "3 Piece Baby Care
        Set" must land in Kids & Toys, not Women. */
     /* r136: MOM & BABY is its own top-level category (diapers, baby care, maternity, feeding...) - it must win before Women / Kids & Toys. */
+    /* r144: strong makeup/skincare words WIN over Mom & Baby - "Baby Bright" is a cosmetics
+         BRAND, not a baby product; lip tints, toners and face masks must never land in Mom & Baby. */
+    if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'mascara', 'eyeliner', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
     if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
     if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
     /* r123: 'men' is a substring of words like "supplements" / "ornament" —
@@ -661,7 +664,7 @@ async function sitemapTargets(seed, page) {
     if (menish) return 'Men';
     if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
     if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
-    if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
+    if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
     /* r123: + cosmetics/hair/oral words from banglashoppers' category tree
        (Lipstick, Foundation, Blush, Mascara, Shampoo, Vitamins… all belong in
        Health & Beauty instead of showing up as their own tiny categories). */
