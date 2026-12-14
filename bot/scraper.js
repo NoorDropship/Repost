@@ -32,13 +32,17 @@ const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim(
 const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
 const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
-const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 150);
+const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 400);
 /* r113: 10 pages (~500 products) can never cover a multi-thousand-product
    catalog like mohasagor's portal — and since each run restarts at page 1,
    dedupe meant later pages were NEVER reached. Raising the ceiling is safe:
    pagination still stops as soon as a page yields 0 new products. */
 const MAX_PAGES = Number(process.env.MAX_PAGES_PER_CATEGORY || 200);
-const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
+/* r124: banglashoppers alone lists well over 5,000 products (Makeup has 1,500,
+   and it is only one of ~250 categories). updated rows also count toward this
+   cap, so a 5,000 ceiling made every run after the first spend its whole
+   budget refreshing the same first categories and never reach the tail. */
+const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 15000);
 /* r123: soft per-run time budget (minutes). sync-run hands each scraper the
    minutes LEFT in the GitHub Actions job, so a run always finishes cleanly
    before the workflow's hard 90-minute timeout — which used to kill runs
@@ -494,6 +498,24 @@ async function sitemapTargets(seed) {
     }
   }
 
+  /* r124: ROTATE the category queue across runs. Every run re-discovers the
+     same category list in the same order — so once a run's time budget or
+     import cap cuts it short, the SAME first categories would be crawled
+     again next run and the tail of the catalog (hundreds of categories with
+     thousands of products) would NEVER be reached. Rotating the start point
+     by the time slot makes each run cover a different slice; after a few
+     runs the whole tree has been crawled, and further runs keep refreshing
+     prices across all of it. The seed/featured page always stays first. */
+  let partialCoverage = false;
+  if (String(process.env.ROTATE_CATEGORIES || 'true').toLowerCase() !== 'false' && targets.length > 15) {
+    const rest = targets.slice(1);
+    const slot = Math.floor(Date.now() / (30 * 60 * 1000));
+    const off = (slot * 7) % rest.length;
+    targets = [targets[0]].concat(rest.slice(off), rest.slice(0, off));
+    partialCoverage = true;
+    log.info(`Category queue rotated (start at position ${off + 1} of ${rest.length}) — each run covers a different slice until the full catalog is imported.`);
+  }
+
   // ---- Pass 2: scrape every target page (with pagination) ----
   let imported = 0, updated = 0, skipped = 0;
   const touchedIds = []; // product ids written this run (for the no-bundles setting)
@@ -829,6 +851,9 @@ async function sitemapTargets(seed) {
     if (DRY_RUN) { log.info('Stock check: skipped (DRY RUN — nothing was hidden).'); return; }
     if (!SCRAPE_CATEGORIES) { log.info('Stock check: skipped (SCRAPE_CATEGORIES=false — run only covers the seed pages).'); return; }
     if (!runComplete) { log.warn('Stock check: skipped — this run did not finish cleanly (a page failed or a limit was hit). Nothing was hidden.'); return; }
+    /* r124: a rotated run only walks a SLICE of the category tree, so products
+       from the other slices look "missing" even though they are fine. */
+    if (partialCoverage) { log.info('Stock check: skipped — this run crawled a rotated slice, not the whole tree. Nothing was hidden.'); return; }
     /* r110: never judge stock from a thin run. If discovery barely found any
        pages (like the mohasagor portal gateway that renders no links), the run
        only saw a handful of products — hiding based on that would wrongly
