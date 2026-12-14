@@ -2088,7 +2088,6 @@
               <p data-i18n="heroSub" class="mt-4 sm:mt-5 text-white/90 text-sm sm:text-lg max-w-lg">Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad/Card checkout, and Cash on Delivery across all 64 districts.</p>
               <div class="mt-6 sm:mt-8 flex flex-wrap gap-3">
                 <button onclick="openModal('signup')" data-i18n="heroCta1" class="bg-white text-indigo-600 font-bold px-5 sm:px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base hover:scale-[1.02] transition">Create Your Free Store</button>
-                <button onclick="demoLogin()" data-i18n="heroCta2" class="glass font-bold px-5 sm:px-6 py-3 rounded-xl text-sm sm:text-base hover:bg-white/25 transition">Try Seller Demo</button>
               </div>
             </div>
             <div class="relative h-[360px] sm:h-[440px] md:h-[520px] w-full max-w-[420px] mx-auto px-2 md:-translate-x-8 flex items-center justify-center" aria-hidden="true">
@@ -2805,14 +2804,13 @@
         </div>
         <div class="flex gap-2 mt-4 text-sm font-semibold"><button id="tLogin" onclick="openModal('login')" class="flex-1 py-2 rounded-lg" data-i18n="loginBtn">Login</button><button id="tSignup" onclick="openModal('signup')" class="flex-1 py-2 rounded-lg" data-i18n="signupTab">Sign Up</button></div>
         <form id="authForm" class="mt-4 space-y-3">
-          <input id="aName" data-i18n-ph="fullNamePh" placeholder="Full name" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="aName" required data-i18n-ph="fullNamePh" placeholder="Full name" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aEmail" type="email" required placeholder="Email address (e.g. seller@dokkanio.com)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-          <input id="aShop" data-i18n-ph="shopPh" placeholder="Store name (e.g. Glow Store BD)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-          <input id="aPay" data-i18n-ph="payPh" placeholder="bKash / Nagad number (01XXXXXXXXX)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="aShop" required data-i18n-ph="shopPh" placeholder="Store name (e.g. Glow Store BD)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="aPay" required data-i18n-ph="payPh" placeholder="bKash / Nagad number (01XXXXXXXXX)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aPass" type="password" required minlength="6" data-i18n-ph="passPh" placeholder="Password (min 6 chars)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <button id="aSubmit" class="grad text-white font-bold w-full py-3 rounded-xl">Login</button>
         </form>
-        <button onclick="demoLogin()" data-i18n="demoLoginBtn" class="mt-3 w-full border-2 border-indigo-500 text-indigo-600 font-bold py-2.5 rounded-xl text-sm">Try Seller Demo (One-Click)</button>
       </div>
     </div>
 
@@ -4909,7 +4907,12 @@
         pass = $("aPass").value;
       const name = $("aName").value.trim() || email.split("@")[0];
       const shop = $("aShop").value.trim() || name + " Store";
-      const pay = $("aPay").value.trim() || "01712908811";
+      const pay = $("aPay").value.trim().replace(/[\s-]/g, "");
+      if (isSignup && !/^(?:\+?88)?01[3-9]\d{8}$/.test(pay)) {
+        toast("Enter a valid bKash / Nagad number (e.g. 01712345678).");
+        $("aPay").focus();
+        return;
+      }
       $("aSubmit").disabled = true;
       $("aSubmit").textContent = "Connecting...";
       try {
@@ -4945,7 +4948,7 @@
             password: pass
           });
           if (error) throw error;
-          await loadSellerWorkspace(data.user, shop, pay);
+          await loadSellerWorkspace(data.user, shop, pay || undefined);
           toast("Welcome back to Dokkanio!");
         }
       } catch (err) {
@@ -5817,9 +5820,15 @@
       const method = String(values.payment_method || "");
       const phone = String(values.customer_phone || "").replace(/[^0-9+]/g, "");
       status.classList.remove("hidden", "bg-rose-50", "text-rose-700", "bg-emerald-50", "text-emerald-700");
-      if (!publicCart.length || !publicStore?.id || !Number.isFinite(total) || total <= 0 || phone.replace(/\D/g, "").length < 8) {
+      if (!publicCart.length || !publicStore?.id || !Number.isFinite(total) || total <= 0) {
         status.textContent = "Check your bag and contact details, then try again.";
         status.classList.add("bg-rose-50", "text-rose-700");
+        return;
+      }
+      if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) {
+        status.textContent = "Enter a valid Bangladeshi mobile number (e.g. 01712345678).";
+        status.classList.add("bg-rose-50", "text-rose-700");
+        $("publicCustomerPhone").focus();
         return;
       }
       if ((method === "bKash" || method === "Nagad") && !String(values.trx_id || "").trim()) {
@@ -7341,7 +7350,7 @@
           const city = val('city');
           const district = val('district');
           if (!name) { err('Please enter your full name.'); return; }
-          if (phone.replace(/\D/g, '').length < 8) { err('Please enter a valid phone number.'); return; }
+          if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) { err('Please enter a valid Bangladeshi mobile number (e.g. 01712345678).'); return; }
           if (!district) { err('Please enter your district.'); return; }
           if (!street && !city) { err('Please enter your delivery address.'); return; }
           const total = Math.round((st.basePrice + st.editionAddon) * st.qty * (1 - st.discount));
@@ -7758,6 +7767,10 @@
         return;
       }
       const p = PRODUCTS_DATA.find(x => x.id == $("oProd").value);
+      if ($("oPhone").value.trim() && !/^(?:\+?88)?01[3-9]\d{8}$/.test($("oPhone").value.trim().replace(/[\s-]/g, ""))) {
+        toast("Enter a valid customer mobile number (e.g. 01712345678).");
+        return;
+      }
       const orderPayload = {
         store_id: currentStore.id,
         product_title: `${p.brand} ${p.name}`,
