@@ -154,11 +154,22 @@
 
     .hero-kw-pill {
       display: inline-block;
-      padding: 0 .35em;
-      border-radius: .45rem;
+      padding: .06em .42em .1em;
+      margin: .12em 0;
+      border-radius: .5rem;
       background: rgba(255, 255, 255, .16);
       border: 1px solid rgba(255, 255, 255, .32);
-      backdrop-filter: blur(8px)
+      backdrop-filter: blur(8px);
+      max-width: 100%;
+      line-height: 1.3;
+      vertical-align: baseline;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone
+    }
+
+    .hero-kw-pill .hero-kw {
+      font-size: .82em;
+      letter-spacing: .01em
     }
 
     .view {
