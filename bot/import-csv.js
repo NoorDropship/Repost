@@ -108,15 +108,19 @@ function broadCat(raw) {
   if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food';
   if (has('perfume', 'fragrance', 'attar', 'cologne', 'eau de')) return 'Perfumes';
   if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
-  if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women'; /* r134: baby/kid wins */
+  /* r136: MOM & BABY is its own top-level category - it must win before Women / Kids & Toys. */
+  if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
+  if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown') && !has('kid', 'child', 'toy', 'doll')) return 'Women'; /* r134: baby/kid wins; r136: 'baby' moved to Mom & Baby above */
   if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
-  if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
+  if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
   if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
   if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
   if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup')) return 'Health & Beauty';
   if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
   if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
-  if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
+  /* r136: JEWELRY is its own top-level category (necklace, earrings, bangles...). */
+  if (has('jewel', 'jewellery', 'jewelry', 'necklace', 'earring', 'bangle', 'pendant', 'anklet', 'bracelet', 'mangalsutra', 'nose pin', 'toe ring')) return 'Jewelry';
+  if (has('watch', 'belt', 'sunglass', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
   if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
   /* r133: "Other" is reserved for MYSTERY BOXES only — anything else unknown
      returns '' (the caller falls back to Accessories). */
@@ -133,6 +137,11 @@ function womenSubOf(s) {
   if (has('saree', 'sari', 'lehenga', 'শাড়ি', 'লেহেঙ্গা')) return 'Saree & Lehenga';
   if (has('salwar', 'kameez', 'three piece', '3 piece', 'সালোয়ার', 'কামিজ', 'থ্রি পিস')) return 'Salwar & Kameez';
   return '';
+}
+
+/* r136: MEN/WOMEN UNDERGARMENTS sub-category — mirrors undergarmentSubOf in scraper.js. */
+function undergarmentSubOf(s) {
+  return /\b(underwear|undergarments?|innerwear|panty|panties|lingerie|boxers?|briefs|trunks|thongs?|bikini|stockings|bras?|vest pack|sleepwear|nightwear)\b/i.test(String(s || '')) ? 'Undergarments' : '';
 }
 
 /** RFC-ish CSV parser: quoted fields, "" escapes, commas/newlines inside quotes */
@@ -404,7 +413,12 @@ async function importCsv(csvPath) {
       const ws = womenSubOf(title); /* r133: Borka & Abaya / Saree & Lehenga / Salwar & Kameez */
       if (ws) category = 'Women|' + ws;
     }
-    if (!category) category = 'Accessories'; /* r133: never leave a row uncategorised, Other = mystery boxes only */
+    if ((category === 'Men' || category === 'Women') && !category.includes('|')) {
+      const ug = undergarmentSubOf(title); /* r136: Men/Women|Undergarments */
+      if (ug) category = category + '|' + ug;
+    }
+    if (!category) category = 'Other'; /* r136: random/unmapped titles go to Other */
+    const desc = String(row.description || '').replace(/<img[^>]*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); /* r136: one image per product — descriptions never carry pictures */
     if (DRY_RUN) {
       log.info(`  WOULD IMPORT: ${title} — supplier ৳${priceNum} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
       imported++;
@@ -425,12 +439,12 @@ async function importCsv(csvPath) {
         const patch = { price: sell, image_url: image };
         if (repaired) patch.title = title; /* replace the truncated 35-char name with the full one */
         if (category) patch.category = category;
-        if (row.description) patch.description = row.description;
+        if (desc) patch.description = desc;
         await withTimeout(sb.from('products').update(patch).eq('id', hit.id), 20000, 'product update').catch(() => {});
         if (repaired) { repairedCount++; existing.set(newKey, { id: hit.id, price: sell, image_url: image, category }); } else updated++;
       } else unchanged++;
     } else {
-      pending.push({ store_id: store.id, title, price: sell, image_url: image, description: row.description || '', category });
+      pending.push({ store_id: store.id, title, price: sell, image_url: image, description: desc, category });
       if (pending.length >= 100) await flush();
     }
     if ((imported + updated) % 500 === 0 && imported + updated > 0) log.info(`  … ${imported + updated} done`);

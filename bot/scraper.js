@@ -167,6 +167,11 @@ function womenSubOf(s) {
   return '';
 }
 
+/* r136: MEN/WOMEN UNDERGARMENTS sub-category — underwear, bras, lingerie etc. */
+function undergarmentSubOf(s) {
+  return /\b(underwear|undergarments?|innerwear|panty|panties|lingerie|boxers?|briefs|trunks|thongs?|bikini|stockings|bras?|vest pack|sleepwear|nightwear)\b/i.test(String(s || '')) ? 'Undergarments' : '';
+}
+
 /** Clean a product title: strip leaked prices, "Sold 1417" counts and trailing junk */
 function cleanTitle(t) {
   let s = titleJunk(normalizeFancy(t));
@@ -647,12 +652,14 @@ async function sitemapTargets(seed, page) {
        ones too (বোরকা borka, শাড়ি saree, সালোয়ার salwar, পাঞ্জাবি panjabi, লেহেঙ্গা lehenga). */
     /* r134: baby/kid words win over the women keywords — a "3 Piece Baby Care
        Set" must land in Kids & Toys, not Women. */
+    /* r136: MOM & BABY is its own top-level category (diapers, baby care, maternity, feeding...) - it must win before Women / Kids & Toys. */
+    if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
     if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
     /* r123: 'men' is a substring of words like "supplements" / "ornament" —
        those must NOT drag categories into Men. */
     const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
     if (menish) return 'Men';
-    if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
+    if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
     if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
     if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
     /* r123: + cosmetics/hair/oral words from banglashoppers' category tree
@@ -661,7 +668,9 @@ async function sitemapTargets(seed, page) {
     if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'lipstick', 'lip gloss', 'mascara', 'eyeliner', 'foundation', 'blush', 'concealer', 'nail', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'feminine', 'wellness', 'lenses', 'shower', 'bath &', 'body wash', 'talcum', 'deodorant')) return 'Health & Beauty';
     if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
     if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
-    if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
+    /* r136: JEWELRY is its own top-level category (necklace, earrings, bangles...). */
+    if (has('jewel', 'jewellery', 'jewelry', 'necklace', 'earring', 'bangle', 'pendant', 'anklet', 'bracelet', 'mangalsutra', 'nose pin', 'toe ring')) return 'Jewelry';
+    if (has('watch', 'belt', 'sunglass', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
     if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
     /* r133: "Other" is reserved for MYSTERY BOXES only — anything else unknown
        returns '' so the caller can judge by the product title, with a final
@@ -677,7 +686,7 @@ async function sitemapTargets(seed, page) {
      and labels that just repeat the broad name carry no sub. */
   const SUB_STOP = /^(featured|home|homepage|shop|all|new|new arrivals|sale|offers?|best sellers?|popular|trending|top|special|products?|categories?|brand|brands)$/i;
   function subCatOf(rawLabel, broad) {
-    const label = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+    const label = String(rawLabel || '').replace(/\s+/g, ' ').trim().replace(/\.html?$/i, ''); /* r136: drop .html suffix junk */
     if (!label) return '';
     if (SUB_STOP.test(label)) return '';
     if (/\d{2,}/.test(label) || /tk|৳|price/i.test(label)) return '';
@@ -737,7 +746,12 @@ async function sitemapTargets(seed, page) {
         const ws = womenSubOf(title);
         if (ws) rowCat = 'Women|' + ws;
       }
-      if (!rowCat) rowCat = broadCat(title) || 'Accessories'; /* r133: unknown supplier label — judge by the title, never Other */
+      if ((rowCat === 'Men' || rowCat === 'Women') && !rowCat.includes('|')) {
+        const ug = undergarmentSubOf(title); /* r136: Men/Women|Undergarments */
+        if (ug) rowCat = rowCat + '|' + ug;
+      }
+      if (!rowCat) rowCat = broadCat(title) || 'Other'; /* r136: unknown label — judge by the title; random/unmapped titles go to Other */
+      const desc = String(row.description || '').replace(/<img[^>]*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); /* r136: one image per product — descriptions never carry pictures */
       const key = norm(title);
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
@@ -751,7 +765,7 @@ async function sitemapTargets(seed, page) {
       const { data: existing } = await safeDb(sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle(), 'product lookup');
       if (existing) {
         const patch = { price: sell, image_url: image };
-        if (row.description) patch.description = row.description;
+        if (desc) patch.description = desc;
         if (rowCat && CATEGORY_OK) patch.category = rowCat;
         const up = await safeDb(sb.from('products').update(patch).eq('id', existing.id), 'product update');
         if (up.error && CATEGORY_OK && /column/i.test(String(up.error.message || '')) && /category/i.test(String(up.error.message || ''))) {
@@ -777,7 +791,7 @@ async function sitemapTargets(seed, page) {
         }
         if (repair) {
           const patch = { title, price: sell, image_url: image };
-          if (row.description) patch.description = row.description;
+          if (desc) patch.description = desc;
           if (rowCat && CATEGORY_OK) patch.category = rowCat;
           const up = await safeDb(sb.from('products').update(patch).eq('id', repair.id), 'title repair update');
           if (!up.error) {
@@ -789,7 +803,7 @@ async function sitemapTargets(seed, page) {
             continue;
           }
         }
-        const payload = { store_id: store.id, title, price: sell, image_url: image, description: row.description || '' };
+        const payload = { store_id: store.id, title, price: sell, image_url: image, description: desc };
         if (rowCat && CATEGORY_OK) payload.category = rowCat;
         const ins = await safeDb(sb.from('products').insert([payload]).select('id'), 'product insert');
         if (ins.error && CATEGORY_OK && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
@@ -810,7 +824,7 @@ async function sitemapTargets(seed, page) {
   /* r134: BROAD_CATS must be declared BEFORE the start-of-run cleanup below —
      the first live run proved it: declared further down, the cleanup hit a
      temporal-dead-zone ReferenceError that the .catch swallowed silently. */
-  const BROAD_CATS = new Set(['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Accessories', 'Winter', 'Other']);
+  const BROAD_CATS = new Set(['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Perfumes', 'Cat Food', 'Bags & Shoes', 'Jewelry', 'Accessories', 'Winter', 'Mom & Baby', 'Other']);
 
   /* r131/r132: clean up EXISTING catalog rows FIRST — titles (rating/discount
      junk like "13% OFF (Reviews) 0 0.0/5 Rated …") and categories — so the
@@ -818,6 +832,34 @@ async function sitemapTargets(seed, page) {
      crawl exhausting the run budget. Update-only; nothing is deleted; new
      imports are already clean at insert time. */
   await normalizeCategories().catch((e) => { log.warn(`Category cleanup skipped: ${e && e.message}`); });
+  await (async function normalizeDescriptions() {
+    /* r136: ONE IMAGE PER PRODUCT — strip <img> (and any other HTML) tags out
+       of stored descriptions so a product page shows only its own picture. */
+    if (DRY_RUN) return;
+    const bad = [];
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const { data } = await safeDb(sb.from('products').select('id,description').eq('store_id', store.id).range(from, from + 999), 'description read');
+      const rows = data || [];
+      all.push(...rows);
+      if (rows.length < 1000 || all.length >= 20000) break;
+      from += 1000;
+    }
+    for (const r of all) {
+      const dv = String(r.description || '');
+      if (/<[a-z][\s\S]*>/i.test(dv)) {
+        bad.push({ id: r.id, d: dv.replace(/<img[^>]*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
+      }
+    }
+    if (!bad.length) { log.info('Description check: OK \u2014 no product description carries extra images.'); return; }
+    let fixed = 0;
+    for (const r of bad) {
+      const up = await safeDb(sb.from('products').update({ description: r.d }).eq('id', r.id), 'description fix');
+      if (!up.error) fixed++;
+    }
+    log.info(`Description cleanup: cleaned ${fixed}/${bad.length} product description(s).`);
+  })().catch((e) => { log.warn(`Description cleanup skipped: ${e && e.message}`); });
   await (async function normalizeTitles() {
     if (DRY_RUN) return;
     const all = [];
@@ -1161,25 +1203,43 @@ async function sitemapTargets(seed, page) {
         const subBroad = broadCat(c.slice(c.indexOf('|') + 1));
         if (BROAD_CATS.has(subBroad) && subBroad !== cat) { cat = subBroad; promoted = true; }
       }
+      /* r136: TITLE WINS — every row is re-sorted by its own title first, so
+         products that landed in the wrong bucket move to the right one. */
+      const tTitle = broadCat(r.title);
+      if (tTitle && BROAD_CATS.has(tTitle) && tTitle !== 'Other' && tTitle !== cat) {
+        let newCat = tTitle;
+        if (newCat === 'Women') {
+          const ws = womenSubOf(r.title);
+          if (ws) newCat = 'Women|' + ws;
+        }
+        if ((newCat === 'Men' || newCat === 'Women') && !newCat.includes('|')) {
+          const ug = undergarmentSubOf(r.title);
+          if (ug) newCat = newCat + '|' + ug;
+        }
+        bad.push({ id: r.id, cat: newCat });
+        continue;
+      }
       if (!BROAD_CATS.has(cat)) {
         let t = broadCat(r.title);
-        if (!t || !BROAD_CATS.has(t)) t = 'Accessories'; /* r133: fallback — Other is for mystery boxes only */
+        if (!t || !BROAD_CATS.has(t)) t = 'Other'; /* r136: random/unmapped titles go to Other */
         bad.push({ id: r.id, cat: t });
       }
       else if (promoted) bad.push({ id: r.id, cat });
       else if (cat === 'Other' && !c.includes('|')) {
-        /* r133: "Other" is reserved for mystery boxes — anything else in Other
-           gets re-mapped by its title (strays land in Accessories). */
-        const t = broadCat(r.title);
-        if (t && t !== 'Other') bad.push({ id: r.id, cat: t }); /* a real bucket */
-        else if (!t) bad.push({ id: r.id, cat: 'Accessories' }); /* maps nowhere — not a mystery box */
-        /* t === 'Other' → the title IS a mystery box — stays in Other */
+        /* r136: Other = mystery boxes AND random/unmatchable titles. Rows whose
+           title maps to a real bucket were already re-sorted by TITLE WINS above;
+           everything left here stays in Other. */
       }
-      else if (cat === 'Women' && !c.includes('|')) {
-        /* r133: refine plain Women rows into Women|Borka & Abaya /
-           Saree & Lehenga / Salwar & Kameez when the title names one. */
-        const ws = womenSubOf(r.title);
+      else if ((cat === 'Women' || cat === 'Men') && !c.includes('|')) {
+        /* r133/r136: refine plain Women rows into Women|Borka & Abaya /
+           Saree & Lehenga / Salwar & Kameez, and plain Men/Women rows into
+           |Undergarments, when the title names one. */
+        const ws = cat === 'Women' ? womenSubOf(r.title) : '';
         if (ws) bad.push({ id: r.id, cat: 'Women|' + ws });
+        else {
+          const ug = undergarmentSubOf(r.title);
+          if (ug) bad.push({ id: r.id, cat: cat + '|' + ug });
+        }
       }
     }
     if (!bad.length) { log.info(`Category check: OK — all ${all.length} product(s) already carry broad categories.`); return; }
