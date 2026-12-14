@@ -128,6 +128,13 @@ function run(cmd, args, extraEnv) {
       log.warn(`No credentials for ${s.id} (${s.userEnv}/${s.passEnv}) — trying the saved session.`);
     }
 
+    /* r135: the official API docs pages are login-only — the bot IS logged in
+       here, so dump the docs into the log to capture the REAL base URL and
+       endpoints (the earlier endpoint guesses never answered with rows). */
+    if (s.id === 'mohasagor' || s.id === 'dropshipping-combd') {
+      run('node', ['api-docs-dump.js', s.id]);
+    }
+
     /* r121: dropshipping.com.bd has an OFFICIAL reseller API — try it FIRST
        (no browser, no blank pages, no bot-blocking). Only scrape if the API
        credentials are absent or the API imports nothing. */
