@@ -5609,6 +5609,23 @@
 
    
 
+    /* r131: storefront pager — visitors page through 24 products at a time instead of loading the whole catalog at once */
+    function dkStorePagerHTML(rootId, total, page) {
+      const pages = Math.max(1, Math.ceil(total / 24));
+      if (pages <= 1) return "";
+      return `<div class="col-span-full flex flex-wrap items-center justify-center gap-2 pt-6"><button type="button" onclick="dkStorePage('${rootId}',${page - 1})" ${page <= 1 ? "disabled" : ""} class="px-4 py-2 rounded-xl text-xs font-extrabold border" style="border-color:var(--dk-border);background:var(--dk-card);color:inherit">&larr; Prev</button><span class="text-xs font-bold dk-muted px-2">Page ${page} of ${pages} · ${total} items</span><button type="button" onclick="dkStorePage('${rootId}',${page + 1})" ${page >= pages ? "disabled" : ""} class="px-4 py-2 rounded-xl text-xs font-extrabold border" style="border-color:var(--dk-border);background:var(--dk-card);color:inherit">Next &rarr;</button></div>`;
+    }
+    window.dkStorePage = function (rootId, n) {
+      const st = (window.dkStorePages || {})[rootId];
+      const grid = document.getElementById("dkGrid-" + rootId);
+      if (!st || !grid || !st.prods || !st.prods.length) return;
+      const pages = Math.max(1, Math.ceil(st.prods.length / 24));
+      st.page = Math.min(pages, Math.max(1, Number(n) || 1));
+      const slice = st.prods.slice((st.page - 1) * 24, st.page * 24);
+      grid.innerHTML = slice.map(st.card).join("") + dkStorePagerHTML(rootId, st.prods.length, st.page);
+      if (n > 1) { const sec = document.getElementById("dk-products-" + rootId); if (sec) { try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_e) {} } }
+    };
+    try { window.dkStorePagerHTML = dkStorePagerHTML; } catch (_e) {}
     function buildStorefrontView(store, products, meta, rootId, context = "live", device = "desktop") {
       const themeName = STORE_THEMES[store.theme] ? store.theme : "Default";
       const th = STORE_THEMES[themeName],
@@ -5650,7 +5667,9 @@
       const story = `<section id="dk-story-${rootId}" class="dk-section"><div class="dk-store-card p-6 sm:p-10 grid lg:grid-cols-2 gap-7 items-center dk-mobile-stack"><div><span class="dk-pill">Our story</span><h2 class="dk-section-title mt-4">A little about our brand</h2><p class="text-sm sm:text-base leading-relaxed dk-muted mt-4">${brandStory}</p></div><div class="rounded-2xl min-h-[180px] grid place-items-center" style="background:linear-gradient(145deg,${palette.accent}20,transparent)"><div class="text-center p-6"><div class="text-5xl">✧</div><b class="block mt-3 text-lg">${storeName}</b><span class="text-xs dk-muted">Made for your everyday</span></div></div></div></section>`;
       const faq = `<section id="dk-faq-${rootId}" class="dk-section"><div class="max-w-3xl mx-auto"><span class="dk-pill">Need to know</span><h2 class="dk-section-title mt-4 mb-6">Frequently asked questions</h2><div class="space-y-3"><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">How do I place an order?</summary><p class="text-sm dk-muted mt-3">Choose a product and use the contact option to reach the store directly.</p></details><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">Which payment methods are available?</summary><p class="text-sm dk-muted mt-3">Contact the seller to confirm current bKash, Nagad, card or cash-on-delivery options.</p></details><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">Where do you deliver?</summary><p class="text-sm dk-muted mt-3">Delivery availability and charges can be confirmed directly with the store.</p></details></div></div></section>`;
       const limitedProducts = context === "preview" ? prods.slice(0, 8) : prods;
-      const finalProducts = limitedProducts.length ? limitedProducts.map(productCard).join("") : productList;
+      /* r131: only the first page of products renders initially — the rest loads page by page when the visitor clicks Next */
+      try { (window.dkStorePages = window.dkStorePages || {})[rootId] = { prods: prods, page: 1, card: productCard }; } catch (_e) {}
+      const finalProducts = limitedProducts.length ? (limitedProducts.slice(0, 24).map(productCard).join("") + dkStorePagerHTML(rootId, limitedProducts.length, 1)) : productList;
       const footer = `<footer class="px-5 sm:px-10 py-10 border-t" style="border-color:var(--dk-border);background:var(--dk-card)"><div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between gap-5"><div><b class="text-lg">${storeName}</b><p class="text-xs dk-muted mt-2">A storefront powered by Dokkanio</p></div><div class="flex flex-wrap gap-4 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></div></div><p class="text-center text-[10px] dk-muted mt-8">Powered by Dokkanio · Fulfillment support by Dokkanio Hub</p></footer>`;
       const featuredOnly = meta.store_mode === "featured" && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
@@ -5659,7 +5678,7 @@
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
         <div id="top-${rootId}">${hero}</div>
         ${trust}
-        <section id="dk-products-${rootId}" class="dk-section"><div class="flex flex-wrap items-end justify-between gap-4 mb-7"><div><span class="dk-pill">Handpicked for you</span><h2 class="dk-section-title mt-3">Bestsellers &amp; favorites</h2><p class="text-sm dk-muted mt-2">Explore the store's current collection.</p></div><span class="text-xs font-bold dk-muted">${prods.length} item${prods.length===1?"":"s"}</span></div><div class="dk-product-grid" data-cols="${maxCols}" style="--dk-cols:${cols}">${finalProducts}</div></section>
+        <section id="dk-products-${rootId}" class="dk-section"><div class="flex flex-wrap items-end justify-between gap-4 mb-7"><div><span class="dk-pill">Handpicked for you</span><h2 class="dk-section-title mt-3">Bestsellers &amp; favorites</h2><p class="text-sm dk-muted mt-2">Explore the store's current collection.</p></div><span class="text-xs font-bold dk-muted">${prods.length} item${prods.length===1?"":"s"}</span></div><div class="dk-product-grid" id="dkGrid-${rootId}" data-cols="${maxCols}" style="--dk-cols:${cols}">${finalProducts}</div></section>
         <section class="dk-section pt-0"><div class="flex items-end justify-between gap-3 mb-5"><div><span class="dk-pill">Discover</span><h2 class="dk-section-title mt-3">Shop by collection</h2></div></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${collectionTiles}</div></section>
         ${story}${faq}${footer}`;
       const background = meta.colors?.bg ? palette.bg : th.bg;
