@@ -178,7 +178,12 @@ async function discoverEndpoint() {
       for (const size of PAGE_SIZES) {
         const url = `${base}${p}${qs}${size ? `&per_page=${size}` : ''}`;
         let r;
-        try { r = await tryFetch(url); } catch (_) { continue; }
+        try {
+          r = await tryFetch(url);
+        } catch (e) {
+          log.info(`API probe: ${base}${p} -> no answer (${e.message})`);
+          continue;
+        }
         let json = null;
         try { json = JSON.parse(r.text); } catch (_) {}
         const rows = findRows(json);
@@ -186,6 +191,7 @@ async function discoverEndpoint() {
           log.info(`API OK: ${url} (status ${r.status}, ${rows.length} rows on first page)`);
           return { base, path: p, perPage: size, firstRows: rows };
         }
+        log.info(`API probe: ${base}${p}${size ? ` per_page=${size}` : ''} -> status ${r.status}, body: ${String(r.text || '').slice(0, 140).replace(/\s+/g, ' ')}`);
       }
     }
   }
