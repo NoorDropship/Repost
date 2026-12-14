@@ -104,7 +104,11 @@ function broadCat(raw) {
   const orig = String(raw || '').trim();
   if (!s) return '';
   const has = (...ws) => ws.some((w) => s.includes(w));
-  if (has('pet ', 'cat food', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
+  /* r131: Perfumes and Cat Food are their own TOP-LEVEL categories —
+     they must win before the Pet Supplies / Health & Beauty lines. */
+  if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food';
+  if (has('perfume', 'fragrance', 'attar', 'cologne', 'eau de')) return 'Perfumes';
+  if (has('pet ', 'dog ', 'dog food', 'bird ', 'aquarium', 'pet supplies')) return 'Pet Supplies';
   if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown')) return 'Women';
   if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion')) return 'Men';
   if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
@@ -184,10 +188,12 @@ function csvToRows(text) {
     const get = (f) => (col[f] !== undefined ? String(cells[col[f]] || '').trim() : '');
     const raw = get('title');
     if (!raw) continue;
-    /* r125: prefer the full name from the URL slug when it says more than the
-       truncated listing name. */
+    /* r125/r130: the portal cuts listing names at 35 chars. The URL slug
+       carries the FULL name (it is generated from the untruncated title), so
+       prefer it whenever the listing name looks truncated (>= 34 chars) or the
+       slug simply says more. */
     const slugTitle = titleFromLink(get('link'));
-    const title = slugTitle.length > raw.length ? slugTitle : raw;
+    const title = slugTitle && (slugTitle.length >= raw.length || raw.length >= 34) ? slugTitle : raw;
     out.push({ title, price: get('price'), image: get('image'), category: get('category'), stock: get('stock'), link: get('link'), description: get('description') });
   }
   return out;
@@ -340,9 +346,23 @@ async function importCsv(csvPath) {
   }
   log.info(`Store already has ${existing.size} matching product title(s) — re-runs update instead of duplicating.`);
 
+  /* r130: a partial import under the old code already stored TRUNCATED
+     35-char titles. Match those by prefix: if no exact title hit exists but a
+     stored title is a truncated beginning of the corrected one, repair that
+     row in place (and drop the extra " (id)" duplicate copies the old run
+     left behind in the catalog). */
+  const repairable = [];
+  for (const p of existing.values()) {
+    const base = norm(String(p.title || '').replace(/\s*\(\d+\)\s*$/, ''));
+    if (base && base.length >= 15) repairable.push({ id: p.id, title: p.title, base });
+  }
+  const removeJunkRow = async (id) => {
+    try { await withTimeout(sb.from('products').delete().eq('id', id), 20000, 'truncate-dup delete'); return true; } catch (_) { return false; }
+  };
+
   const seen = new Set();
   const pending = [];
-  let imported = 0, updated = 0, unchanged = 0, skipped = 0;
+  let imported = 0, updated = 0, unchanged = 0, skipped = 0, repairedCount = 0, removed = 0;
   const flush = async () => {
     if (!pending.length) return;
     const batch = pending.splice(0, pending.length);
@@ -372,14 +392,24 @@ async function importCsv(csvPath) {
       imported++;
       continue;
     }
-    const hit = existing.get(norm(title));
+    const newKey = norm(title);
+    let hit = existing.get(newKey);
+    if (!hit) {
+      const matches = repairable.filter((e) => newKey.length > e.base.length && newKey.startsWith(e.base)).sort((a, b) => b.base.length - a.base.length);
+      if (matches.length) {
+        hit = { id: matches[0].id, price: null, image_url: null, category: null };
+        for (const extra of matches.slice(1)) { if (await removeJunkRow(extra.id)) removed++; }
+      }
+    }
     if (hit) {
-      if (hit.price !== sell || String(hit.image_url || '') !== image || (category && hit.category !== category)) {
+      const repaired = hit.price === null; /* r130: prefix-matched a truncated row */
+      if (repaired || hit.price !== sell || String(hit.image_url || '') !== image || (category && hit.category !== category)) {
         const patch = { price: sell, image_url: image };
+        if (repaired) patch.title = title; /* replace the truncated 35-char name with the full one */
         if (category) patch.category = category;
         if (row.description) patch.description = row.description;
         await withTimeout(sb.from('products').update(patch).eq('id', hit.id), 20000, 'product update').catch(() => {});
-        updated++;
+        if (repaired) { repairedCount++; existing.set(newKey, { id: hit.id, price: sell, image_url: image, category }); } else updated++;
       } else unchanged++;
     } else {
       pending.push({ store_id: store.id, title, price: sell, image_url: image, description: row.description || '', category });
@@ -400,7 +430,7 @@ async function importCsv(csvPath) {
     await syncMohasagorStock(sb, store, rows);
   }
 
-  log.info(`DONE: ${imported} new, ${updated} updated, ${unchanged} unchanged, ${skipped} skipped${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);
+  log.info(`DONE: ${imported} new, ${updated} updated, ${unchanged} unchanged, ${skipped} skipped${repairedCount || removed ? `, ${repairedCount} truncated title(s) repaired, ${removed} duplicate junk row(s) removed` : ''}${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);
 }
 
 (async () => {
