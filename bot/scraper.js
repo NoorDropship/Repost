@@ -133,9 +133,23 @@ function normalizeFancy(s) {
   return out;
 }
 
+/* r131: banglashoppers embeds rating/discount snippets INSIDE the product link
+   text ("13% OFF (Reviews) 0 0.0/5 Rated 0.0 out of 5 from 0 reviews") — strip
+   them so titles are just the product name. Also used to clean rows already in
+   the DB (titleJunk) without touching prices that are part of real names. */
+function titleJunk(s) {
+  return String(s || '')
+    .replace(/rated\s+\d+(?:\.\d+)?\s+out\s+of\s+5(?:\s+from\s+\d+\s+reviews?)?/gi, ' ')
+    .replace(/\d+(?:\.\d+)?\s*\/\s*5/g, ' ')
+    .replace(/\(reviews?\)\s*[:\-]?\s*\d*/gi, ' ')
+    .replace(/\d+\s*%\s*off/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Clean a product title: strip leaked prices, "Sold 1417" counts and trailing junk */
 function cleanTitle(t) {
-  let s = normalizeFancy(t);
+  let s = titleJunk(normalizeFancy(t));
   s = s.replace(/\bSold\b[\s\S]*$/i, ' ');
   s = s.replace(/\bsold\s*[\d০-৯,]+/gi, ' ');
   const pm = s.match(/(?:৳|\bTk\b|\bTK\b|\bটাকা\b)/);
@@ -670,7 +684,13 @@ async function sitemapTargets(seed, page) {
     for (let from = 0; ; from += 1000) {
       const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title cache read');
       const rows = data || [];
-      for (const r of rows) storeTitles.set(norm(r.title), { id: r.id, title: String(r.title || '') });
+      for (const r of rows) {
+        const e = { id: r.id, title: String(r.title || '') };
+        const k = norm(e.title);
+        storeTitles.set(k, e);
+        const ck = norm(titleJunk(e.title)); /* r131: rows polluted with "13% OFF (Reviews) 0 ..." junk are findable by their clean name */
+        if (ck && ck !== k && ck.length >= 15 && !storeTitles.has(ck)) storeTitles.set(ck, e);
+      }
       if (rows.length < 1000 || storeTitles.size >= 20000) break;
     }
     return storeTitles;
@@ -716,7 +736,9 @@ async function sitemapTargets(seed, page) {
         const titles = await loadStoreTitles();
         let repair = null;
         if (key.length >= 15) {
-          for (const [k, v] of titles) {
+          const hit = titles.get(key);
+          if (hit && norm(hit.title) !== key) repair = hit; /* polluted row found by its clean name — update it with the full clean title */
+          for (const [k, v] of (!repair ? titles : [])) {
             if (key.length > k.length && k.length >= 15 && key.startsWith(k) && (!repair || k.length > norm(repair.title).length)) repair = v;
           }
         }
@@ -1090,6 +1112,31 @@ async function sitemapTargets(seed, page) {
     log.info(`Category cleanup: re-mapped ${fixed}/${bad.length} product(s) into the broad categories.`);
   }
   await normalizeCategories().catch(() => {});
+
+  /* r131: title cleanup — rows already imported with rating/discount junk
+     baked into the title ("13% OFF (Reviews) 0 0.0/5 Rated …") get the junk
+     stripped. Update-only; nothing is deleted. */
+  await (async function normalizeTitles() {
+    if (DRY_RUN) return;
+    const all = [];
+    let from = 0;
+    for (;;) {
+      const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title read');
+      const rows = data || [];
+      all.push(...rows);
+      if (rows.length < 1000 || all.length >= 20000) break;
+      from += 1000;
+    }
+    let fixed = 0;
+    for (const r of all) {
+      const nt = titleJunk(r.title);
+      if (nt && nt !== String(r.title || '').trim()) {
+        const up = await safeDb(sb.from('products').update({ title: nt }).eq('id', r.id), 'title fix');
+        if (!up.error) fixed++;
+      }
+    }
+    if (fixed) log.info(`Title cleanup: cleaned ${fixed} product title(s) (rating/discount junk removed).`);
+  })().catch(() => {});
 
   log.info(`Done. new=${imported} updated=${updated} skipped=${skipped}${DRY_RUN ? ' (DRY RUN — nothing was written)' : ''}`);
 })();
