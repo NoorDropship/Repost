@@ -4047,10 +4047,13 @@
        polluting the filter list with supplier junk labels. */
     const DK_BROAD_CATS = ['Electronics', 'Men', 'Women', 'Kids & Toys', 'Home & Kitchen', 'Health & Beauty', 'Food', 'Pet Supplies', 'Bags & Shoes', 'Accessories', 'Winter', 'Other'];
     function dkCleanCat(cat, title) {
-      const c = dkBroadCat(cat);
-      if (DK_BROAD_CATS.indexOf(c) >= 0) return c;
-      const t = dkBroadCat(title || '');
-      return DK_BROAD_CATS.indexOf(t) >= 0 ? t : 'Other';
+      const parts = String(cat || '').split('|');
+      let c = dkBroadCat(parts[0]);
+      if (DK_BROAD_CATS.indexOf(c) < 0) c = dkBroadCat(title || '');
+      if (DK_BROAD_CATS.indexOf(c) < 0) return 'Other';
+      const sub = String(parts[1] || '').trim();
+      if (!sub || sub.length > 40 || sub.toLowerCase() === c.toLowerCase()) return c;
+      return c + '|' + sub; /* r130: keep the supplier's sub-category (e.g. Health & Beauty|Perfumes) */
     }
     try { window.dkCleanCat = dkCleanCat; } catch (_e) {}
     /* r129: fetch EVERY catalog product, not just the newest 500 — paginate
@@ -4093,12 +4096,30 @@
     }
     function dkSupCatCats() { /* r102: buttons with counts — easy category picking */
       const counts = {};
-      dkSupCatProducts.forEach((p) => { const c = String(p.category || '').trim(); if (c) counts[c] = (counts[c] || 0) + 1; });
+      dkSupCatProducts.forEach((p) => { const c = String(p.category || '').split('|')[0].trim(); if (c) counts[c] = (counts[c] || 0) + 1; });
       return ['All'].concat(Object.keys(counts)).map((name) => ({ name, count: name === 'All' ? dkSupCatProducts.length : counts[name] }));
     }
+    var dkSupCatSub = 'All'; /* r130: second dropdown — sub-categories inside the chosen broad category */
+    function dkSupCatSubs() {
+      const counts = new Map();
+      dkSupCatProducts.forEach((p) => {
+        const parts = String(p.category || '').split('|');
+        if ((parts[0] || '').trim() !== dkSupCat || !parts[1]) return;
+        const s = parts[1].trim();
+        counts.set(s, (counts.get(s) || 0) + 1);
+      });
+      return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    }
+    function dkSupCatSetSub(s) { dkSupCatSub = s; dkSupCatPage = 1; renderCatalog(); renderDashCatalog(); }
     function dkSupCatFiltered(q) {
       const s = (q || '').toLowerCase();
-      return dkSupCatProducts.filter((p) => (dkSupCat === 'All' || p.category === dkSupCat) && (p.title + ' ' + (p.category || '')).toLowerCase().includes(s));
+      return dkSupCatProducts.filter((p) => {
+        const parts = String(p.category || '').split('|');
+        const cat = (parts[0] || '').trim(), sub = (parts[1] || '').trim();
+        if (dkSupCat !== 'All' && cat !== dkSupCat) return false;
+        if (dkSupCat !== 'All' && dkSupCatSub !== 'All' && sub !== dkSupCatSub) return false;
+        return (p.title + ' ' + (p.category || '')).toLowerCase().includes(s);
+      });
     }
     function dkSupCatCardHTML(p, inDash) {
       const m = dkSupCatMarkup();
@@ -4111,7 +4132,7 @@
       return `
         <article class="${cardCls}">
           <div class="relative bg-slate-50/70 h-28 sm:h-36 overflow-hidden">${img}
-            <span class="absolute right-2 top-2 z-10 inline-flex items-center gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[70%] truncate"><i class="w-1.5 h-1.5 rounded-full grad"></i>${p.category || 'Supplier'}</span>
+            <span class="absolute right-2 top-2 z-10 inline-flex items-center gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[70%] truncate"><i class="w-1.5 h-1.5 rounded-full grad"></i>${String(p.category || 'Supplier').split('|').join(' › ')}</span>
           </div>
           <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
@@ -4130,12 +4151,28 @@
       if ($('grid')) dkSupCatRenderGrid('grid', 'search', false);
       if ($('dashGrid')) dkSupCatRenderGrid('dashGrid', 'dashSearch', true);
     }
-    function dkSupCatSetCat(c) { dkSupCat = c; renderCatalog(); renderDashCatalog(); }
+    function dkSupCatSetCat(c) { dkSupCat = c; dkSupCatSub = 'All'; dkSupCatPage = 1; renderCatalog(); renderDashCatalog(); }
+    var dkSupCatPage = 1; /* r130: pages — only a few products per page, pick more pages to see the rest */
+    var DK_SUP_CAT_PAGE_SIZE = 24;
+    function dkSupCatSetPage(n) { dkSupCatPage = Math.max(1, Number(n) || 1); renderCatalog(); renderDashCatalog(); }
+    function dkSupCatPagerHTML(total) {
+      const pages = Math.max(1, Math.ceil(total / DK_SUP_CAT_PAGE_SIZE));
+      if (pages <= 1) return '';
+      const prev = `<button onclick="dkSupCatSetPage(${dkSupCatPage - 1})" ${dkSupCatPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 disabled:opacity-40">&larr; Prev</button>`;
+      const next = `<button onclick="dkSupCatSetPage(${dkSupCatPage + 1})" ${dkSupCatPage >= pages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 disabled:opacity-40">Next &rarr;</button>`;
+      const nums = [];
+      const from = Math.max(1, Math.min(dkSupCatPage - 2, pages - 4));
+      for (let i = from; i <= Math.min(pages, from + 4); i++) nums.push(`<button onclick="dkSupCatSetPage(${i})" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${i === dkSupCatPage ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-700'}">${i}</button>`);
+      return `<div class="col-span-full flex flex-wrap items-center justify-center gap-1.5 pt-3">${prev}${nums.join('')}${next}<span class="text-xs text-slate-500 ml-2">Page ${dkSupCatPage} of ${pages} · ${total} products</span></div>`;
+    }
     function dkSupCatRenderGrid(gridId, searchId, inDash) {
       if (!$(gridId)) return;
       const q = ($(searchId) && $(searchId).value) || '';
       const list = dkSupCatFiltered(q);
-      $(gridId).innerHTML = list.length ? list.map((p) => dkSupCatCardHTML(p, inDash)).join('') : `<p class="col-span-full text-slate-500">No products match.</p>`;
+      const pages = Math.max(1, Math.ceil(list.length / DK_SUP_CAT_PAGE_SIZE));
+      if (dkSupCatPage > pages) dkSupCatPage = pages;
+      const slice = list.slice((dkSupCatPage - 1) * DK_SUP_CAT_PAGE_SIZE, dkSupCatPage * DK_SUP_CAT_PAGE_SIZE);
+      $(gridId).innerHTML = slice.length ? slice.map((p) => dkSupCatCardHTML(p, inDash)).join('') + dkSupCatPagerHTML(list.length) : `<p class="col-span-full text-slate-500">No products match.</p>`;
     }
     function dkSupCatRenderInto(filtersId, gridId, searchId, inDash) {
       if (!$(gridId)) return;
@@ -4151,10 +4188,15 @@
       }
       if ($(filtersId)) { /* r103: simple dropdown category picker (like the supplier site) — no markup shown anywhere */
         const allBtn = `<button onclick="dkSupCatImportAll();" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">⬇ Import all (${dkSupCatFiltered('').length})</button>`;
+        const subs = dkSupCatSubs();
+        const subSel = (dkSupCat !== 'All' && subs.length) ? `<select onchange="dkSupCatSetSub(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
+          `<option value="All" ${dkSupCatSub === 'All' ? 'selected' : ''}>All ${dkSupCat} (${dkSupCatFiltered('').length})</option>` +
+          subs.map(([n, c]) => `<option value="${String(n).replace(/"/g, '&quot;')}" ${n === dkSupCatSub ? 'selected' : ''}>${n} (${c})</option>`).join('') +
+          `</select>` : '';
         $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">` +
           `<select onchange="dkSupCatSetCat(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
           dkSupCatCats().map((c) => `<option value="${String(c.name).replace(/"/g, '&quot;')}" ${c.name === dkSupCat ? 'selected' : ''}>${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</option>`).join('') +
-          `</select>` + allBtn + `</div>`;
+          `</select>` + subSel + allBtn + `</div>`;
       }
       dkSupCatRenderGrid(gridId, searchId, inDash);
     }
@@ -4176,7 +4218,7 @@
           const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
           if (dup) { dups++; continue; }
-          const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
+          const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
           let ins = await sb.from('products').insert([payload]).select('id');
           if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
             delete payload.category; /* category column not added yet — import without it */
@@ -4284,14 +4326,14 @@
       dkSupCatLoad().then(() => dkSupCatRenderInto('filters', 'grid', 'search', false));
       dkSupCatRenderInto('filters', 'grid', 'search', false);
     }
-    $("search").oninput = renderCatalog;
+    $("search").oninput = () => { dkSupCatPage = 1; renderCatalog(); };
 
     function renderDashCatalog() { /* r101: live supplier catalog replaced the demo catalog */
       if (!$("dashGrid")) return;
       dkSupCatLoad().then(() => dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true));
       dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true);
     }
-    $("dashSearch").oninput = renderDashCatalog;
+    $("dashSearch").oninput = () => { dkSupCatPage = 1; renderDashCatalog(); };
 
     /* ---------- r85: SMART DROPSHOP BD LIVE API — real products from https://smartdropshopbdapi.rsmtechworld.com ---------- */
     var sdsProducts = [], sdsSource = 'dk', sdsLoading = false, sdsErr = ''; /* r87: back to two-source catalog (user's request) */
@@ -6170,7 +6212,7 @@
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
               if (dup) { reply(true, { duplicate: true }); return; }
-              const payload = { store_id: currentStore.id, title, price: sell, image_url: String(d.image_url || ''), description: String(d.description || '').slice(0, 4000), category: String(d.category || '').slice(0, 60) };
+              const payload = { store_id: currentStore.id, title, price: sell, image_url: String(d.image_url || ''), description: String(d.description || '').slice(0, 4000), category: String(d.category || '').split('|')[0].trim().slice(0, 60) };
               let ins = await sb.from('products').insert([payload]).select('id');
               if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
                 delete payload.category; // category column not added yet — import without it

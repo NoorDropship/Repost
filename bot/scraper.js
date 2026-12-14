@@ -589,7 +589,7 @@ async function sitemapTargets(seed, page) {
     const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
     if (menish) return 'Men';
     if (has('kid', 'baby', 'toy', 'doll', 'child')) return 'Kids & Toys';
-    if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
+    if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
     if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'pot', 'pan', 'blender', 'furniture', 'decor', 'lifestyle', 'mug', 'bottle', 'flask', 'curtain')) return 'Home & Kitchen';
     /* r123: + cosmetics/hair/oral words from banglashoppers' category tree
        (Lipstick, Foundation, Blush, Mascara, Shampoo, Vitamins… all belong in
@@ -600,6 +600,23 @@ async function sitemapTargets(seed, page) {
     if (has('watch', 'belt', 'sunglass', 'jewel', 'ornament', 'cap', 'hat', 'glass')) return 'Accessories';
     if (has('winter', 'scarf', 'muffler', 'glove', 'shawl')) return 'Winter';
     return orig;
+  }
+
+  /* r130: SUB-CATEGORIES — the supplier's own page label is the natural
+     sub-category ("Face Makeup", "Perfumes", "Cat Food"). Stored as
+     "Broad|Sub" so the UI can offer a second dropdown while the broad
+     bucket stays the primary filter. Generic labels (Featured, Home, Sale…)
+     and labels that just repeat the broad name carry no sub. */
+  const SUB_STOP = /^(featured|home|homepage|shop|all|new|new arrivals|sale|offers?|best sellers?|popular|trending|top|special|products?|categories?|brand|brands)$/i;
+  function subCatOf(rawLabel, broad) {
+    const label = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+    if (!label) return '';
+    if (SUB_STOP.test(label)) return '';
+    if (/\d{2,}/.test(label) || /tk|৳|price/i.test(label)) return '';
+    if (label.length < 3 || label.length > 40) return '';
+    const sub = label.replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+    if (!sub || sub.toLowerCase() === String(broad || '').toLowerCase()) return '';
+    return sub;
   }
 
   /* r109: every database call gets a 20s deadline too — a stalled network
@@ -614,7 +631,10 @@ async function sitemapTargets(seed, page) {
     });
 
   async function upsertRows(rows, category) {
+    const rawLabel = category;
     category = broadCat(category); /* r104: store broad, simple category names */
+    const sub = subCatOf(rawLabel, category); /* r130: keep the supplier's own sub-label */
+    if (sub) category = `${category}|${sub}`;
     for (const row of rows) {
       if (imported + updated >= MAX_TOTAL) return;
       const title = String(row.title || '').trim();
@@ -972,7 +992,8 @@ async function sitemapTargets(seed, page) {
       if (rows.length < 1000 || all.length >= 20000) break;
       from += 1000;
     }
-    const bad = all.filter((r) => !BROAD_CATS.has(String(r.category || '').trim()));
+    /* r130: categories may now be "Broad|Sub" — only the part before | must be a broad bucket. */
+    const bad = all.filter((r) => !BROAD_CATS.has(String(r.category || '').split('|')[0].trim()));
     if (!bad.length) { log.info(`Category check: OK — all ${all.length} product(s) already carry broad categories.`); return; }
     let fixed = 0;
     for (const r of bad) {
