@@ -154,11 +154,22 @@
 
     .hero-kw-pill {
       display: inline-block;
-      padding: 0 .35em;
-      border-radius: .45rem;
+      padding: .06em .42em .1em;
+      margin: .12em 0;
+      border-radius: .5rem;
       background: rgba(255, 255, 255, .16);
       border: 1px solid rgba(255, 255, 255, .32);
-      backdrop-filter: blur(8px)
+      backdrop-filter: blur(8px);
+      max-width: 100%;
+      line-height: 1.3;
+      vertical-align: baseline;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone
+    }
+
+    .hero-kw-pill .hero-kw {
+      font-size: .82em;
+      letter-spacing: .01em
     }
 
     .view {
@@ -1949,6 +1960,41 @@
         border: 1px solid var(--glass-border, rgba(255,255,255,0.30)); border-radius: 999px; padding: 5px 11px; white-space: nowrap;
       }
       #view-product .dk-trust-pill::before, .dk-feat-detail .dk-trust-pill::before { content: '\2713\0020'; opacity: 0.75; }
+      /* r147: conversion info block — theme-driven product info that sells */
+      #view-product .dk-convert, .dk-feat-detail .dk-convert {
+        margin-top: 16px;
+        padding-top: 13px;
+        border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+      }
+      #view-product .dk-convert-title, .dk-feat-detail .dk-convert-title {
+        font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+        color: var(--ink-muted, rgba(255,255,255,0.78)); margin-bottom: 9px;
+      }
+      #view-product .dk-convert-grid, .dk-feat-detail .dk-convert-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-bottom: 11px;
+      }
+      #view-product .dk-convert-grid span, .dk-feat-detail .dk-convert-grid span {
+        font-size: 12.5px; line-height: 1.45; color: var(--ink, #ffffff);
+        font-family: var(--font-body, inherit);
+      }
+      #view-product .dk-convert-grid span::before, .dk-feat-detail .dk-convert-grid span::before {
+        content: '\2713\0020'; color: var(--accent, #ffffff); font-weight: 800;
+      }
+      #view-product .dk-convert-steps, .dk-feat-detail .dk-convert-steps { display: flex; gap: 6px; }
+      #view-product .dk-convert-steps span, .dk-feat-detail .dk-convert-steps span {
+        flex: 1; text-align: center; font-size: 10.5px; letter-spacing: 0.02em;
+        color: var(--ink-muted, rgba(255,255,255,0.78));
+        border: 1px solid var(--glass-border, rgba(255,255,255,0.30));
+        border-radius: 999px; padding: 5px 4px; white-space: nowrap;
+        font-family: var(--font-body, inherit);
+      }
+      #view-product .dk-convert-steps b, .dk-feat-detail .dk-convert-steps b {
+        color: var(--accent, #ffffff); margin-right: 4px;
+      }
+      @media (max-width: 640px) {
+        #view-product .dk-convert-grid, .dk-feat-detail .dk-convert-grid { grid-template-columns: 1fr !important; }
+        #view-product .dk-convert-steps span, .dk-feat-detail .dk-convert-steps span { font-size: 9.5px !important; padding: 4px 3px !important; }
+      }
       @media (max-width: 960px) {
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { grid-template-columns: 1fr !important; }
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { gap: 14px !important; }
@@ -6885,6 +6931,20 @@
                   '<span class="dk-trust-pill">Quality Checked</span>' +
                 '</div>' +
                 '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Buy Now</button>' +
+                '<div class="dk-convert">' +
+                      '<div class="dk-convert-title">Why order with confidence</div>' +
+                      '<div class="dk-convert-grid">' +
+                        '<span>Quality-checked before dispatch</span>' +
+                        '<span>Delivery to all 64 districts</span>' +
+                        '<span>bKash, Nagad, Card or Cash on Delivery</span>' +
+                        '<span>Friendly support for every order</span>' +
+                      '</div>' +
+                      '<div class="dk-convert-steps">' +
+                        '<span><b>1</b> Pick options</span>' +
+                        '<span><b>2</b> Place your order</span>' +
+                        '<span><b>3</b> Pay your way</span>' +
+                      '</div>' +
+                    '</div>' +
               '</div>' +
             '</div>' +
           '</section>';
@@ -6955,6 +7015,20 @@
                       '<span class="dk-trust-pill">Quality Checked</span>' +
                     '</div>' +
                     '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center; margin-top:auto;">Proceed to Aesthetic Checkout</button>' +
+                    '<div class="dk-convert">' +
+                        '<div class="dk-convert-title">Why order with confidence</div>' +
+                        '<div class="dk-convert-grid">' +
+                          '<span>Quality-checked before dispatch</span>' +
+                          '<span>Delivery to all 64 districts</span>' +
+                          '<span>bKash, Nagad, Card or Cash on Delivery</span>' +
+                          '<span>Friendly support for every order</span>' +
+                        '</div>' +
+                        '<div class="dk-convert-steps">' +
+                          '<span><b>1</b> Pick options</span>' +
+                          '<span><b>2</b> Place your order</span>' +
+                          '<span><b>3</b> Pay your way</span>' +
+                        '</div>' +
+                    '</div>' +
                   '</div>' +
                 '</div>' +
               '</section>' +
