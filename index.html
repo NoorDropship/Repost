@@ -5361,12 +5361,22 @@
       }
     }
 
+        /* r165: the store editor ships with legacy demo content ("Atelier Dokkanio"); if a save
+       goes through while the editor is showing its demo state, that content must never
+       overwrite a real store's name, hero or banner */
+    const DK_EDITOR_DEMO = {
+      nameRe: /^atelier dokkanio$/i,
+      headline: 'Objects crafted for quiet permanence.',
+      sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.',
+      cta: 'Explore Collection',
+      bannerPrefix: 'data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwkQDggJCQkNCwgHCA0ICAcHCBEJDQkNFxMZGBYTFhUaHysjGh0oHRUWJTUlKC0vMjIyGSI4PTcwPCsxMi8'
+    };
     async function saveStoreToSupabase(showMsg = true) {
       try { await ensureStoreRecord(); } catch (err) { toast("Store error: " + (err.message || err)); return false; }
 
       const sbNameVal = $("sbStoreName")?.value.trim();
       const sbSlugVal = $("sbSlug")?.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-      if (sbNameVal) currentStore.store_name = sbNameVal;
+      if (sbNameVal && !DK_EDITOR_DEMO.nameRe.test(sbNameVal)) currentStore.store_name = sbNameVal; /* r165: the editor's demo name can never rename a real store */
       if (sbSlugVal) currentStore.slug = sbSlugVal;
       if ($("sbBkash")?.value.trim()) currentStore.bkash_number = $("sbBkash").value.trim();
       if ($("sbNagad")?.value.trim()) currentStore.nagad_number = $("sbNagad").value.trim();
@@ -5382,7 +5392,7 @@
       }
       currentStore.slug = nextSlug;
       if ($("sbLogoUrl")?.value.trim()) storeMeta.logo_url = $("sbLogoUrl").value.trim();
-      if ($("sbBannerUrl")?.value.trim()) storeMeta.banner_url = $("sbBannerUrl").value.trim();
+      if ($("sbBannerUrl")?.value.trim() && !$("sbBannerUrl").value.trim().startsWith(DK_EDITOR_DEMO.bannerPrefix)) storeMeta.banner_url = $("sbBannerUrl").value.trim(); /* r165: demo banner fingerprint rejected */
       if ($("sbHeroHeadline")?.value.trim()) storeMeta.hero_headline = $("sbHeroHeadline").value.trim();
       if ($("sbHeroSub")?.value.trim()) storeMeta.hero_sub = $("sbHeroSub").value.trim();
       if ($("sbCtaText")?.value.trim()) storeMeta.cta_text = $("sbCtaText").value.trim();
@@ -6642,10 +6652,11 @@
         if (d.type === 'dokkanio-studio-save-preview' && d.config) {
           try {
             if (typeof storeMeta !== 'undefined' && storeMeta) {
-              if (d.config.heroHeadline) storeMeta.hero_headline = String(d.config.heroHeadline);
-              if (d.config.heroSub) storeMeta.hero_sub = String(d.config.heroSub);
-              if (d.config.ctaText) storeMeta.cta_text = String(d.config.ctaText);
-              if (typeof d.config.heroPhoto === 'string') storeMeta.banner_url = String(d.config.heroPhoto).trim();
+              /* r165: reject the editor's legacy demo content - it must never overwrite a real store */
+              if (d.config.heroHeadline && String(d.config.heroHeadline).trim() !== DK_EDITOR_DEMO.headline) storeMeta.hero_headline = String(d.config.heroHeadline);
+              if (d.config.heroSub && String(d.config.heroSub).trim() !== DK_EDITOR_DEMO.sub) storeMeta.hero_sub = String(d.config.heroSub);
+              if (d.config.ctaText && String(d.config.ctaText).trim() !== DK_EDITOR_DEMO.cta) storeMeta.cta_text = String(d.config.ctaText);
+              if (typeof d.config.heroPhoto === 'string' && !String(d.config.heroPhoto).trim().startsWith(DK_EDITOR_DEMO.bannerPrefix)) storeMeta.banner_url = String(d.config.heroPhoto).trim();
               if (typeof d.config.storeCategory === 'string') storeMeta.store_category = String(d.config.storeCategory).slice(0, 24);
               try { if (typeof d.config.sectionsOff === 'string') storeMeta.sections_off = JSON.parse(d.config.sectionsOff) || {}; } catch (_e3) {}
               if (d.config.dkVars && typeof d.config.dkVars === 'object') {
@@ -6656,7 +6667,7 @@
                 Object.keys(metaField).forEach(elId => { const el = $(elId); if (el) el.value = storeMeta[metaField[elId]] || ''; });
               } catch (_e2) {}
               try {
-                if (d.config.storeName != null && String(d.config.storeName).trim() && typeof currentStore !== 'undefined' && currentStore) {
+                if (d.config.storeName != null && String(d.config.storeName).trim() && !DK_EDITOR_DEMO.nameRe.test(String(d.config.storeName).trim()) && typeof currentStore !== 'undefined' && currentStore) { /* r165 */
                   currentStore.store_name = String(d.config.storeName).trim().slice(0, 60);
                   const snEl = $('sbStoreName'); if (snEl) snEl.value = currentStore.store_name;
                   const usEl = $('uShop'); if (usEl) usEl.textContent = currentStore.store_name;
