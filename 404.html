@@ -2867,6 +2867,7 @@
           <input id="aPay" required data-i18n-ph="payPh" placeholder="bKash / Nagad number (01XXXXXXXXX)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aPass" type="password" required minlength="6" data-i18n-ph="passPh" placeholder="Password (min 6 chars)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <button id="aSubmit" class="grad text-white font-bold w-full py-3 rounded-xl">Login</button>
+          <p id="aVerifyNote" class="hidden text-xs leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">📬 <b>Verify your email to activate your store.</b> We sent a link to your email — click it (check spam too), then Login here. Didn't get it? <button type="button" id="aResendBtn" class="font-bold underline">Resend email</button></p>
         </form>
       </div>
     </div>
@@ -4960,6 +4961,25 @@
       toast("Seller Demo Dashboard loaded!");
     }
 
+    function showVerifyNotice(email) {
+      const note = $("aVerifyNote");
+      if (!note) { toast("Check your email — we sent a verification link. Click it, then Login here."); return; }
+      note.dataset.email = email || "";
+      note.classList.remove("hidden");
+    }
+    async function resendVerifyEmail() {
+      const note = $("aVerifyNote");
+      const email = (note && note.dataset.email) || ($("aEmail") ? $("aEmail").value.trim() : "");
+      if (!email) { toast("Enter your email above first, then press Resend."); return; }
+      try {
+        const { error } = await sb.auth.resend({ type: "signup", email });
+        if (error) throw error;
+        toast("Verification email sent — check your inbox (and spam folder).");
+      } catch (e) {
+        toast("Could not resend: " + (e.message || e));
+      }
+    }
+    if ($("aResendBtn")) $("aResendBtn").onclick = resendVerifyEmail;
     if ($('authForm')) $("authForm").onsubmit = async e => {
       e.preventDefault();
       const isSignup = $("tSignup").classList.contains("text-white");
@@ -4972,12 +4992,6 @@
         toast("Enter a valid bKash / Nagad number (e.g. 01712345678).");
         $("aPay").focus();
         return;
-      }
-      if (isSignup && window.dkOtp && window.dkOtp.enabled() && window.dkOtpGate) {
-        let okOtp = true;
-        try { okOtp = await window.dkOtpGate(pay, "Verify your number"); }
-        catch (otpErr) { toast(otpErr && otpErr.message ? otpErr.message : "Verification failed."); return; }
-        if (okOtp !== true) return;
       }
       $("aSubmit").disabled = true;
       $("aSubmit").textContent = "Connecting...";
@@ -5002,8 +5016,8 @@
             await loadSellerWorkspace(data.user, shop, pay);
             toast("Account & Dokkanio Store created!");
           } else {
-            toast("Signup successful! Check email or click Login.");
             openModal("login");
+            showVerifyNotice(email);
           }
         } else {
           const {
@@ -5018,7 +5032,11 @@
           toast("Welcome back to Dokkanio!");
         }
       } catch (err) {
-        toast("Auth error: " + (err.message || err));
+        if (/not confirmed|email_not_confirmed/i.test(String(err.message || err))) {
+          showVerifyNotice(email);
+        } else {
+          toast("Auth error: " + (err.message || err));
+        }
       } finally {
         $("aSubmit").disabled = false;
         $("aSubmit").textContent = isSignup ? t("joinBtn") : t("loginBtn");
