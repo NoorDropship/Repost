@@ -24,7 +24,7 @@
     <meta property="og:url" content="https://dokkanio.com/">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Dokkanio – Launch Your Online Store in 60 Seconds">
-    <meta name="twitter:description" content="Dokkanio — Bangladesh's easiest online store builder. bKash, Nagad, Card and Cash on Delivery.">
+    <meta name="twitter:description" content="Dokkanio — Bangladesh's easiest online store builder. bKash, Nagad and Cash on Delivery.">
     <meta name="twitter:image" content="https://dokkanio.com/logo.jpeg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2142,7 +2142,7 @@
               <h1 id="heroTitleEl" class="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight break-words">
                 Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw-pill"><span class="hero-kw">Sourcing &amp; 64-District COD</span></span>
               </h1>
-              <p data-i18n="heroSub" class="mt-4 sm:mt-5 text-white/90 text-sm sm:text-lg max-w-lg">Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad/Card checkout, and Cash on Delivery across all 64 districts.</p>
+              <p data-i18n="heroSub" class="mt-4 sm:mt-5 text-white/90 text-sm sm:text-lg max-w-lg">Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad checkout, and Cash on Delivery across all 64 districts.</p>
               <div class="mt-6 sm:mt-8 flex flex-wrap gap-3">
                 <button onclick="openModal('signup')" data-i18n="heroCta1" class="bg-white text-indigo-600 font-bold px-5 sm:px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base hover:scale-[1.02] transition">Create Your Free Store</button>
               </div>
@@ -2185,7 +2185,7 @@
               <div class="relative bg-white rounded-2xl border border-slate-200 border-b-4 border-b-indigo-200 shadow-sm p-6 sm:p-8 text-center">
                 <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-2 border-indigo-100 shadow flex items-center justify-center mx-auto text-2xl">📦</span>
                 <h3 data-i18n="step3T" class="mt-5 text-xl font-bold">Accept payments &amp; COD</h3>
-                <p data-i18n="step3D" class="mt-3 text-sm text-slate-600 leading-relaxed">Customers pay via bKash, Nagad, Card or COD—Dokkanio Hub delivers to 64 districts &amp; credits your wallet.</p>
+                <p data-i18n="step3D" class="mt-3 text-sm text-slate-600 leading-relaxed">Customers pay via bKash, Nagad or COD—Dokkanio Hub delivers to 64 districts &amp; credits your wallet.</p>
               </div>
             </div>
             <button onclick="openModal('signup')" data-i18n="getStartedFree" class="mt-10 sm:mt-12 grad text-white font-bold px-8 py-3 rounded-xl shadow-lg">Create Your Free Store</button>
@@ -2512,7 +2512,7 @@
                     <option value="COD">Cash on Delivery (COD)</option>
                     <option value="bKash">bKash</option>
                     <option value="Nagad">Nagad</option>
-                    <option value="Card">Debit / Credit Card</option>
+                    
                   </select>
                 </div>
                 <textarea id="oAddr" required rows="2" data-i18n-ph="custAddrPh" placeholder="Delivery address" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
@@ -2976,13 +2976,13 @@
     <script>
   /* --- ADDITIVE: AI AUTO-INFO (r65) — niche detection + category-aware store copy for EVERY store --- */
   window.DK_AI_NICHES = {
-    electronics: { eyebrow: 'SMART TECH. HONEST PRICES.', headline: 'Smart tech, honest prices.', sub: 'Genuine electronics with warranty-backed quality \u2014 phones, audio, accessories and more, delivered fast across Bangladesh.', cta: 'Shop Electronics', collEyebrow: 'THE TECH SHELF \u2022 LIVE CATALOG', collTitle: 'Featured Electronics', proof: [['Genuine & Warranty-Backed', 'Every device and accessory is quality-checked before listing, with warranty support on covered items \u2014 no grey-market surprises.'], ['Specs You Can Trust', 'Clear, honest details on every product: what is in the box, compatibility, and real performance \u2014 before you order.'], ['Safe, Fast Delivery', 'Securely packaged and shipped to all 64 districts \u2014 pay with bKash, Nagad, Card or Cash on Delivery.']], prodLine: t => 'Genuine ' + t + ' \u2014 quality-checked and ready to ship, with warranty-backed support. Pay with bKash, Nagad, Card or Cash on Delivery, delivered anywhere in Bangladesh.' },
-    furniture: { eyebrow: 'MADE FOR LIVING', headline: 'Furniture that feels like home.', sub: 'Solid, comfortable pieces for every room \u2014 crafted to last, delivered safely to your door across Bangladesh.', cta: 'Shop Furniture', collEyebrow: 'THE SHOWROOM \u2022 LIVE CATALOG', collTitle: 'Featured Furniture', proof: [['Built to Last', 'Solid materials and sturdy craftsmanship on every piece \u2014 made for daily life, not just for show.'], ['Room-Ready Sizes', 'Clear dimensions and honest photos for every item, so you know exactly how it fits your space before you order.'], ['Delivery You Can Count On', 'Careful, secure delivery to all 64 districts \u2014 pay with bKash, Nagad, Card or Cash on Delivery.']], prodLine: t => t + ' \u2014 solid, comfortable and built to last. Clear dimensions, careful packaging, and delivery to your door anywhere in Bangladesh.' },
-    fashion: { eyebrow: 'FRESH DROPS. HONEST FABRICS.', headline: 'Wear the story you want to tell.', sub: 'Fresh drops, honest fabrics, and styles picked for Bangladesh \u2014 delivered to your door.', cta: 'Shop the Collection', collEyebrow: 'THE WARDROBE \u2022 LIVE CATALOG', collTitle: 'Featured Styles', proof: [['Honest Fabrics', 'Real material details and true-to-photo colors on every piece \u2014 what you see is what you wear.'], ['Styles for Bangladesh', 'Cuts and fits picked for local taste and weather, from everyday basics to occasion-ready pieces.'], ['Easy Exchanges', 'Size issue? Exchange support on every order \u2014 bKash, Nagad, Card and Cash on Delivery accepted.']], prodLine: t => t + ' \u2014 honest fabrics, true-to-photo colors and a comfortable fit. Delivered across Bangladesh with bKash, Nagad, Card or Cash on Delivery.' },
-    beauty: { eyebrow: 'GLOW, DELIVERED.', headline: 'Glow that feels like you.', sub: 'Authentic skincare and beauty essentials, sourced with care and shipped fast across Bangladesh.', cta: 'Shop Skincare', collEyebrow: 'THE VANITY SHELF \u2022 LIVE CATALOG', collTitle: 'Featured Skincare', proof: [['100% Authentic', 'Every cream, serum and essential is sourced with care \u2014 authentic products, fresh stock, no imitations.'], ['Routine-Friendly', 'Clear ingredients and usage notes on every listing, so your routine works the way it should.'], ['Fast, Careful Shipping', 'Sealed and protected in transit \u2014 delivered to all 64 districts with bKash, Nagad, Card or COD.']], prodLine: t => t + ' \u2014 100% authentic and sealed for freshness. Clear ingredients, simple usage, and fast delivery across Bangladesh.' },
-    food: { eyebrow: 'BAKED FRESH. GONE FAST.', headline: 'Baked fresh. Gone fast.', sub: 'Small-batch treats and everyday favorites, made to order and packed with love.', cta: 'Order Treats', collEyebrow: 'THE BAKERY COUNTER \u2022 LIVE CATALOG', collTitle: 'Fresh Today', proof: [['Made to Order', 'Everything is prepared fresh in small batches \u2014 never sitting on a shelf, always packed with care.'], ['Safe & Hygienic', 'Clean prep, food-safe packaging, and careful handling from our kitchen to your door.'], ['On-Time Delivery', 'Freshness matters \u2014 quick delivery across Bangladesh with bKash, Nagad, Card or Cash on Delivery.']], prodLine: t => t + ' \u2014 made to order in small batches and packed with care. Fresh to your door across Bangladesh.' },
-    home: { eyebrow: 'EVERY CORNER, CONSIDERED.', headline: 'Make every corner feel like home.', sub: 'Warm, practical pieces that turn your space into your favorite place.', cta: 'Shop Home', collEyebrow: 'THE HOUSE \u2022 LIVE CATALOG', collTitle: 'Featured Home Picks', proof: [['Practical & Warm', 'Pieces chosen for daily living \u2014 useful first, beautiful always.'], ['Quality You Can Feel', 'Sturdy materials and finished details, checked before every dispatch.'], ['Nationwide Delivery', 'Carefully packed and delivered to all 64 districts \u2014 bKash, Nagad, Card or Cash on Delivery.']], prodLine: t => t + ' \u2014 warm, practical and quality-checked, ready to make your space feel like home. Delivered across Bangladesh.' },
-    generic: { eyebrow: 'HAND-PICKED FOR BANGLADESH.', headline: 'Everything you love, one store.', sub: 'Hand-picked products, fair prices, and delivery across Bangladesh \u2014 order in minutes.', cta: 'Shop Now', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, photos, variations and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad, Card and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: t => t + ' \u2014 quality-checked and ready to ship. Pay with bKash, Nagad, Card or Cash on Delivery, delivered anywhere in Bangladesh.' }
+    electronics: { eyebrow: 'SMART TECH. HONEST PRICES.', headline: 'Smart tech, honest prices.', sub: 'Genuine electronics with warranty-backed quality \u2014 phones, audio, accessories and more, delivered fast across Bangladesh.', cta: 'Shop Electronics', collEyebrow: 'THE TECH SHELF \u2022 LIVE CATALOG', collTitle: 'Featured Electronics', proof: [['Genuine & Warranty-Backed', 'Every device and accessory is quality-checked before listing, with warranty support on covered items \u2014 no grey-market surprises.'], ['Specs You Can Trust', 'Clear, honest details on every product: what is in the box, compatibility, and real performance \u2014 before you order.'], ['Safe, Fast Delivery', 'Securely packaged and shipped to all 64 districts \u2014 pay with bKash, Nagad or Cash on Delivery.']], prodLine: t => 'Genuine ' + t + ' \u2014 quality-checked and ready to ship, with warranty-backed support. Pay with bKash, Nagad or Cash on Delivery, delivered anywhere in Bangladesh.' },
+    furniture: { eyebrow: 'MADE FOR LIVING', headline: 'Furniture that feels like home.', sub: 'Solid, comfortable pieces for every room \u2014 crafted to last, delivered safely to your door across Bangladesh.', cta: 'Shop Furniture', collEyebrow: 'THE SHOWROOM \u2022 LIVE CATALOG', collTitle: 'Featured Furniture', proof: [['Built to Last', 'Solid materials and sturdy craftsmanship on every piece \u2014 made for daily life, not just for show.'], ['Room-Ready Sizes', 'Clear dimensions and honest photos for every item, so you know exactly how it fits your space before you order.'], ['Delivery You Can Count On', 'Careful, secure delivery to all 64 districts \u2014 pay with bKash, Nagad or Cash on Delivery.']], prodLine: t => t + ' \u2014 solid, comfortable and built to last. Clear dimensions, careful packaging, and delivery to your door anywhere in Bangladesh.' },
+    fashion: { eyebrow: 'FRESH DROPS. HONEST FABRICS.', headline: 'Wear the story you want to tell.', sub: 'Fresh drops, honest fabrics, and styles picked for Bangladesh \u2014 delivered to your door.', cta: 'Shop the Collection', collEyebrow: 'THE WARDROBE \u2022 LIVE CATALOG', collTitle: 'Featured Styles', proof: [['Honest Fabrics', 'Real material details and true-to-photo colors on every piece \u2014 what you see is what you wear.'], ['Styles for Bangladesh', 'Cuts and fits picked for local taste and weather, from everyday basics to occasion-ready pieces.'], ['Easy Exchanges', 'Size issue? Exchange support on every order \u2014 bKash, Nagad and Cash on Delivery accepted.']], prodLine: t => t + ' \u2014 honest fabrics, true-to-photo colors and a comfortable fit. Delivered across Bangladesh with bKash, Nagad or Cash on Delivery.' },
+    beauty: { eyebrow: 'GLOW, DELIVERED.', headline: 'Glow that feels like you.', sub: 'Authentic skincare and beauty essentials, sourced with care and shipped fast across Bangladesh.', cta: 'Shop Skincare', collEyebrow: 'THE VANITY SHELF \u2022 LIVE CATALOG', collTitle: 'Featured Skincare', proof: [['100% Authentic', 'Every cream, serum and essential is sourced with care \u2014 authentic products, fresh stock, no imitations.'], ['Routine-Friendly', 'Clear ingredients and usage notes on every listing, so your routine works the way it should.'], ['Fast, Careful Shipping', 'Sealed and protected in transit \u2014 delivered to all 64 districts with bKash, Nagad or COD.']], prodLine: t => t + ' \u2014 100% authentic and sealed for freshness. Clear ingredients, simple usage, and fast delivery across Bangladesh.' },
+    food: { eyebrow: 'BAKED FRESH. GONE FAST.', headline: 'Baked fresh. Gone fast.', sub: 'Small-batch treats and everyday favorites, made to order and packed with love.', cta: 'Order Treats', collEyebrow: 'THE BAKERY COUNTER \u2022 LIVE CATALOG', collTitle: 'Fresh Today', proof: [['Made to Order', 'Everything is prepared fresh in small batches \u2014 never sitting on a shelf, always packed with care.'], ['Safe & Hygienic', 'Clean prep, food-safe packaging, and careful handling from our kitchen to your door.'], ['On-Time Delivery', 'Freshness matters \u2014 quick delivery across Bangladesh with bKash, Nagad or Cash on Delivery.']], prodLine: t => t + ' \u2014 made to order in small batches and packed with care. Fresh to your door across Bangladesh.' },
+    home: { eyebrow: 'EVERY CORNER, CONSIDERED.', headline: 'Make every corner feel like home.', sub: 'Warm, practical pieces that turn your space into your favorite place.', cta: 'Shop Home', collEyebrow: 'THE HOUSE \u2022 LIVE CATALOG', collTitle: 'Featured Home Picks', proof: [['Practical & Warm', 'Pieces chosen for daily living \u2014 useful first, beautiful always.'], ['Quality You Can Feel', 'Sturdy materials and finished details, checked before every dispatch.'], ['Nationwide Delivery', 'Carefully packed and delivered to all 64 districts \u2014 bKash, Nagad or Cash on Delivery.']], prodLine: t => t + ' \u2014 warm, practical and quality-checked, ready to make your space feel like home. Delivered across Bangladesh.' },
+    generic: { eyebrow: 'HAND-PICKED FOR BANGLADESH.', headline: 'Everything you love, one store.', sub: 'Hand-picked products, fair prices, and delivery across Bangladesh \u2014 order in minutes.', cta: 'Shop Now', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, photos, variations and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: t => t + ' \u2014 quality-checked and ready to ship. Pay with bKash, Nagad or Cash on Delivery, delivered anywhere in Bangladesh.' }
   };
   window.dkDetectNiche = function (text) {
     const KEYWORDS = {
@@ -3014,7 +3014,7 @@
   try {
     const DK_U_PROOF = [
       ['Nationwide Delivery', 'Delivered to all 64 districts across Bangladesh \u2014 fast, careful shipping right to your door.'],
-      ['Easy Payments', 'Pay with bKash, Nagad, Card or Cash on Delivery \u2014 whatever is easiest for you.'],
+      ['Easy Payments', 'Pay with bKash, Nagad or Cash on Delivery \u2014 whatever is easiest for you.'],
       ['Trusted Support', 'Real help on chat and email whenever you need it \u2014 before and after your order.']
     ];
     Object.keys(window.DK_AI_NICHES).forEach(function (k) { window.DK_AI_NICHES[k].proof = DK_U_PROOF; });
@@ -3481,11 +3481,11 @@
         logoutBtn: "Log Out",
         heroBadgeTop: "Shopify for Bangladesh • yourstore.dokkanio.com",
         heroTitleHTML: 'Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw-pill"><span class="hero-kw">Sourcing &amp; 64-District COD</span></span>',
-        heroSub: "Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad/Card checkout, and Cash on Delivery across all 64 districts.",
+        heroSub: "Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad checkout, and Cash on Delivery across all 64 districts.",
         heroCta1: "Create Your Free Store",
         heroCta2: "Try Seller Demo",
         heroBadge1: "Free Hosting & AI Builder",
-        heroBadge2: "bKash, Nagad, Card & COD",
+        heroBadge2: "bKash, Nagad & COD",
         heroBadge2Val: "All 64 Districts",
         howPre: "Build & scale on",
         howPost: "in 60 seconds",
@@ -3494,7 +3494,7 @@
         step2T: "Source & style with AI",
         step2D: "1-Click import trending products or upload photos, choose a theme, and customize live using the Shopify-like Editor.",
         step3T: "Accept payments & COD",
-        step3D: "Customers pay via bKash, Nagad, Card or COD—Dokkanio Hub delivers to 64 districts & credits your wallet.",
+        step3D: "Customers pay via bKash, Nagad or COD—Dokkanio Hub delivers to 64 districts & credits your wallet.",
         getStartedFree: "Create Your Free Store",
         catPre: "Local Sourcing.",
         catPost: "High Margins.",
@@ -3619,11 +3619,11 @@
         logoutBtn: "লগ আউট",
         heroBadgeTop: "বাংলাদেশের শপিফাই • yourstore.dokkanio.com",
         heroTitleHTML: '<span class="hero-kw">৬০ সেকেন্ডে</span> আপনার <span class="hero-kw">অনলাইন স্টোর</span> চালু করুন সাথে <span class="hero-kw-pill"><span class="hero-kw">সোর্সিং ও ৬৪ জেলায় COD</span></span>',
-        heroSub: "dokkanio.com-এ ফ্রি হোস্টিং, জিরো কোডিং, লোকাল প্রোডাক্ট সোর্সিং, বিকাশ/নগদ/কার্ড চেকআউট এবং সারা বাংলাদেশের ৬৪ জেলায় ক্যাশ অন ডেলিভারিসহ নিজের ব্র্যান্ডেড স্টোর তৈরি করুন।",
+        heroSub: "dokkanio.com-এ ফ্রি হোস্টিং, জিরো কোডিং, লোকাল প্রোডাক্ট সোর্সিং, বিকাশ/নগদ চেকআউট এবং সারা বাংলাদেশের ৬৪ জেলায় ক্যাশ অন ডেলিভারিসহ নিজের ব্র্যান্ডেড স্টোর তৈরি করুন।",
         heroCta1: "ফ্রি স্টোর তৈরি করুন",
         heroCta2: "সেলার ডেমো দেখুন",
         heroBadge1: "ফ্রি হোস্টিং ও AI বিল্ডার",
-        heroBadge2: "বিকাশ, নগদ, কার্ড ও COD",
+        heroBadge2: "বিকাশ, নগদ ও COD",
         heroBadge2Val: "সারা ৬৪ জেলায়",
         howPre: "৬০ সেকেন্ডেই শুরু করুন",
         howPost: "এর সাথে",
@@ -3632,7 +3632,7 @@
         step2T: "সোর্সিং ও AI ডিজাইন",
         step2D: "১-ক্লিকে পণ্য ইম্পোর্ট করুন এবং শপিফাই-স্টাইল এডিটর দিয়ে লাইভ ওয়েবসাইট সাজান।",
         step3T: "পেমেন্ট ও ৬৪ জেলায় COD",
-        step3D: "কাস্টমার বিকাশ, নগদ, কার্ড বা COD-তে অর্ডার করবে—দোকানিও হাব ডেলিভারি দিয়ে আপনার ওয়ালেটে লাভ যোগ করবে।",
+        step3D: "কাস্টমার বিকাশ, নগদ বা COD-তে অর্ডার করবে—দোকানিও হাব ডেলিভারি দিয়ে আপনার ওয়ালেটে লাভ যোগ করবে।",
         getStartedFree: "ফ্রি স্টোর তৈরি করুন",
         catPre: "লোকাল সোর্সিং।",
         catPost: "উচ্চ মুনাফা।",
@@ -3743,7 +3743,7 @@
           ["প্রশ্ন ১: কিভাবে ৬০ সেকেন্ডে দোকানিও স্টোর খুলব?", "ফ্রি সাইন আপ করে ড্যাশবোর্ডের Store Editor থেকে আপনার yourstore.dokkanio.com লিংক সেট করুন।"],
           ["প্রশ্ন ২: শপিফাই বা উকমার্সে পণ্য পাঠানো যাবে?", "হ্যাঁ! ড্যাশবোর্ডের 'Add to Shopify / WooCommerce' বাটনে ক্লিক করে সরাসরি API বা CSV দিয়ে পণ্য যোগ করতে পারবেন।"],
           ["প্রশ্ন ৩: নতুন অ্যাকাউন্ট কি ৳০ লাভ দিয়ে শুরু হয়?", "হ্যাঁ! প্রতিটি নতুন অ্যাকাউন্ট ৳০ ব্যালেন্স ও ০ অর্ডার দিয়ে শুরু হয় এবং আপনার আসল অর্ডারের সাথে ৭ দিনের চার্ট সিঙ্ক হয়।"],
-          ["প্রশ্ন ৪: পেমেন্ট ও ডেলিভারি সুবিধা কি?", "সারা বাংলাদেশের ৬৪ জেলা থেকে কাস্টমার বিকাশ, নগদ, কার্ড বা COD-তে পেমেন্ট করতে পারবে।"]
+          ["প্রশ্ন ৪: পেমেন্ট ও ডেলিভারি সুবিধা কি?", "সারা বাংলাদেশের ৬৪ জেলা থেকে কাস্টমার বিকাশ, নগদ বা COD-তে পেমেন্ট করতে পারবে।"]
         ]
       }
     };
@@ -4633,7 +4633,7 @@
         banner_url: "",
         announcement: "✨ Authentic Products • 64-District COD",
         hero_headline: "Korean Glass Skin Essentials",
-        hero_sub: "Pay via bKash, Nagad, Card or COD across Bangladesh",
+        hero_sub: "Pay via bKash, Nagad or COD across Bangladesh",
         cta_text: "Order Now",
         layout_cols: null
       };
@@ -5678,7 +5678,7 @@
       const featuredOnly = meta.store_mode === "featured" && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
-      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad, Card & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad, Card &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div>` : "";
+      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div>` : "";
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
         <div id="top-${rootId}">${hero}</div>
         ${trust}
@@ -5805,9 +5805,6 @@
       if (method === "bKash" || method === "Nagad") {
         hint.textContent = number ? `Send payment to ${method}: ${number}, then enter the transaction ID below. The seller will verify payment before processing.` : `Ask the seller for their ${method} payment number before sending payment.`;
         trxInput.required = true;
-      } else if (method === "Card") {
-        hint.textContent = "Card processing is not connected. This submits a card-payment request only; do not enter card details here. The seller will contact you to arrange payment.";
-        trxInput.required = false;
       } else {
         hint.textContent = "Pay the seller in cash when your order is delivered.";
         trxInput.required = false;
@@ -5848,7 +5845,7 @@
     }
 
     function installPublicCartPortal() {
-      $("publicStoreMount").insertAdjacentHTML("beforeend", `<div id="publicCartPortal"><button id="publicBagButton" type="button" class="fixed bottom-5 right-5 z-[70] rounded-full bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-xl" aria-label="Open shopping bag">Bag <span id="publicBagCount" class="ml-1 rounded-full bg-white/20 px-2 py-0.5">0</span></button><div id="publicCartOverlay" class="hidden fixed inset-0 z-[90] bg-slate-950/60 p-3 sm:p-6" role="presentation"><section class="ml-auto flex h-full max-h-[850px] w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="publicCartTitle"><header class="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><p class="text-xs font-bold uppercase tracking-widest text-slate-500">${escapeStoreHTML(publicStore.store_name || "Store")}</p><h2 id="publicCartTitle" class="text-xl font-extrabold">Your bag</h2></div><button id="publicCartClose" type="button" class="h-10 w-10 rounded-full border border-slate-200 text-lg" aria-label="Close shopping bag">×</button></header><div id="publicCartLines" class="min-h-0 flex-1 overflow-y-auto px-5"></div><form id="publicCheckoutForm" class="max-h-[58%] overflow-y-auto border-t border-slate-200 bg-slate-50 px-5 py-4"><div class="mb-4 flex items-center justify-between text-sm font-bold"><span>Order total</span><span id="publicCartTotal" class="text-lg">৳0</span></div><div class="grid gap-3"><label class="grid gap-1 text-xs font-bold">Full name<input id="publicCustomerName" name="customer_name" required maxlength="100" autocomplete="name" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><label class="grid gap-1 text-xs font-bold">Phone number<input id="publicCustomerPhone" name="customer_phone" required maxlength="20" inputmode="tel" autocomplete="tel" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><label class="grid gap-1 text-xs font-bold">District<select id="publicCustomerDistrict" name="district" required class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"><option value="">Choose a district</option>${BD_DISTRICTS.map(district => `<option value="${escapeStoreHTML(district)}">${escapeStoreHTML(district)}</option>`).join("")}</select></label><label class="grid gap-1 text-xs font-bold">Delivery address<textarea id="publicCustomerAddress" name="address" required maxlength="500" rows="2" autocomplete="street-address" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></textarea></label><label class="grid gap-1 text-xs font-bold">Payment method<select id="publicPaymentMethod" name="payment_method" required class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Card">Card (arrange with seller)</option><option value="COD">Cash on Delivery</option></select></label><div id="publicPaymentHint" class="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-600" aria-live="polite"></div><label class="grid gap-1 text-xs font-bold">Transaction ID <span class="font-normal text-slate-500">Required for bKash or Nagad</span><input id="publicTrxId" name="trx_id" maxlength="80" autocomplete="off" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><p id="publicCheckoutStatus" class="hidden rounded-xl p-3 text-sm" role="status" aria-live="polite"></p><button id="publicCheckoutButton" type="submit" class="rounded-xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white">Submit order</button><p class="text-[11px] leading-relaxed text-slate-500">Submitting places an order request; payment is verified by the seller. Card details are never collected on this page.</p></div></form></section></div></div>`);
+      $("publicStoreMount").insertAdjacentHTML("beforeend", `<div id="publicCartPortal"><button id="publicBagButton" type="button" class="fixed bottom-5 right-5 z-[70] rounded-full bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-xl" aria-label="Open shopping bag">Bag <span id="publicBagCount" class="ml-1 rounded-full bg-white/20 px-2 py-0.5">0</span></button><div id="publicCartOverlay" class="hidden fixed inset-0 z-[90] bg-slate-950/60 p-3 sm:p-6" role="presentation"><section class="ml-auto flex h-full max-h-[850px] w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="publicCartTitle"><header class="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><p class="text-xs font-bold uppercase tracking-widest text-slate-500">${escapeStoreHTML(publicStore.store_name || "Store")}</p><h2 id="publicCartTitle" class="text-xl font-extrabold">Your bag</h2></div><button id="publicCartClose" type="button" class="h-10 w-10 rounded-full border border-slate-200 text-lg" aria-label="Close shopping bag">×</button></header><div id="publicCartLines" class="min-h-0 flex-1 overflow-y-auto px-5"></div><form id="publicCheckoutForm" class="max-h-[58%] overflow-y-auto border-t border-slate-200 bg-slate-50 px-5 py-4"><div class="mb-4 flex items-center justify-between text-sm font-bold"><span>Order total</span><span id="publicCartTotal" class="text-lg">৳0</span></div><div class="grid gap-3"><label class="grid gap-1 text-xs font-bold">Full name<input id="publicCustomerName" name="customer_name" required maxlength="100" autocomplete="name" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><label class="grid gap-1 text-xs font-bold">Phone number<input id="publicCustomerPhone" name="customer_phone" required maxlength="20" inputmode="tel" autocomplete="tel" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><label class="grid gap-1 text-xs font-bold">District<select id="publicCustomerDistrict" name="district" required class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"><option value="">Choose a district</option>${BD_DISTRICTS.map(district => `<option value="${escapeStoreHTML(district)}">${escapeStoreHTML(district)}</option>`).join("")}</select></label><label class="grid gap-1 text-xs font-bold">Delivery address<textarea id="publicCustomerAddress" name="address" required maxlength="500" rows="2" autocomplete="street-address" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></textarea></label><label class="grid gap-1 text-xs font-bold">Payment method<select id="publicPaymentMethod" name="payment_method" required class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="COD">Cash on Delivery</option></select></label><div id="publicPaymentHint" class="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-600" aria-live="polite"></div><label class="grid gap-1 text-xs font-bold">Transaction ID <span class="font-normal text-slate-500">Required for bKash or Nagad</span><input id="publicTrxId" name="trx_id" maxlength="80" autocomplete="off" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"></label><p id="publicCheckoutStatus" class="hidden rounded-xl p-3 text-sm" role="status" aria-live="polite"></p><button id="publicCheckoutButton" type="submit" class="rounded-xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white">Submit order</button><p class="text-[11px] leading-relaxed text-slate-500">Submitting places an order request; payment is verified by the seller.</p></div></form></section></div></div>`);
       $("publicBagButton").addEventListener("click", openPublicCart);
       $("publicCartClose").addEventListener("click", closePublicCart);
       $("publicCartOverlay").addEventListener("click", event => {
@@ -6766,7 +6763,7 @@
         const prods = Array.isArray(products) ? products : [];
         const storeName = (store && store.store_name) || (meta && meta.hero_headline) || 'My Store';
         const banner = meta && meta.banner_url || '';
-        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, meta && meta.store_category) : { key: 'generic', eyebrow: 'CURATED COMMERCE ARCHITECTURE', headline: 'Objects crafted for quiet permanence.', sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.', cta: 'Explore Collection', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad, Card and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
+        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, meta && meta.store_category) : { key: 'generic', eyebrow: 'CURATED COMMERCE ARCHITECTURE', headline: 'Objects crafted for quiet permanence.', sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.', cta: 'Explore Collection', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
         /* r74: if the saved hero/sub/cta is a stock AI string from a DIFFERENT niche, refresh it to the chosen niche */
         const catKey = ai.key || 'generic';
         const isStockDiff = (val, field) => !!(val && window.DK_AI_NICHES && Object.keys(window.DK_AI_NICHES).some(k => k !== catKey && window.DK_AI_NICHES[k] && window.DK_AI_NICHES[k][field] === val));
@@ -6876,7 +6873,7 @@
                       '<div class="dk-convert-grid">' +
                         '<span>Quality-checked before dispatch</span>' +
                         '<span>Delivery to all 64 districts</span>' +
-                        '<span>bKash, Nagad, Card or Cash on Delivery</span>' +
+                        '<span>bKash, Nagad or Cash on Delivery</span>' +
                         '<span>Friendly support for every order</span>' +
                       '</div>' +
                       '<div class="dk-convert-steps">' +
@@ -6960,7 +6957,7 @@
                         '<div class="dk-convert-grid">' +
                           '<span>Quality-checked before dispatch</span>' +
                           '<span>Delivery to all 64 districts</span>' +
-                          '<span>bKash, Nagad, Card or Cash on Delivery</span>' +
+                          '<span>bKash, Nagad or Cash on Delivery</span>' +
                           '<span>Friendly support for every order</span>' +
                         '</div>' +
                         '<div class="dk-convert-steps">' +
@@ -7286,7 +7283,7 @@
           const desc = pshow('#dkProdDesc');
           if (desc) {
             const dtxt = ((popt && String(popt.description || '').trim()) || String(p.description || '')).trim();
-            desc.textContent = dtxt || 'Genuine product, quality-checked and ready to ship to all 64 districts. Pay with bKash, Nagad, Card or Cash on Delivery.';
+            desc.textContent = dtxt || 'Genuine product, quality-checked and ready to ship to all 64 districts. Pay with bKash, Nagad or Cash on Delivery.';
             desc.style.display = 'block';
           }
           /* r78+r79+r80: apply this product's display options (hide variations/colors or bundles; custom labels; owner-built lists; discount + description) */
@@ -8354,11 +8351,11 @@
       } else if (q.includes("domain") || q.includes("subdomain") || q.includes("slug") || q.includes("url") || q.includes("link")) {
         reply = "🌐 Every store gets <b>yourname.dokkanio.com</b> free. You can claim your store link in the editor, and connect your own domain (one domain per store). " + B("Open my store editor", "editor");
       } else if (q.includes("bkash") || q.includes("nagad") || q.includes("cod") || q.includes("cash on delivery") || q.includes("payment") || q.includes("pay")) {
-        reply = "💳 Customers pay with <b>bKash, Nagad, Card or Cash on Delivery</b> — and delivery covers all <b>64 districts</b> of Bangladesh. Payments go directly to you. " + B("Open my store editor", "editor");
+        reply = "💳 Customers pay with <b>bKash, Nagad or Cash on Delivery</b> — and delivery covers all <b>64 districts</b> of Bangladesh. Payments go directly to you. " + B("Open my store editor", "editor");
       } else if (q.includes("refund") || q.includes("return") || q.includes("cancel")) {
         reply = "↩️ <b>Refunds &amp; returns:</b> you set your store's policy — common practice is <b>7-day returns</b> if the product is unused. To refund a customer, send the money back via the method they paid with (bKash / Nagad / Card / COD cash), then mark the order cancelled in your dashboard. For a tricky case, press <b>📨 Send to Agent</b> and a human will handle it.";
       } else if (q.includes("how long") || q.includes("when will") || q.includes("delivery time") || q.includes("shipping time") || q.includes("arrive") || q.includes("courier")) {
-        reply = "🚚 <b>Delivery time:</b> orders are delivered to all <b>64 districts</b> — typically <b>1–3 days inside Dhaka</b> and <b>2–5 days outside</b>, depending on the courier. Customers pay with bKash, Nagad, Card or Cash on Delivery.";
+        reply = "🚚 <b>Delivery time:</b> orders are delivered to all <b>64 districts</b> — typically <b>1–3 days inside Dhaka</b> and <b>2–5 days outside</b>, depending on the courier. Customers pay with bKash, Nagad or Cash on Delivery.";
       } else if (q.includes("order")) {
         reply = "📦 Every order lands in your dashboard with the customer's name, phone, address and payment method. You fulfill it and mark it complete — your profit lands in your Dokkanio Wallet. " + B("Open my orders", "orders");
       } else if (q.includes("wallet") || q.includes("balance") || q.includes("withdraw") || q.includes("payout")) {
