@@ -12,7 +12,12 @@ name: supplier-sync
 on:
   schedule:
     - cron: '*/15 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      reset_theme:
+        description: "One-off: remove the demo-saved Obsidian Noir theme from the affected store (runs bot/oneoff-theme-reset.js first, then the normal sync)"
+        required: false
+        default: ''
   push:
     branches:
       - main
@@ -59,6 +64,12 @@ jobs:
           node-version: '22'
       - name: Install bot dependencies
         run: npm install
+      - name: One-off demo-theme reset (manual trigger only)
+        if: github.event_name == 'workflow_dispatch' && inputs.reset_theme == 'yes'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node oneoff-theme-reset.js
       - name: Install Playwright Chromium (with system deps)
         run: npx playwright install --with-deps chromium
       - name: Sync all suppliers
