@@ -125,7 +125,7 @@ That's it:
   -- one store (domain) per account:
   create unique index if not exists stores_one_per_owner on stores (owner_id) where owner_id is not null;
   ```
-  After that, marking an order "Returned / Refused" in the Admin Hub automatically charges that store's seller ৳100, the Admin Hub shows every seller's balance ("+ Add payment" credits what a seller bKashes you), and the seller sees a banner in their own dashboard when they owe money. Without the SQL the features stay hidden and nothing breaks.
+  After that, marking an order "Returned / Refused" in the Admin Hub automatically charges that store's seller the order's actual delivery price (৳70 inside Dhaka, ৳130 outside Dhaka, based on the order's district), the Admin Hub shows every seller's balance ("+ Add payment" credits what a seller bKashes you), and the seller sees a banner in their own dashboard when they owe money. Without the SQL the features stay hidden and nothing breaks.
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
 - No bundle discounts on imported products: every product the scraper imports automatically gets bundle discount tiers turned OFF (the fake "Duo Set 15% Off"-style cards never show for imported products). Variations are untouched.
 - Status sync: automatic after each pass — supplier pages showing "Delivered/Cancelled" are written to `supplier_status` (and to your panel's stage too only if `ALLOW_STAGE_UPDATE=true`).
