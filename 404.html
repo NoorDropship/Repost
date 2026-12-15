@@ -3961,6 +3961,48 @@
       el._h = setTimeout(() => el.classList.add("hidden"), 3000);
     }
 
+    function dkChaChing() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        [[1318.51, 0], [1567.98, 0.09], [2093, 0.18]].forEach(([f, t]) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.55);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(ctx.currentTime + t);
+          o.stop(ctx.currentTime + t + 0.6);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (_e) {} }, 1500);
+      } catch (_e) {}
+    }
+
+    function dkNotifyNewOrders() {
+      try {
+        if (!currentStore || !currentStore.id || !Array.isArray(orders)) return;
+        const key = "dkSeenOrders_" + currentStore.id;
+        const seen = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+        const ids = orders.map(o => o && o.id).filter(Boolean);
+        if (seen.size === 0) {
+          localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
+          return;
+        }
+        const cutoff = Date.now() - 48 * 3600 * 1000;
+        const fresh = orders.filter(o => o && o.id && !seen.has(o.id) && o.created_at && new Date(o.created_at).getTime() > cutoff);
+        if (fresh.length) {
+          const first = fresh.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+          dkChaChing();
+          toast("\uD83D\uDD14 New order!" + (first.product_title ? " " + first.product_title : "") + (first.amount ? " \u2014 " + bdt(first.amount) : "") + " from " + (first.customer_name || "a customer") + (fresh.length > 1 ? " (+" + (fresh.length - 1) + " more)" : ""));
+        }
+        localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
+      } catch (_e) {}
+    }
+
     function showView(v) {
       document.querySelectorAll(".view").forEach(e => e.classList.remove("active"));
       $("view-" + v).classList.add("active");
@@ -4843,6 +4885,7 @@
           ascending: false
         });
         orders = ords || [];
+        try { dkNotifyNewOrders(); } catch (_e) {}
         // New accounts with 0 orders strictly start at ৳0 profit!
         balance = orders.filter(isSellerPayoutCredited).reduce((s, o) => s + Math.round((Number(o.amount) || 0) * 0.28), 0);
       } else {
@@ -8051,8 +8094,9 @@
             if (st && st.parentNode) st.parentNode.insertBefore(el, st.nextSibling); else return;
           }
           if (b < 0) {
-            el.className = "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700";
-            el.textContent = "\u26a0\ufe0f You owe " + bdt(Math.abs(b)) + " in return charges to Dokkanio. Your store is PAUSED for customers until it is cleared \u2014 send bKash to the platform owner to settle it.";
+            el.className = "rounded-2xl border-2 border-red-300 bg-red-50 px-5 py-4 text-sm font-bold text-red-700";
+            el.innerHTML = "<div class='text-base font-extrabold'>\u23f8\ufe0f YOUR STORE IS PAUSED</div><div class='mt-1 font-semibold'>Customers cannot open your store or buy anything right now. You owe " + bdt(Math.abs(b)) + " in return charges to Dokkanio." + (PLATFORM_PAY_NUMBER ? " Send " + bdt(Math.abs(b)) + " by bKash/Nagad to " + PLATFORM_PAY_NUMBER + ", then the Dokkanio owner will clear it and your store unpauses." : " Send the " + bdt(Math.abs(b)) + " by bKash/Nagad to the Dokkanio platform owner to settle it and unpause your store.") + "</div>";
+            toast("\u23f8\ufe0f Your store is PAUSED \u2014 customers cannot buy until the " + bdt(Math.abs(b)) + " return charge is cleared.");
           } else if (b > 0) {
             el.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700";
             el.textContent = "\u2705 You have " + bdt(b) + " credit with Dokkanio.";
@@ -8213,6 +8257,7 @@
       $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned / Refused"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
     const RETURN_FEE_BDT = 100;
+    const PLATFORM_PAY_NUMBER = ""; /* r157: Dokkanio owner bKash/Nagad number shown to paused sellers */
     async function adminUpdateStage(id, stage) {
       const prev = adminOrders.find(o => String(o.id) === String(id));
       adminOrders = adminOrders.map(o => String(o.id) === String(id) ? {
