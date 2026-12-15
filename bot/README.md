@@ -122,6 +122,8 @@ That's it:
 - Seller return charges (one-time SQL): in the Supabase dashboard -> SQL Editor run
   ```sql
   alter table stores add column if not exists return_balance numeric not null default 0;
+  -- one store (domain) per account:
+  create unique index if not exists stores_one_per_owner on stores (owner_id) where owner_id is not null;
   ```
   After that, marking an order "Returned / Refused" in the Admin Hub automatically charges that store's seller ৳100, the Admin Hub shows every seller's balance ("+ Add payment" credits what a seller bKashes you), and the seller sees a banner in their own dashboard when they owe money. Without the SQL the features stay hidden and nothing breaks.
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.

@@ -3761,7 +3761,8 @@
     };
     let publicStore = null,
       publicStoreProducts = [],
-      publicCart = [];
+      publicCart = [],
+      publicStoreFrozen = false;
     let storeProducts = [],
       orders = [],
       adminOrders = [],
@@ -6155,6 +6156,11 @@
         status.classList.add("bg-rose-50", "text-rose-700");
         return;
       }
+      if (publicStoreFrozen) {
+        status.textContent = "This store is temporarily paused and not taking orders.";
+        status.classList.add("bg-rose-50", "text-rose-700");
+        return;
+      }
       if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) {
         status.textContent = "Enter a valid Bangladeshi mobile number (e.g. 01712345678).";
         status.classList.add("bg-rose-50", "text-rose-700");
@@ -6291,6 +6297,18 @@
       }
       if (!store) {
         $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">🏬</div><h1 class="text-2xl font-extrabold mt-4">Store unavailable</h1><p class="text-sm text-slate-500 mt-2">We could not load this storefront. Check the link or try again later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
+        return;
+      }
+      /* r156: a store that owes return charges is paused for customers until the platform owner confirms payment */
+      publicStoreFrozen = false;
+      if (!store._demo) {
+        try {
+          const { data: bRow } = await sb.from("stores").select("return_balance").eq("slug", slug).maybeSingle();
+          if (bRow && (Number(bRow.return_balance) || 0) < 0) publicStoreFrozen = true;
+        } catch (_) {}
+      }
+      if (publicStoreFrozen) {
+        $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">\u23f8\ufe0f</div><h1 class="text-2xl font-extrabold mt-4">Store temporarily paused</h1><p class="text-sm text-slate-500 mt-2">This store is not taking orders right now. Please check back later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
         return;
       }
       publicStore = store;
