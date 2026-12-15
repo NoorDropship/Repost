@@ -6943,9 +6943,9 @@
             '<h3 class="product-title" style="font-size: 24px;">' + dkEsc(title) + '</h3>' +
             priceRow('<div class="product-price-display" data-base="' + base + '" style="margin-bottom:0;">' + priceNow(effBase(poptFor(poptPidOf(p)), base)) + '</div>' + discTag(poptFor(poptPidOf(p)), base), 14) +
             (cardVars(p) ? '<div class="option-group"><span class="option-label">Finish Variation</span><div class="variation-pills">' + cardPills(cardVars(p)) + '</div></div>' : '') +
-            (cardBund(p) ? '<div class="option-group" style="margin-bottom: 0;"><span class="option-label">Volume Bundle</span><div class="dk-bundle-mini">' + tierCards(cardBund(p), base) + '</div></div>' : '') +
+            (context === 'preview' && cardBund(p) ? '<div class="option-group" style="margin-bottom: 0;"><span class="option-label">Volume Bundle</span><div class="dk-bundle-mini">' + tierCards(cardBund(p), base) + '</div></div>' : '') +
             '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:22px; padding:12px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Checkout Now</button>' +
-            '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
+            (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
             '</article>';
         }).join('') : '<article class="product-config-card"><span class="sync-tag">CATALOG \u2022 SYNCED</span><h3 class="product-title" style="font-size:24px;">Products coming soon</h3><div class="product-price-display">\u2014</div></article>';
         /* r78: per-product display options — owner can turn OFF variations/colors or bundles per product, or set custom option labels */
@@ -6994,7 +6994,7 @@
                   '<div class="variation-pills" id="finishPills">' + featFinishPills + '</div>' +
                 '</div>') +
 
-                (fHideBund ? '' :
+                ((fHideBund || context !== 'preview') ? '' :
                 '<div class="option-group">' +
                   '<span class="option-label">2. Curated Volume Bundles</span>' +
                   '<div class="bundle-cards">' + featTierHtml + '</div>' +
@@ -7030,7 +7030,7 @@
           '<main class="preview-wrapper" id="storeCanvas" data-dk-mirror="1"' + (featOnly && featProd ? ' data-dk-featured-pid="' + dkEsc(String(featProd.id ?? (featProd.title || featProd.name || 'Product'))) + '"' : '') + '>' +
             '<header class="store-nav">' +
               '<div class="store-logo" id="brandName" style="cursor:pointer">' + dkEsc(storeName).toUpperCase() + '</div>' +
-              '<nav class="store-nav-links">' + (featOnly ? '' :
+              '<nav class="store-nav-links">' + (featOnly || context !== 'preview' ? '' :
                 '<button type="button" class="store-nav-btn active" data-nav="home">Overview</button>' +
                 '<button type="button" class="store-nav-btn" data-nav="product">Product &amp; Bundles</button>') +
               '</nav>' +
@@ -7078,7 +7078,7 @@
                       '<div class="variation-pills" id="finishPills">' + normFinishPills + '</div>' +
                     '</div>') +
 
-                    (nHideBund ? '' :
+                    ((nHideBund || context !== 'preview') ? '' :
                     '<div class="option-group">' +
                       '<span class="option-label">2. Curated Volume Bundles</span>' +
                       '<div class="bundle-cards">' + normTierHtml + '</div>' +
