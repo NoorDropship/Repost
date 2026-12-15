@@ -64,8 +64,8 @@ jobs:
           node-version: '22'
       - name: Install bot dependencies
         run: npm install
-      - name: One-off demo-theme reset (manual trigger only)
-        if: github.event_name == 'workflow_dispatch' && inputs.reset_theme == 'yes'
+      - name: One-off demo-theme reset (runs once, on the merge that ships it)
+        if: (github.event_name == 'workflow_dispatch' && inputs.reset_theme == 'yes') || (github.event_name == 'push' && contains(toJSON(github.event.commits.*.modified), 'bot/oneoff-theme-reset.js'))
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
