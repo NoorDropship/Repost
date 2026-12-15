@@ -4009,7 +4009,8 @@
 
     async function ensureStoreRecord() {
       if (isDemoMode || !user?.id || currentStore.id) return currentStore.id;
-      const { data: existing } = await sb.from("stores").select("*").eq("owner_id", user.id).limit(1);
+      const { data: ownedRows } = await sb.from("stores").select("*").eq("owner_id", user.id).order("created_at", { ascending: true });
+      const existing = (ownedRows || []).filter(r => { const s = String(r.slug || "").toLowerCase(); return s !== "catalog" && s !== "catalog-archive"; });
       if (existing && existing.length) {
         currentStore = existing[0];
         syncStoreBuilderInputs();
@@ -4814,9 +4815,8 @@
         phone: fallbackPay
       };
 
-      let {
-        data: storesList
-      } = await sb.from("stores").select("*").eq("owner_id", authUser.id).limit(1);
+      const { data: ownedRowsAll } = await sb.from("stores").select("*").eq("owner_id", authUser.id).order("created_at", { ascending: true });
+      const storesList = (ownedRowsAll || []).filter(r => { const s = String(r.slug || "").toLowerCase(); return s !== "catalog" && s !== "catalog-archive"; });
       if (storesList && storesList.length) {
         currentStore = storesList[0];
       } else {
