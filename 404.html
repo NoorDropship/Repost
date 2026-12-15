@@ -2727,7 +2727,6 @@
             </div>
           </div>
           <div id="adminStats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
-          <div id="adminBalances" class="glass-card rounded-2xl p-4 hidden"></div>
           <div class="glass-card rounded-2xl overflow-x-auto">
             <div class="p-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
               <h2 class="font-extrabold text-sm uppercase tracking-wider">All Store Orders</h2>
@@ -2737,7 +2736,6 @@
                 <option value="Packed">Packed</option>
                 <option value="Shipped">Shipped</option>
                 <option value="Delivered">Delivered</option>
-                <option value="Returned / Refused">Returned / Refused</option>
               </select>
             </div>
             <table class="w-full text-xs sm:text-sm min-w-[820px]">
@@ -3791,8 +3789,7 @@
     };
     let publicStore = null,
       publicStoreProducts = [],
-      publicCart = [],
-      publicStoreFrozen = false;
+      publicCart = [];
     let storeProducts = [],
       orders = [],
       adminOrders = [],
@@ -3959,48 +3956,6 @@
       el.classList.remove("hidden");
       clearTimeout(el._h);
       el._h = setTimeout(() => el.classList.add("hidden"), 3000);
-    }
-
-    function dkChaChing() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = new AC();
-        [[1318.51, 0], [1567.98, 0.09], [2093, 0.18]].forEach(([f, t]) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = "triangle";
-          o.frequency.value = f;
-          g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
-          g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.55);
-          o.connect(g);
-          g.connect(ctx.destination);
-          o.start(ctx.currentTime + t);
-          o.stop(ctx.currentTime + t + 0.6);
-        });
-        setTimeout(() => { try { ctx.close(); } catch (_e) {} }, 1500);
-      } catch (_e) {}
-    }
-
-    function dkNotifyNewOrders() {
-      try {
-        if (!currentStore || !currentStore.id || !Array.isArray(orders)) return;
-        const key = "dkSeenOrders_" + currentStore.id;
-        const seen = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-        const ids = orders.map(o => o && o.id).filter(Boolean);
-        if (seen.size === 0) {
-          localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
-          return;
-        }
-        const cutoff = Date.now() - 48 * 3600 * 1000;
-        const fresh = orders.filter(o => o && o.id && !seen.has(o.id) && o.created_at && new Date(o.created_at).getTime() > cutoff);
-        if (fresh.length) {
-          const first = fresh.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
-          dkChaChing();
-          toast("\uD83D\uDD14 New order!" + (first.product_title ? " " + first.product_title : "") + (first.amount ? " \u2014 " + bdt(first.amount) : "") + " from " + (first.customer_name || "a customer") + (fresh.length > 1 ? " (+" + (fresh.length - 1) + " more)" : ""));
-        }
-        localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
-      } catch (_e) {}
     }
 
     function showView(v) {
@@ -4885,7 +4840,6 @@
           ascending: false
         });
         orders = ords || [];
-        try { dkNotifyNewOrders(); } catch (_e) {}
         // New accounts with 0 orders strictly start at ৳0 profit!
         balance = orders.filter(isSellerPayoutCredited).reduce((s, o) => s + Math.round((Number(o.amount) || 0) * 0.28), 0);
       } else {
@@ -5043,17 +4997,6 @@
       $("aSubmit").textContent = "Connecting...";
       try {
         if (isSignup) {
-          try { /* r156: a bKash/Nagad number with an unpaid return balance cannot open a new store */
-            const cands = Array.from(new Set([pay.replace(/[^0-9]/g, ""), pay.replace(/[^0-9]/g, "").replace(/^88/, "")])).filter(Boolean);
-            const { data: debtRows } = await sb.from("stores").select("store_name,return_balance").or("bkash_number.in.(" + cands.join(",") + "),nagad_number.in.(" + cands.join(",") + ")");
-            const owing = (debtRows || []).find(r => (Number(r.return_balance) || 0) < 0);
-            if (owing) {
-              toast("This bKash/Nagad number has an unpaid return balance on Dokkanio store [" + (owing.store_name || "existing") + "]. Clear it with the platform owner before opening a new store.");
-              $("aSubmit").disabled = false;
-              $("aSubmit").textContent = t("joinBtn");
-              return;
-            }
-          } catch (_debt) {}
           const {
             data,
             error
@@ -6098,11 +6041,6 @@
         status.classList.add("bg-rose-50", "text-rose-700");
         return;
       }
-      if (publicStoreFrozen) {
-        status.textContent = "This store is temporarily paused and not taking orders.";
-        status.classList.add("bg-rose-50", "text-rose-700");
-        return;
-      }
       if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) {
         status.textContent = "Enter a valid Bangladeshi mobile number (e.g. 01712345678).";
         status.classList.add("bg-rose-50", "text-rose-700");
@@ -6239,18 +6177,6 @@
       }
       if (!store) {
         $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">🏬</div><h1 class="text-2xl font-extrabold mt-4">Store unavailable</h1><p class="text-sm text-slate-500 mt-2">We could not load this storefront. Check the link or try again later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
-        return;
-      }
-      /* r156: a store that owes return charges is paused for customers until the platform owner confirms payment */
-      publicStoreFrozen = false;
-      if (!store._demo) {
-        try {
-          const { data: bRow } = await sb.from("stores").select("return_balance").eq("slug", slug).maybeSingle();
-          if (bRow && (Number(bRow.return_balance) || 0) < 0) publicStoreFrozen = true;
-        } catch (_) {}
-      }
-      if (publicStoreFrozen) {
-        $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">\u23f8\ufe0f</div><h1 class="text-2xl font-extrabold mt-4">Store temporarily paused</h1><p class="text-sm text-slate-500 mt-2">This store is not taking orders right now. Please check back later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
         return;
       }
       publicStore = store;
@@ -8011,8 +7937,7 @@
         "Shipped": "bg-cyan-100 text-cyan-700",
         "Packed": "bg-indigo-100 text-indigo-700",
         "Hub Processing (Dokkanio)": "bg-amber-100 text-amber-700",
-        "Cancelled": "bg-red-100 text-red-700",
-        "Returned / Refused": "bg-red-100 text-red-700"
+        "Cancelled": "bg-red-100 text-red-700"
       };
       return `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${map[st]||'bg-blue-100 text-blue-800'}">${st || 'Hub Processing (Dokkanio)'}</span>`;
     }
@@ -8081,30 +8006,6 @@
 
       $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${o.payment_method}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
 
-      (async () => {
-        try {
-          const { data: srow } = await sb.from("stores").select("return_balance").eq("id", currentStore.id).maybeSingle();
-          if (!srow) return;
-          const b = Number(srow.return_balance) || 0;
-          let el = $("dkReturnBalanceNote");
-          if (!el) {
-            el = document.createElement("div");
-            el.id = "dkReturnBalanceNote";
-            const st = $("stats");
-            if (st && st.parentNode) st.parentNode.insertBefore(el, st.nextSibling); else return;
-          }
-          if (b < 0) {
-            el.className = "rounded-2xl border-2 border-red-300 bg-red-50 px-5 py-4 text-sm font-bold text-red-700";
-            el.innerHTML = "<div class='text-base font-extrabold'>\u23f8\ufe0f YOUR STORE IS PAUSED</div><div class='mt-1 font-semibold'>Customers cannot open your store or buy anything right now. You owe " + bdt(Math.abs(b)) + " in return charges to Dokkanio." + (PLATFORM_PAY_NUMBER ? " Send " + bdt(Math.abs(b)) + " by bKash/Nagad to " + PLATFORM_PAY_NUMBER + ", then the Dokkanio owner will clear it and your store unpauses." : " Send the " + bdt(Math.abs(b)) + " by bKash/Nagad to the Dokkanio platform owner to settle it and unpause your store.") + "</div>";
-            toast("\u23f8\ufe0f Your store is PAUSED \u2014 customers cannot buy until the " + bdt(Math.abs(b)) + " return charge is cleared.");
-          } else if (b > 0) {
-            el.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700";
-            el.textContent = "\u2705 You have " + bdt(b) + " credit with Dokkanio.";
-          } else {
-            el.className = "hidden";
-          }
-        } catch (_) {}
-      })();
       renderOrdersList();
       renderTicketsBadge();
       renderSettings();
@@ -8227,7 +8128,6 @@
       closeAdminModal();
       showView("admin");
       await loadAdminOrders();
-      loadSellerBalances();
     }
     async function loadAdminOrders() {
       try {
@@ -8254,12 +8154,9 @@
         ["Packed / Shipped", count("Packed") + count("Shipped"), "🚚"],
         ["Delivered", count("Delivered"), "✅"]
       ].map(([l, v, ic]) => `<div class="glass-card rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs font-bold text-slate-500 uppercase">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div><span class="text-2xl">${ic}</span></div>`).join("");
-      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned / Refused"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
+      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
-    const RETURN_FEE_BDT = 100;
-    const PLATFORM_PAY_NUMBER = ""; /* r157: Dokkanio owner bKash/Nagad number shown to paused sellers */
     async function adminUpdateStage(id, stage) {
-      const prev = adminOrders.find(o => String(o.id) === String(id));
       adminOrders = adminOrders.map(o => String(o.id) === String(id) ? {
         ...o,
         fulfillment_status: stage
@@ -8271,66 +8168,9 @@
       await sb.from("orders").update({
         fulfillment_status: stage
       }).eq("id", id);
-      if (stage === "Returned / Refused" && prev && prev.fulfillment_status !== "Returned / Refused") {
-        try {
-          const { data: srow } = await sb.from("stores").select("return_balance").eq("id", prev.store_id).maybeSingle();
-          if (srow) {
-            const nb = (Number(srow.return_balance) || 0) - RETURN_FEE_BDT;
-            await sb.from("stores").update({ return_balance: nb }).eq("id", prev.store_id);
-            toast(`Return fee ${bdt(RETURN_FEE_BDT)} charged to ${prev.stores?.store_name || "the seller"}`);
-          } else {
-            toast("Return marked. Run the return_balance SQL once to enable automatic seller charges.");
-          }
-        } catch (_) {
-          toast("Return marked, but the automatic charge failed (missing return_balance SQL?).");
-        }
-        loadSellerBalances();
-      }
       renderAdminTable();
       toast(`Order #${String(id).slice(0,8)} moved to ${stage}`);
     }
-
-    async function loadSellerBalances() {
-      try {
-        const { data, error } = await sb.from("stores").select("store_name, slug, return_balance").order("store_name", { ascending: true });
-        if (error) throw error;
-        renderSellerBalances(data || []);
-      } catch (_) {
-        const el = $("adminBalances");
-        if (el) el.classList.add("hidden");
-      }
-    }
-    function renderSellerBalances(rows) {
-      const el = $("adminBalances");
-      if (!el) return;
-      el.classList.remove("hidden");
-      const owed = rows.filter(r => (Number(r.return_balance) || 0) < 0);
-      el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="font-extrabold text-sm uppercase tracking-wider">Seller Return Balances</h2><span class="text-xs font-bold ${owed.length ? "text-red-600" : "text-emerald-700"}">${owed.length ? owed.length + " seller(s) owe you" : "All sellers clear"}</span></div>` +
-        (rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm"><tbody>` + rows.map(r => {
-          const b = Number(r.return_balance) || 0;
-          const cls = b < 0 ? "text-red-600 font-extrabold" : "text-emerald-700 font-bold";
-          const slug = String(r.slug || "").replace(/'/g, "");
-          return `<tr class="border-t border-slate-200/60"><td class="py-2.5 font-bold">${r.store_name || slug || "Store"}${b < 0 ? ' <span class="text-[10px] font-extrabold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded-full align-middle">PAUSED</span>' : ''}<br><span class="text-[11px] text-slate-400">/${slug}</span></td><td class="${cls}">${bdt(b)}</td><td class="text-right"><button onclick="adminAddBalance('${slug}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">+ Add payment</button></td></tr>`;
-        }).join("") + `</tbody></table></div><p class="text-[11px] text-slate-400 mt-2">A return fee of ${bdt(RETURN_FEE_BDT)} is charged automatically when you mark an order "Returned / Refused". "+ Add payment" credits what the seller bKashes you. Stores that owe money are PAUSED for customers until you confirm their payment here.</p>` : `<p class="text-xs text-slate-400">No stores yet.</p>`);
-    }
-    window.adminAddBalance = async function(slug) {
-      const v = prompt("Amount the seller paid you (BDT). Use a negative number to charge extra:");
-      if (v === null) return;
-      const amt = Number(String(v).replace(/[^0-9.\-]/g, ""));
-      if (!Number.isFinite(amt) || amt === 0) { toast("Enter a number, e.g. 500"); return; }
-      try {
-        const { data: srow, error } = await sb.from("stores").select("return_balance").eq("slug", slug).maybeSingle();
-        if (error || !srow) throw (error || new Error("store not found"));
-        const wasOwing = (Number(srow.return_balance) || 0) < 0;
-        const nb = (Number(srow.return_balance) || 0) + amt;
-        const { error: ue } = await sb.from("stores").update({ return_balance: nb }).eq("slug", slug);
-        if (ue) throw ue;
-        toast("Balance updated: " + bdt(nb) + (wasOwing && nb >= 0 ? " \u2014 store unpaused and live again" : ""));
-        loadSellerBalances();
-      } catch (e) {
-        toast("Could not update (missing return_balance SQL?). " + (e.message || ""));
-      }
-    };
 
     /* ---------- SETTINGS & TAKE/PAY ---------- */
     function setSettingsTab(tab) {
