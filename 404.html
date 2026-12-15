@@ -3791,7 +3791,8 @@
     };
     let publicStore = null,
       publicStoreProducts = [],
-      publicCart = [];
+      publicCart = [],
+      publicStoreFrozen = false;
     let storeProducts = [],
       orders = [],
       adminOrders = [],
@@ -4999,6 +5000,17 @@
       $("aSubmit").textContent = "Connecting...";
       try {
         if (isSignup) {
+          try { /* r156: a bKash/Nagad number with an unpaid return balance cannot open a new store */
+            const cands = Array.from(new Set([pay.replace(/[^0-9]/g, ""), pay.replace(/[^0-9]/g, "").replace(/^88/, "")])).filter(Boolean);
+            const { data: debtRows } = await sb.from("stores").select("store_name,return_balance").or("bkash_number.in.(" + cands.join(",") + "),nagad_number.in.(" + cands.join(",") + ")");
+            const owing = (debtRows || []).find(r => (Number(r.return_balance) || 0) < 0);
+            if (owing) {
+              toast("This bKash/Nagad number has an unpaid return balance on Dokkanio store [" + (owing.store_name || "existing") + "]. Clear it with the platform owner before opening a new store.");
+              $("aSubmit").disabled = false;
+              $("aSubmit").textContent = t("joinBtn");
+              return;
+            }
+          } catch (_debt) {}
           const {
             data,
             error
@@ -6043,6 +6055,11 @@
         status.classList.add("bg-rose-50", "text-rose-700");
         return;
       }
+      if (publicStoreFrozen) {
+        status.textContent = "This store is temporarily paused and not taking orders.";
+        status.classList.add("bg-rose-50", "text-rose-700");
+        return;
+      }
       if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) {
         status.textContent = "Enter a valid Bangladeshi mobile number (e.g. 01712345678).";
         status.classList.add("bg-rose-50", "text-rose-700");
@@ -6179,6 +6196,18 @@
       }
       if (!store) {
         $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">🏬</div><h1 class="text-2xl font-extrabold mt-4">Store unavailable</h1><p class="text-sm text-slate-500 mt-2">We could not load this storefront. Check the link or try again later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
+        return;
+      }
+      /* r156: a store that owes return charges is paused for customers until the platform owner confirms payment */
+      publicStoreFrozen = false;
+      if (!store._demo) {
+        try {
+          const { data: bRow } = await sb.from("stores").select("return_balance").eq("slug", slug).maybeSingle();
+          if (bRow && (Number(bRow.return_balance) || 0) < 0) publicStoreFrozen = true;
+        } catch (_) {}
+      }
+      if (publicStoreFrozen) {
+        $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">\u23f8\ufe0f</div><h1 class="text-2xl font-extrabold mt-4">Store temporarily paused</h1><p class="text-sm text-slate-500 mt-2">This store is not taking orders right now. Please check back later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
         return;
       }
       publicStore = store;
@@ -8023,7 +8052,7 @@
           }
           if (b < 0) {
             el.className = "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700";
-            el.textContent = "\u26a0\ufe0f You owe " + bdt(Math.abs(b)) + " in return charges to Dokkanio. Send bKash to the platform owner to clear it.";
+            el.textContent = "\u26a0\ufe0f You owe " + bdt(Math.abs(b)) + " in return charges to Dokkanio. Your store is PAUSED for customers until it is cleared \u2014 send bKash to the platform owner to settle it.";
           } else if (b > 0) {
             el.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700";
             el.textContent = "\u2705 You have " + bdt(b) + " credit with Dokkanio.";
@@ -8236,8 +8265,8 @@
           const b = Number(r.return_balance) || 0;
           const cls = b < 0 ? "text-red-600 font-extrabold" : "text-emerald-700 font-bold";
           const slug = String(r.slug || "").replace(/'/g, "");
-          return `<tr class="border-t border-slate-200/60"><td class="py-2.5 font-bold">${r.store_name || slug || "Store"}<br><span class="text-[11px] text-slate-400">/${slug}</span></td><td class="${cls}">${bdt(b)}</td><td class="text-right"><button onclick="adminAddBalance('${slug}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">+ Add payment</button></td></tr>`;
-        }).join("") + `</tbody></table></div><p class="text-[11px] text-slate-400 mt-2">A return fee of ${bdt(RETURN_FEE_BDT)} is charged automatically when you mark an order "Returned / Refused". "+ Add payment" credits what the seller bKashes you.</p>` : `<p class="text-xs text-slate-400">No stores yet.</p>`);
+          return `<tr class="border-t border-slate-200/60"><td class="py-2.5 font-bold">${r.store_name || slug || "Store"}${b < 0 ? ' <span class="text-[10px] font-extrabold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded-full align-middle">PAUSED</span>' : ''}<br><span class="text-[11px] text-slate-400">/${slug}</span></td><td class="${cls}">${bdt(b)}</td><td class="text-right"><button onclick="adminAddBalance('${slug}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">+ Add payment</button></td></tr>`;
+        }).join("") + `</tbody></table></div><p class="text-[11px] text-slate-400 mt-2">A return fee of ${bdt(RETURN_FEE_BDT)} is charged automatically when you mark an order "Returned / Refused". "+ Add payment" credits what the seller bKashes you. Stores that owe money are PAUSED for customers until you confirm their payment here.</p>` : `<p class="text-xs text-slate-400">No stores yet.</p>`);
     }
     window.adminAddBalance = async function(slug) {
       const v = prompt("Amount the seller paid you (BDT). Use a negative number to charge extra:");
@@ -8247,10 +8276,11 @@
       try {
         const { data: srow, error } = await sb.from("stores").select("return_balance").eq("slug", slug).maybeSingle();
         if (error || !srow) throw (error || new Error("store not found"));
+        const wasOwing = (Number(srow.return_balance) || 0) < 0;
         const nb = (Number(srow.return_balance) || 0) + amt;
         const { error: ue } = await sb.from("stores").update({ return_balance: nb }).eq("slug", slug);
         if (ue) throw ue;
-        toast("Balance updated: " + bdt(nb));
+        toast("Balance updated: " + bdt(nb) + (wasOwing && nb >= 0 ? " \u2014 store unpaused and live again" : ""));
         loadSellerBalances();
       } catch (e) {
         toast("Could not update (missing return_balance SQL?). " + (e.message || ""));
