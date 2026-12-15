@@ -4973,6 +4973,12 @@
         $("aPay").focus();
         return;
       }
+      if (isSignup && window.dkOtp && window.dkOtp.enabled() && window.dkOtpGate) {
+        let okOtp = true;
+        try { okOtp = await window.dkOtpGate(pay, "Verify your number"); }
+        catch (otpErr) { toast(otpErr && otpErr.message ? otpErr.message : "Verification failed."); return; }
+        if (okOtp !== true) return;
+      }
       $("aSubmit").disabled = true;
       $("aSubmit").textContent = "Connecting...";
       try {
@@ -5870,6 +5876,141 @@
       renderPublicCartLines();
     }
 
+    /* ---------- ADDITIVE: PHONE OTP VERIFICATION (Firebase, r151) ----------
+       Free tier: 10 verification SMS/day on Firebase Blaze, then ~USD 0.01-0.06
+       per SMS. Fully DISABLED until window.DOKKANIO_FIREBASE has an apiKey, so
+       nothing changes until the owner turns it on. Sellers verify once at
+       signup; customers verify once per number per browser (remembered in
+       localStorage). Wrong/expired codes always block; only a real service
+       outage lets a checkout continue (never lose an order to an outage). */
+    window.DOKKANIO_FIREBASE = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+    (function () {
+      let cfg = null;
+      try {
+        const o = JSON.parse(localStorage.getItem("DOKKANIO_FIREBASE_OVERRIDE") || "null");
+        if (o && o.apiKey && o.authDomain) cfg = o;
+      } catch (_) {}
+      if (!cfg && window.DOKKANIO_FIREBASE && window.DOKKANIO_FIREBASE.apiKey && window.DOKKANIO_FIREBASE.authDomain) cfg = window.DOKKANIO_FIREBASE;
+      let auth = null, verifier = null, confirmer = null, sdkPromise = null;
+      const enabled = () => !!cfg;
+      function normalizeBdPhone(raw) {
+        const d = String(raw || "").replace(/[^0-9]/g, "");
+        const local = d.length > 11 && d.startsWith("88") ? d.slice(2) : d;
+        return /^01[3-9]\d{8}$/.test(local) ? "+88" + local : "";
+      }
+      function loadSdk() {
+        if (!sdkPromise) {
+          sdkPromise = new Promise((resolve, reject) => {
+            const a = document.createElement("script");
+            a.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js";
+            a.onload = () => {
+              const b = document.createElement("script");
+              b.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js";
+              b.onload = () => {
+                try {
+                  firebase.initializeApp(cfg);
+                  auth = firebase.auth();
+                  auth.languageCode = "bn";
+                  let box = document.getElementById("dkOtpRecaptcha");
+                  if (!box) { box = document.createElement("div"); box.id = "dkOtpRecaptcha"; box.style.display = "none"; document.body.appendChild(box); }
+                  resolve();
+                } catch (e) { sdkPromise = null; reject(e); }
+              };
+              b.onerror = () => { sdkPromise = null; reject(new Error("Verification service failed to load.")); };
+              document.head.appendChild(b);
+            };
+            a.onerror = () => { sdkPromise = null; reject(new Error("Verification service failed to load.")); };
+            document.head.appendChild(a);
+          });
+        }
+        return sdkPromise;
+      }
+      function ensureVerifier() {
+        if (!verifier) verifier = new firebase.auth.RecaptchaVerifier(auth, "dkOtpRecaptcha", { size: "invisible" });
+        return verifier;
+      }
+      async function sendOtp(rawPhone) {
+        const phone = normalizeBdPhone(rawPhone);
+        if (!phone) { const e = new Error("Enter a valid Bangladeshi mobile number first."); e.dkUser = true; throw e; }
+        if (!enabled()) return { skip: true };
+        let last = 0;
+        try { last = Number(localStorage.getItem("dk_otp_last_" + phone) || 0); } catch (_) {}
+        if (Date.now() - last < 45000) { const e = new Error("Please wait a moment before requesting another code."); e.dkUser = true; throw e; }
+        await loadSdk();
+        try {
+          confirmer = await auth.signInWithPhoneNumber(phone, ensureVerifier());
+        } catch (e) {
+          try { if (verifier) { verifier.clear(); verifier = null; } } catch (_) {}
+          throw e;
+        }
+        try { localStorage.setItem("dk_otp_last_" + phone, String(Date.now())); } catch (_) {}
+        return { sent: true, phone };
+      }
+      async function confirmOtp(code) {
+        if (!confirmer) { const e = new Error("Request a new code first."); e.dkUser = true; throw e; }
+        const r = await confirmer.confirm(String(code || "").replace(/\D/g, ""));
+        confirmer = null;
+        return r;
+      }
+      function isInfraError(e) {
+        const s = String((e && (e.code || e.message)) || "");
+        return /(failed to load|network|quota|app-not-authorized|invalid-api-key|operation-not-allowed|too-many-requests|internal|unavailable|server)/i.test(s);
+      }
+      function isUserError(e) { return !!(e && e.dkUser); }
+      function dialog(titleText, bodyHtml) {
+        const wrap = document.createElement("div");
+        wrap.id = "dkOtpDialog";
+        wrap.style.cssText = "position:fixed;inset:0;z-index:210;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:16px;";
+        wrap.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:24px 20px;font-family:DM Sans,sans-serif;color:#0f172a;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;">' +
+          '<h3 style="font-size:17px;font-weight:800;margin:0 0 6px;">' + titleText + '</h3>' +
+          '<p style="font-size:12.5px;color:#64748b;margin:0 0 14px;line-height:1.5;">' + bodyHtml + '</p>' +
+          '<input id="dkOtpCodeInput" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:18px;letter-spacing:6px;text-align:center;margin-bottom:10px;">' +
+          '<div id="dkOtpMsg" style="font-size:12px;color:#64748b;min-height:16px;margin-bottom:10px;"></div>' +
+          '<div id="dkOtpBtns" style="display:flex;gap:8px;"></div></div>';
+        document.body.appendChild(wrap);
+        const btnBox = wrap.querySelector("#dkOtpBtns");
+        const msg = wrap.querySelector("#dkOtpMsg");
+        const input = wrap.querySelector("#dkOtpCodeInput");
+        const mk = (label, primary, fn) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.style.cssText = "flex:1;padding:11px;border:none;border-radius:11px;font-weight:800;font-size:13px;cursor:pointer;background:" + (primary ? "#0f172a" : "#e2e8f0") + ";color:" + (primary ? "#fff" : "#0f172a") + ";";
+          b.onclick = fn;
+          btnBox.appendChild(b);
+        };
+        return { mk, msg, input, close: () => wrap.remove() };
+      }
+      async function gate(rawPhone, title) {
+        if (!enabled()) return true;
+        let r;
+        try { r = await sendOtp(rawPhone); }
+        catch (e) { throw e; }
+        if (r.skip) return true;
+        let resolveGate = null;
+        const p = new Promise((res) => { resolveGate = res; });
+        let done = false;
+        const finish = (v) => { if (done) return; done = true; d.close(); resolveGate(v); };
+        const d = dialog(title, "We sent a 6-digit code by SMS to <b>" + (r.phone || "") + "</b>. Enter it below.");
+        d.mk("Cancel", false, () => finish(false));
+        d.mk("Verify", true, async () => {
+          const code = d.input.value.trim();
+          if (!/^\d{6}$/.test(code)) { d.msg.style.color = "#be123c"; d.msg.textContent = "Enter the 6-digit code from your SMS."; return; }
+          try {
+            await confirmOtp(code);
+            finish(true);
+          } catch (e) {
+            if (isInfraError(e)) { d.msg.style.color = "#64748b"; d.msg.textContent = "Verification service hiccup — please try again in a minute."; }
+            else { d.msg.style.color = "#be123c"; d.msg.textContent = "Wrong or expired code. Check the SMS and try again."; }
+          }
+        });
+        d.input.focus();
+        return p;
+      }
+      window.dkOtp = { enabled, normalizeBdPhone, sendOtp, confirmOtp, isInfraError, isUserError };
+      window.dkOtpGate = gate;
+    })();
+
     async function submitPublicOrder(event) {
       event.preventDefault();
       const form = event.currentTarget;
@@ -5896,6 +6037,27 @@
         status.classList.add("bg-rose-50", "text-rose-700");
         $("publicTrxId").focus();
         return;
+      }
+      if (window.dkOtp && window.dkOtp.enabled() && window.dkOtpGate && publicStore && !publicStore._demo) {
+        const e164 = window.dkOtp.normalizeBdPhone(phone);
+        let verified = {};
+        try { verified = JSON.parse(localStorage.getItem("dk_verified_phones") || "{}"); } catch (_) {}
+        if (e164 && verified[e164] !== true) {
+          let gateRes = null;
+          try { gateRes = await window.dkOtpGate(phone, "Verify your number"); }
+          catch (otpErr) {
+            status.textContent = (otpErr && otpErr.dkUser && otpErr.message) ? otpErr.message : "Could not verify your number right now. Please try again in a minute.";
+            status.classList.add("bg-rose-50", "text-rose-700");
+            return;
+          }
+          if (gateRes === true) {
+            try { verified[e164] = true; localStorage.setItem("dk_verified_phones", JSON.stringify(verified)); } catch (_) {}
+          } else if (gateRes !== "skip-ok") {
+            status.textContent = "Verify your number to place the order.";
+            status.classList.add("bg-rose-50", "text-rose-700");
+            return;
+          }
+        }
       }
       const order = {
         store_id: publicStore.id,
