@@ -397,19 +397,6 @@ function isJunkUrl(u) {
   } catch (_) { return true; }
 }
 
-/* r150: per-supplier category-link patterns. dropshipping.com.bd (Mohasagor
-   Group's marketplace) names its categories as plain slugs — /mens-fashion,
-   /womens-fashion, /winter/hoodies, /gadgets-electronics, /foods, /kids-zone —
-   with no "category"/"collection"/"shop" keyword anywhere in the path, so the
-   shared pattern matched nothing and the supplier imported 0 products even
-   though its pages render fine (its homepage link sample proved it). Anchored
-   to the top-level categories visible on its homepage; anything nested under
-   them (sub/sub-sub categories) matches too. */
-const CAT_PATTERNS = {
-  'dropshipping-combd': 'categor|collection|shop|cat=|products/show|^\\/(?:mens-fashion|womens-fashion|home-lifestyle|gadgets-electronics|winter|foods|kids-zone|others|health-beauty|electronics|beauty|lifestyle)(?:\\/|$)',
-};
-function catPatternFor(supplierId) { return CAT_PATTERNS[supplierId] || 'categor|collection|shop|cat=|products/show'; }
-
 function looksLikeProductUrl(u) {
   try {
     const p = new URL(u);
@@ -581,7 +568,7 @@ async function sitemapTargets(seed, page) {
         await settlePage(page).catch(() => {});
         /* r113: + products/show — mohasagor's logged-in portal lists categories as
            /dropshipper/products/show/<category>, which the old pattern missed. */
-        const found = await collectLinks(page, catPatternFor(supplierId));
+        const found = await collectLinks(page, 'categor|collection|shop|cat=|products/show');
         const cats = found.filter((c) => !looksLikeProductUrl(c.href)).filter((c) => !isJunkUrl(c.href)); /* r105/r123: product pages and account/system pages are NOT categories */
         const labeled = [];
         for (const c of cats.slice(0, MAX_CATEGORIES)) {
@@ -956,7 +943,7 @@ async function sitemapTargets(seed, page) {
         let seededFresh = 0; /* r112: did link discovery on this page find any new category pages? */
         if (p === 1 && SCRAPE_CATEGORIES && target.depth < 2) {
           try {
-            const links = await withTimeout(collectLinks(page, catPatternFor(supplierId)), 30000, 'link harvest');
+            const links = await withTimeout(collectLinks(page, 'categor|collection|shop|cat=|products/show'), 30000, 'link harvest');
             const catLinks = links.filter((c) => !looksLikeProductUrl(c.href)).filter((c) => !isJunkUrl(c.href));
             const fresh = [];
             for (const c of catLinks.slice(0, MAX_CATEGORIES)) {
