@@ -2396,9 +2396,14 @@
                   </div>
                   <span id="chartGrowthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0%</span>
                 </div>
-                <div id="dkShopCards" class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
-                <div id="dkLineChart" class="mt-5 h-52 sm:h-72"></div>
-                <p class="mt-3 text-[11px] text-slate-500">Returns subtract automatically &mdash; the red dip below the line shows what the seller owes for that return (the delivery fee).</p>
+                <!-- r187: Shopify-style layout - cards column on the left, chart on the right -->
+                <div class="mt-4 grid lg:grid-cols-5 gap-4 sm:gap-6 items-start">
+                  <div id="dkShopCards" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-4 lg:col-span-2"></div>
+                  <div class="lg:col-span-3 min-w-0">
+                    <div id="dkLineChart" class="h-52 sm:h-64 lg:h-80"></div>
+                    <p class="mt-3 text-[11px] text-slate-500">Returns subtract automatically &mdash; the red dip below the line shows what the seller owes for that return (the delivery fee).</p>
+                  </div>
+                </div>
               </div>
               <p class="mt-10 text-center text-[11px] tracking-widest text-slate-400">DOKKANIO • SUPABASE REALTIME POWERED</p>
             </div>
@@ -7897,8 +7902,10 @@
         const W = 720, H = 220, P = 34;
         const maxV = Math.max.apply(null, series.map(s => s.v).concat([0]));
         const minV = Math.min.apply(null, series.map(s => s.v).concat([0, owe > 0 ? -owe : 0]));
-        const span = (maxV - minV) || 1;
-        const y = v => P + (maxV - v) / span * (H - 2 * P);
+        /* r187: with no sales yet the flat line sits low in the chart instead of floating at the top */
+        const effMax = maxV === 0 ? (owe > 0 ? owe * 1.5 : 1) : maxV;
+        const span = (effMax - minV) || 1;
+        const y = v => P + (effMax - v) / span * (H - 2 * P);
         const x = i => series.length > 1 ? P + i * (W - 2 * P) / (series.length - 1) : W / 2;
         const C = series.map((s, i) => [x(i), y(s.v)]);
         const smooth = pts => {
