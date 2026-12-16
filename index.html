@@ -2188,19 +2188,19 @@
               <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Local Sourcing.</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">High Margins.</span></h2>
               <p data-i18n="catSub" class="mt-6 text-sm sm:text-base text-slate-600">1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.</p>
             </div>
-            <div class="mt-10 flex flex-wrap items-center justify-center gap-2.5 text-[11px] sm:text-sm">
-              <span class="inline-flex items-center bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 font-semibold text-slate-700 shadow-sm">Supplier price</span>
+            <div class="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[11px] sm:text-sm">
+              <span class="inline-flex items-center bg-white/80 border border-slate-200 rounded-full px-4 py-2 font-semibold text-slate-700 shadow-sm">Supplier price</span>
               <span class="text-slate-400 font-bold">&rarr;</span>
-              <span class="inline-flex items-center bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1.5 font-semibold text-emerald-700 shadow-sm">Your price = supplier + &#2547;100</span>
+              <span class="inline-flex items-center bg-emerald-50 border border-emerald-200 rounded-full px-4 py-2 font-semibold text-emerald-700 shadow-sm">Your price = supplier + &#2547;100</span>
               <span class="text-slate-400 font-bold">&rarr;</span>
-              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1.5 font-semibold text-indigo-700 shadow-sm">You sell it &mdash; keep ~&#2547;500 per item</span>
+              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-4 py-2 font-semibold text-indigo-700 shadow-sm">You sell it &mdash; keep ~&#2547;500 per item</span>
             </div>
             <div id="sdsBar" class="mt-10"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-12 sm:mt-14 flex flex-col md:flex-row gap-3 md:items-center justify-between">
-              <div id="filters" class="flex flex-wrap gap-2"></div>
+              <div id="filters" class="flex flex-wrap gap-3.5"></div>
               <input id="search" type="search" data-i18n-ph="searchPh" placeholder="Search products or brands" class="border border-slate-300 rounded-xl px-4 py-2 text-sm w-full md:w-72 bg-white">
             </div>
-            <div id="grid" class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3"></div>
+            <div id="grid" class="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5"></div>
           </div>
         </section>
 
@@ -2497,7 +2497,7 @@
             <div id="panel-list" class="hidden panel-anim w-full min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 data-i18n="myOrdersTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">My Orders</h2>
-                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div class="flex flex-wrap items-center gap-3.5 w-full sm:w-auto">
                   <input id="orderSearch" type="search" data-i18n-ph="orderSearchPh" placeholder="Search order ID or customer" class="flex-1 sm:flex-none bg-white/80 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <select id="orderFilter" class="bg-white/80 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm">
                     <option value="All">All Status</option>
@@ -4273,7 +4273,7 @@
           `<option value="All" ${dkSupCatSub === 'All' ? 'selected' : ''}>All ${dkSupCat} (${dkSupCatFiltered('').length})</option>` +
           subs.map(([n, c]) => `<option value="${String(n).replace(/"/g, '&quot;')}" ${n === dkSupCatSub ? 'selected' : ''}>${n} (${c})</option>`).join('') +
           `</select>` : '';
-        $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-2 w-full">` +
+        $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-3.5 w-full">` +
           `<select onchange="dkSupCatSetCat(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
           dkSupCatCats().map((c) => `<option value="${String(c.name).replace(/"/g, '&quot;')}" ${c.name === dkSupCat ? 'selected' : ''}>${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</option>`).join('') +
           `</select>` + subSel + allBtn + `</div>`;
