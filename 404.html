@@ -2383,41 +2383,22 @@
                 <h2 data-i18n="overviewTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">📊 Overview</h2>
               </div>
 
-              <div id="stats" class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
-
-              <div class="mt-6 sm:mt-8 grid lg:grid-cols-3 gap-4 sm:gap-5">
-                <div class="lg:col-span-2 min-w-0 glass-card rounded-2xl p-4 sm:p-5">
-                  <div class="flex items-center justify-between mb-4 gap-2">
-                    <div class="min-w-0">
-                      <h3 data-i18n="perfTitle" class="font-bold text-sm sm:text-base text-slate-800">💰 7-Day Sales &amp; Profit Pulse</h3>
-                      <p data-i18n="perfSub" class="text-xs text-slate-500">Synced live with your store orders (starts at ৳0 for new accounts)</p>
-                    </div>
-                    <span id="chartGrowthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0%</span>
+                            <!-- r185: Shopify-style analytics -->
+              <div class="mt-5 glass-card rounded-2xl p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <select id="dkRangeSel" onchange="if (window.dkRenderShopAnalytics) window.dkRenderShopAnalytics()" class="font-bold text-xs sm:text-sm rounded-xl px-3 py-2 border border-slate-200 bg-white text-slate-700">
+                      <option value="7">Last 7 days</option>
+                      <option value="30" selected>Last 30 days</option>
+                      <option value="90">Last 90 days</option>
+                    </select>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-full bg-blue-50 text-blue-700 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>Live View</span>
                   </div>
-                  <div id="miniChart" class="h-36 sm:h-40 flex items-end gap-2 sm:gap-3 pt-4"></div>
+                  <span id="chartGrowthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0%</span>
                 </div>
-
-              </div>
-
-              <div class="mt-6 sm:mt-8 flex items-center justify-between gap-2">
-                <h2 data-i18n="recentOrders" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">📦 Recent Orders</h2>
-                <button onclick="panel('list')" data-i18n="viewMore" class="dash-btn-primary font-bold px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm">View More</button>
-              </div>
-              <div class="mt-4 w-full glass-card rounded-2xl overflow-x-auto">
-                <table class="w-full text-xs sm:text-sm min-w-[640px]">
-                  <thead class="text-left text-[11px] uppercase tracking-wide text-slate-500 bg-white/50">
-                    <tr>
-                      <th class="py-3 px-4" data-i18n="thOrderId">Order ID</th>
-                      <th data-i18n="thCustomer">Customer</th>
-                      <th data-i18n="thProduct">Product</th>
-                      <th>District / Method</th>
-                      <th data-i18n="thAmount">Amount</th>
-                      <th>Wallet Credit</th>
-                      <th>Fulfillment</th>
-                    </tr>
-                  </thead>
-                  <tbody id="ordersRecent"></tbody>
-                </table>
+                <div id="dkShopCards" class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
+                <div id="dkLineChart" class="mt-5 h-44 sm:h-56"></div>
+                <p class="mt-3 text-[11px] text-slate-500">Returns subtract automatically &mdash; the red dip below the line shows what the seller owes for that return (the delivery fee).</p>
               </div>
               <p class="mt-10 text-center text-[11px] tracking-widest text-slate-400">DOKKANIO • SUPABASE REALTIME POWERED</p>
             </div>
@@ -7801,7 +7782,8 @@
         "Shipped": "bg-cyan-100 text-cyan-700",
         "Packed": "bg-indigo-100 text-indigo-700",
         "Hub Processing (Dokkanio)": "bg-amber-100 text-amber-700",
-        "Cancelled": "bg-red-100 text-red-700"
+        "Cancelled": "bg-red-100 text-red-700",
+        "Returned (customer sent back)": "bg-red-100 text-red-700"
       };
       return `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${map[st]||'bg-blue-100 text-blue-800'}">${st || 'Hub Processing (Dokkanio)'}</span>`;
     }
@@ -7815,60 +7797,82 @@
       const deliv = orders.filter(o => o.fulfillment_status === "Delivered"),
         proc = orders.filter(o => o.fulfillment_status !== "Delivered");
       const paidOut = ledger.filter(x => x.type === "TAKE").reduce((a, b) => a + b.amount, 0);
-      const cards = [
-        ["Total Orders", orders.length, "Dokkanio Hub Synced", "📦", "bg-blue-100/70"],
-        ["Store Sales", bdt(totalSales), "All Payment Methods", "💰", "bg-emerald-100/70"],
-        ["Hub Processing", proc.length, "Active Fulfillment", "⏳", "bg-amber-100/70"],
-        ["Delivered", deliv.length, "Completed COD/Online", "🚚", "bg-cyan-100/70"],
-        ["Withdrawn (Take)", bdt(paidOut), "bKash / Nagad / Card", "💸", "bg-blue-100/70"],
-        ["Store Products", storeProducts.length, "Live on dokkanio.com", "🛍️", "bg-purple-100/70"],
-        ["Store Theme", currentStore.theme || "Default", "/" + (currentStore.slug || "store"), "🎨", "bg-pink-100/70"]
-      ];
-      $("stats").innerHTML = cards.map(([l, v, sub, e, c]) => `<div class="relative min-w-0 glass-card rounded-2xl p-3 sm:p-4 overflow-hidden hover:-translate-y-0.5 transition"><span class="absolute -top-3 -right-3 w-11 h-11 sm:w-14 sm:h-14 rounded-full ${c} flex items-center justify-center text-sm sm:text-lg">${e}</span><p class="text-[10px] sm:text-[11px] font-bold tracking-wide text-slate-500 uppercase pr-6 truncate">${l}</p><p class="mt-1.5 sm:mt-2 text-base sm:text-xl font-extrabold text-slate-900 truncate">${v}</p><p class="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">${sub}</p></div>`).join("");
+      /* r185: old stat cards removed - the Shopify-style analytics block renders everything */
 
-      // Synced 7-Day Sales & Profit Pulse: starts at ৳0 with 0% for brand new accounts!
-      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-        last7 = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
-        const daySales = orders.reduce((acc, o) => {
-          const oIso = (o.created_at || "").slice(0, 10);
-          return (oIso === key || (!o.created_at && i === 0)) ? acc + (Number(o.amount) || 0) : acc;
-        }, 0);
-        last7.push({
-          label: dayNames[d.getDay()],
-          sales: daySales,
-          profit: Math.round(daySales * 0.28)
+      /* r185: Shopify-style analytics - Sessions / Total sales / Orders + line graph; return charges dip red below zero */
+      window.dkOweReturns = window.dkOweReturns || 0;
+      (async () => {
+        try {
+          const { data: srow } = await sb.from("stores").select("return_balance").eq("id", currentStore.id).maybeSingle();
+          if (srow) {
+            window.dkOweReturns = Math.max(0, -(Number(srow.return_balance) || 0));
+            try { window.dkRenderShopAnalytics(); } catch (_e) {}
+          }
+        } catch (_) {}
+      })();
+      window.dkRenderShopAnalytics = function() {
+        const cardsEl = $("dkShopCards"), chartEl = $("dkLineChart");
+        if (!cardsEl || !chartEl) return;
+        const days = parseInt(($("dkRangeSel") && $("dkRangeSel").value) || "30", 10) || 30;
+        const dayList = [];
+        for (let i = days - 1; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          dayList.push(d.toISOString().slice(0, 10));
+        }
+        const inRange = orders.filter(o => !o.created_at || dayList.indexOf((o.created_at || "").slice(0, 10)) !== -1);
+        const rangeSales = inRange.reduce((t, o) => t + (Number(o.amount) || 0), 0);
+        let visits = 0;
+        try { visits = parseInt(localStorage.getItem('dk_visits_' + (currentStore.slug || 'store')) || '0', 10) || 0; } catch (_) {}
+        const owe = Math.max(0, Number(window.dkOweReturns) || 0);
+        const shopCards = [
+          ["Sessions", visits.toLocaleString('en-US'), "Store visits", "bg-blue-100/70"],
+          ["Total sales", (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales), days + "-day revenue", "bg-emerald-100/70"],
+          ["Orders", String(inRange.length), days + "-day orders", "bg-amber-100/70"],
+          ["You Owe (Returns)", owe > 0 ? "-" + (typeof bdt === 'function' ? bdt(owe) : 'Tk ' + owe) : (typeof bdt === 'function' ? bdt(0) : 'Tk 0'), "Customer returns \u2022 delivery fee", owe > 0 ? "bg-red-100/70" : "bg-slate-100/70"]
+        ];
+        cardsEl.innerHTML = shopCards.map(([l, v, sub, c]) => '<div class="relative min-w-0 glass-card rounded-2xl p-3 sm:p-4 overflow-hidden"><p class="text-[10px] sm:text-[11px] font-bold tracking-wide text-slate-500 uppercase pr-2 truncate">' + l + '</p><p class="mt-1.5 sm:mt-2 text-base sm:text-xl font-extrabold ' + (l.indexOf('Owe') !== -1 && owe > 0 ? 'text-red-600' : 'text-slate-900') + ' truncate">' + v + '</p><p class="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">' + sub + '</p></div>').join("");
+        const series = dayList.map(k => ({ k, v: orders.reduce((a, o) => a + (((o.created_at || "").slice(0, 10) === k) ? (Number(o.amount) || 0) : 0), 0) }));
+        const W = 720, H = 210, P = 30;
+        const maxV = Math.max.apply(null, series.map(s => s.v).concat([0]));
+        const minV = Math.min.apply(null, series.map(s => s.v).concat([0, owe > 0 ? -owe : 0]));
+        const span = (maxV - minV) || 1;
+        const y = v => P + (maxV - v) / span * (H - 2 * P);
+        const x = i => series.length > 1 ? P + i * (W - 2 * P) / (series.length - 1) : W / 2;
+        const pts = series.map((s, i) => x(i).toFixed(1) + "," + y(s.v).toFixed(1)).join(" ");
+        const labelEvery = Math.max(1, Math.ceil(series.length / 7));
+        const labels = series.map((s, i) => (i % labelEvery === 0 || i === series.length - 1) ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="9" fill="#94a3b8" text-anchor="middle">' + s.k.slice(5) + '</text>' : '').join("");
+        let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-full" preserveAspectRatio="none">';
+        svg += '<line x1="' + P + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(0).toFixed(1) + '" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4"></line>';
+        if (owe > 0) svg += '<line x1="' + P + '" y1="' + y(-owe).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(-owe).toFixed(1) + '" stroke="#f87171" stroke-width="1" stroke-dasharray="2 5"></line>';
+        svg += '<polyline points="' + pts + '" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>';
+        series.forEach((s, i) => {
+          const neg = s.v < 0;
+          svg += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.v).toFixed(1) + '" r="' + (neg ? 4.5 : 2.5) + '" fill="' + (neg ? '#ef4444' : '#2563eb') + '"><title>' + (neg ? '-' + bdt(owe) + ' \u2022 return charge' : s.k + ': ' + bdt(s.v)) + '</title></circle>';
         });
-      }
-      const maxSales = Math.max(...last7.map(x => x.sales), 0);
-      const badgeEl = $("chartGrowthBadge");
-      if (maxSales === 0) {
-        badgeEl.textContent = "৳0 • No orders yet";
-        badgeEl.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0";
-      } else {
-        badgeEl.textContent = `7-Day Profit: ${bdt(last7.reduce((a,b)=>a+b.profit,0))}`;
-        badgeEl.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0";
-      }
-
-      $("miniChart").innerHTML = last7.map(item => {
-        const pct = maxSales > 0 && item.sales > 0 ? Math.max(14, Math.round((item.sales / maxSales) * 100)) : 5;
-        const barCls = item.sales > 0 ? "dash-btn-primary opacity-95 group-hover:opacity-100" : "bg-slate-200/80";
-        return `<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group min-w-0">
-          <span class="text-[9px] sm:text-[10px] font-bold ${item.sales>0?'text-blue-700':'text-slate-400'} opacity-0 group-hover:opacity-100 transition whitespace-nowrap">${bdt(item.profit)}</span>
-          <div class="w-full max-w-[34px] rounded-t-xl ${barCls} transition-all duration-500" style="height:${pct}%"></div>
-          <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500">${item.label}</span>
-        </div>`;
-      }).join("");
+        if (owe > 0) svg += '<circle cx="' + x(series.length - 1).toFixed(1) + '" cy="' + y(-owe).toFixed(1) + '" r="4.5" fill="#ef4444"><title>-' + bdt(owe) + ' \u2022 return charge</title></circle>';
+        svg += labels + '</svg>';
+        chartEl.innerHTML = svg;
+        const badge = $("chartGrowthBadge");
+        if (badge) {
+          if (rangeSales === 0 && owe === 0) {
+            badge.textContent = "\u09f30 \u2022 No orders yet";
+            badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0";
+          } else {
+            badge.textContent = days + "-day sales: " + (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales);
+            badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0";
+          }
+        }
+      };
+      if ($("dkRangeSel")) $("dkRangeSel").onchange = () => { try { window.dkRenderShopAnalytics(); } catch (_e) {} };
+      window.dkRenderShopAnalytics();
 
       $("balChip").textContent = bdt(balance);
       const def = paymentMethods.find(m => m.isDefault) || paymentMethods[0];
       const dml = $("defaultMethodLabel"); if (dml) dml.textContent = def ? `${def.provider} (${def.number})` : "Not set";
       if (!$("oProd").options.length) $("oProd").innerHTML = PRODUCTS_DATA.map(p => `<option value="${p.id}">${p.brand} – ${p.name} (wholesale ${bdt(p.wholesale)})</option>`).join("");
 
-      $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${o.payment_method}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
+      if ($("ordersRecent")) $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${o.payment_method}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
 
       renderOrdersList();
       renderTicketsBadge();
@@ -8018,7 +8022,7 @@
         ["Packed / Shipped", count("Packed") + count("Shipped"), "🚚"],
         ["Delivered", count("Delivered"), "✅"]
       ].map(([l, v, ic]) => `<div class="glass-card rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs font-bold text-slate-500 uppercase">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div><span class="text-2xl">${ic}</span></div>`).join("");
-      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
+      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned (customer sent back)"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
     async function adminUpdateStage(id, stage) {
       adminOrders = adminOrders.map(o => String(o.id) === String(id) ? {
@@ -8032,6 +8036,22 @@
       await sb.from("orders").update({
         fulfillment_status: stage
       }).eq("id", id);
+      /* r185: marking an order Returned charges the seller the order's delivery fee (70 inside Dhaka / 130 outside) */
+      if (stage === "Returned (customer sent back)") {
+        try {
+          const oid = adminOrders.find(o => String(o.id) === String(id)) || {};
+          const sid = oid.store_id || (currentStore && currentStore.id);
+          const fee = String(oid.district || "").toLowerCase().indexOf("dhaka") !== -1 ? 70 : 130;
+          const { data: srow } = await sb.from("stores").select("return_balance").eq("id", sid).maybeSingle();
+          const nb = (Number(srow && srow.return_balance) || 0) - fee;
+          await sb.from("stores").update({ return_balance: nb }).eq("id", sid);
+          window.dkOweReturns = Math.max(0, -nb);
+          try { window.dkRenderShopAnalytics(); } catch (_e) {}
+          toast("Return charged: " + bdt(fee) + " delivery fee added to what the seller owes.");
+        } catch (_e) {
+          toast("Return marked, but the automatic charge failed (missing return_balance SQL?).");
+        }
+      }
       renderAdminTable();
       toast(`Order #${String(id).slice(0,8)} moved to ${stage}`);
     }
