@@ -119,11 +119,6 @@ That's it:
   alter table products add column if not exists category text;
   ```
   After that every imported product remembers which supplier category page it came from (e.g. "Electronics"), and the Dokkanio editor's Supplier Catalog can filter by it. Without the SQL the import still works — it just skips categories with a warning.
-- Seller return charges (one-time SQL): in the Supabase dashboard -> SQL Editor run
-  ```sql
-  alter table stores add column if not exists return_balance numeric not null default 0;
-  ```
-  After that, marking an order "Returned / Refused" in the Admin Hub automatically charges that store's seller ৳100, the Admin Hub shows every seller's balance ("+ Add payment" credits what a seller bKashes you), and the seller sees a banner in their own dashboard when they owe money. Without the SQL the features stay hidden and nothing breaks.
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
 - No bundle discounts on imported products: every product the scraper imports automatically gets bundle discount tiers turned OFF (the fake "Duo Set 15% Off"-style cards never show for imported products). Variations are untouched.
 - Status sync: automatic after each pass — supplier pages showing "Delivered/Cancelled" are written to `supplier_status` (and to your panel's stage too only if `ALLOW_STAGE_UPDATE=true`).
