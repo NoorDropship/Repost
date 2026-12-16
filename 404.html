@@ -3934,6 +3934,48 @@
       el._h = setTimeout(() => el.classList.add("hidden"), 3000);
     }
 
+    function dkChaChing() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        [[1318.51, 0], [1567.98, 0.09], [2093, 0.18]].forEach(([f, t]) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.55);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(ctx.currentTime + t);
+          o.stop(ctx.currentTime + t + 0.6);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (_e) {} }, 1500);
+      } catch (_e) {}
+    }
+
+    function dkNotifyNewOrders() {
+      try {
+        if (!currentStore || !currentStore.id || !Array.isArray(orders)) return;
+        const key = "dkSeenOrders_" + currentStore.id;
+        const seen = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+        const ids = orders.map(o => o && o.id).filter(Boolean);
+        if (seen.size === 0) {
+          localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
+          return;
+        }
+        const cutoff = Date.now() - 48 * 3600 * 1000;
+        const fresh = orders.filter(o => o && o.id && !seen.has(o.id) && o.created_at && new Date(o.created_at).getTime() > cutoff);
+        if (fresh.length) {
+          const first = fresh.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+          dkChaChing();
+          toast("\uD83D\uDD14 New order!" + (first.product_title ? " " + first.product_title : "") + (first.amount ? " \u2014 " + bdt(first.amount) : "") + " from " + (first.customer_name || "a customer") + (fresh.length > 1 ? " (+" + (fresh.length - 1) + " more)" : ""));
+        }
+        localStorage.setItem(key, JSON.stringify(ids.slice(0, 200)));
+      } catch (_e) {}
+    }
+
     function showView(v) {
       document.querySelectorAll(".view").forEach(e => e.classList.remove("active"));
       $("view-" + v).classList.add("active");
@@ -4819,6 +4861,7 @@
           ascending: false
         });
         orders = ords || [];
+        try { dkNotifyNewOrders(); } catch (_e) {}
         // New accounts with 0 orders strictly start at ৳0 profit!
         balance = orders.filter(isSellerPayoutCredited).reduce((s, o) => s + Math.round((Number(o.amount) || 0) * 0.28), 0);
       } else {
