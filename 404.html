@@ -2188,6 +2188,13 @@
               <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Local Sourcing.</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">High Margins.</span></h2>
               <p data-i18n="catSub" class="mt-4 text-sm sm:text-base text-slate-600">1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.</p>
             </div>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm">
+              <span class="inline-flex items-center bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 font-semibold text-slate-700 shadow-sm">Supplier price</span>
+              <span class="text-slate-400 font-bold">&rarr;</span>
+              <span class="inline-flex items-center bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1.5 font-semibold text-emerald-700 shadow-sm">Your price = supplier + &#2547;100</span>
+              <span class="text-slate-400 font-bold">&rarr;</span>
+              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1.5 font-semibold text-indigo-700 shadow-sm">You sell it &mdash; keep ~&#2547;500 per item</span>
+            </div>
             <div id="sdsBar" class="mt-6"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-8 sm:mt-10 flex flex-col md:flex-row gap-3 md:items-center justify-between">
               <div id="filters" class="flex flex-wrap gap-2"></div>
@@ -4163,9 +4170,9 @@
       return dkSupCatProducts.filter((p) => (dkSupCat === 'All' || p.category === dkSupCat) && (p.title + ' ' + (p.category || '')).toLowerCase().includes(s));
     }
     function dkSupCatCardHTML(p, inDash) {
-      const m = dkSupCatMarkup();
-      const sell = Math.ceil((Number(p.price) || 0) * (1 + m / 100) / 10) * 10;
-      const sugg = Math.ceil(sell * 1.5 / 10) * 10; /* r158: realistic retail suggestion = seller profit margin */
+      const cost = Math.round(Number(p.price) || 0); /* r183: real supplier price */
+      const sell = Math.ceil((cost + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
+      const sugg = sell + 500; /* r183: seller keeps ~500 BDT per sale */
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
       const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>`;
@@ -4179,7 +4186,8 @@
           <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
             <dl class="text-[11px] sm:text-xs space-y-0.5">
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">You pay</dt><dd class="font-bold">${bdt(sell)}</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Supplier price</dt><dd>${bdt(cost)}</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Your price</dt><dd class="font-bold">${bdt(sell)}</dd></div>
               <div class="flex justify-between gap-1"><dt class="text-slate-500">Sell for</dt><dd class="font-bold text-emerald-600">${bdt(sugg)}</dd></div>
               <div class="flex justify-between gap-1"><dt class="text-slate-500">You make</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
             </dl>
@@ -4232,14 +4240,13 @@
       if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports everything.'); return; }
       dkSupCatBusy = true;
       toast('Importing ' + list.length + ' product(s)…');
-      const markup = dkSupCatMarkup();
       const newIds = [];
       let done = 0, dups = 0, fails = 0;
       for (const p of list) {
         try {
           const title = p.title.trim().slice(0, 300);
-          const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
-          const sugg = Math.ceil(sell * 1.5 / 10) * 10;
+          const sell = Math.ceil(((Number(p.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
+          const sugg = sell + 500; /* r183: seller keeps ~500 BDT per sale */
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
           if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
           let ins = await sb.from('products').insert([payload]).select('id');
@@ -6314,12 +6321,12 @@
               if (typeof isDemoMode !== 'undefined' && isDemoMode) { reply(false, { error: 'Sign in first to import products into a real store.' }); return; }
               if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { reply(false, { error: 'No store found — create your store first.' }); return; }
               const title = String(d.title).trim().slice(0, 300);
-              const markup = Math.max(0, Number(d.markup) || 10);
-              const sell = Math.ceil((Number(d.price) || 0) * (1 + markup / 100) / 10) * 10;
+              const sell = Math.ceil(((Number(d.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
+              const sugg = sell + 500; /* r183: seller keeps ~500 BDT per sale */
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
               if (dup) { reply(true, { duplicate: true }); return; }
-              const payload = { store_id: currentStore.id, title, price: sell, image_url: String(d.image_url || ''), description: String(d.description || '').slice(0, 4000), category: String(d.category || '').slice(0, 60) };
+              const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(d.image_url || ''), description: String(d.description || '').slice(0, 4000), category: String(d.category || '').slice(0, 60) };
               let ins = await sb.from('products').insert([payload]).select('id');
               if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
                 delete payload.category; // category column not added yet — import without it
