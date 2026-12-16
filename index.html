@@ -2123,17 +2123,17 @@
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
         <section class="grad text-white overflow-hidden">
-          <div class="max-w-6xl mx-auto px-4 py-12 sm:py-20 md:py-28 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+          <div class="max-w-6xl mx-auto px-4 py-10 sm:py-16 md:py-24 grid md:grid-cols-2 gap-8 md:gap-10 items-center">
             <div class="min-w-0">
-              <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-6">
+              <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-5">
                 <span>🇧🇩</span>
                 <span data-i18n="heroBadgeTop">Shopify for Bangladesh • yourstore.dokkanio.com</span>
               </div>
               <h1 id="heroTitleEl" class="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight break-words">
                 Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw-pill"><span class="hero-kw">Sourcing &amp; 64-District COD</span></span>
               </h1>
-              <p data-i18n="heroSub" class="mt-5 sm:mt-7 text-white/90 text-sm sm:text-lg max-w-lg leading-relaxed">Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad checkout, and Cash on Delivery across all 64 districts.</p>
-              <div class="mt-8 sm:mt-10 flex flex-wrap gap-3">
+              <p data-i18n="heroSub" class="mt-4 sm:mt-5 text-white/90 text-sm sm:text-lg max-w-lg">Build your own branded store with free hosting at dokkanio.com, zero coding, built-in local product sourcing, instant bKash/Nagad checkout, and Cash on Delivery across all 64 districts.</p>
+              <div class="mt-6 sm:mt-8 flex flex-wrap gap-3">
                 <button onclick="openModal('signup')" data-i18n="heroCta1" class="bg-white text-indigo-600 font-bold px-5 sm:px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base hover:scale-[1.02] transition">Create Your Free Store</button>
               </div>
             </div>
@@ -2374,6 +2374,11 @@
             <div id="panel-dash" class="panel-anim w-full min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <h2 data-i18n="overviewTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">📊 Overview</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="panel('storebuilder')" class="dash-btn-primary font-bold px-3 py-2 rounded-xl text-xs sm:text-sm"> Shopify-Style Store Editor</button>
+                  <button onclick="openShopSyncModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs sm:text-sm"> Add to Shopify / WooCommerce</button>
+                  <button onclick="panel('settings');setSettingsTab('takepay')" data-i18n="takePayQuick" class="dash-btn-soft font-bold px-3 py-2 rounded-xl text-xs sm:text-sm">Take &amp; Pay</button>
+                </div>
               </div>
 
               <div id="stats" class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
@@ -2390,6 +2395,21 @@
                   <div id="miniChart" class="h-36 sm:h-40 flex items-end gap-2 sm:gap-3 pt-4"></div>
                 </div>
 
+                <div class="min-w-0 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                  <div>
+                    <h3 data-i18n="quickView" class="text-sm font-extrabold tracking-widest uppercase text-slate-700">Quick View</h3>
+                    <div class="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+                      <button onclick="panel('storebuilder')" class="text-left dash-btn-soft rounded-xl p-3"><span class="block text-lg mb-1">🎨</span><span class="text-xs font-bold block">Theme Studio</span></button>
+                      <button onclick="openShopSyncModal()" class="text-left bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 hover:bg-emerald-100 transition"><span class="block text-lg mb-1">🔗</span><span class="text-xs font-bold block">Shopify / Woo</span></button>
+                      <button onclick="panel('settings');setSettingsTab('takepay')" class="text-left dash-btn-soft rounded-xl p-3"><span class="block text-lg mb-1">💳</span><span data-i18n="qvTakePay" class="text-xs font-bold block">Take &amp; Pay</span></button>
+                      <button onclick="panel('allproducts')" class="text-left dash-btn-soft rounded-xl p-3"><span class="block text-lg mb-1">🛒</span><span data-i18n="qvCatalog" class="text-xs font-bold block">Catalog</span></button>
+                    </div>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2 text-xs text-slate-500">
+                    <span data-i18n="defaultMethodLbl">Default Payout</span>
+                    <b id="defaultMethodLabel" class="text-blue-700 truncate">bKash</b>
+                  </div>
+                </div>
               </div>
 
               <div class="mt-6 sm:mt-8 flex items-center justify-between gap-2">
@@ -4009,8 +4029,7 @@
 
     async function ensureStoreRecord() {
       if (isDemoMode || !user?.id || currentStore.id) return currentStore.id;
-      const { data: ownedRows } = await sb.from("stores").select("*").eq("owner_id", user.id).order("created_at", { ascending: true });
-      const existing = (ownedRows || []).filter(r => { const s = String(r.slug || "").toLowerCase(); return s !== "catalog" && s !== "catalog-archive"; });
+      const { data: existing } = await sb.from("stores").select("*").eq("owner_id", user.id).limit(1);
       if (existing && existing.length) {
         currentStore = existing[0];
         syncStoreBuilderInputs();
@@ -4212,7 +4231,6 @@
     function dkSupCatCardHTML(p, inDash) {
       const m = dkSupCatMarkup();
       const sell = Math.ceil((Number(p.price) || 0) * (1 + m / 100) / 10) * 10;
-      const sugg = Math.ceil(sell * 1.5 / 10) * 10; /* r158: realistic retail suggestion = seller profit margin */
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
       const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>`;
@@ -4226,9 +4244,7 @@
           <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
             <dl class="text-[11px] sm:text-xs space-y-0.5">
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">You pay</dt><dd class="font-bold">${bdt(sell)}</dd></div>
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">Sell for</dt><dd class="font-bold text-emerald-600">${bdt(sugg)}</dd></div>
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">You make</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Price</dt><dd class="font-bold text-emerald-600">${bdt(sell)}</dd></div>
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
               <button onclick="dkSupCatImport('${p.id}')" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? 'In your store ✓' : '1-Click Import'}</button>
@@ -4307,9 +4323,9 @@
         try {
           const title = p.title.trim().slice(0, 300);
           const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
-          const sugg = Math.ceil(sell * 1.5 / 10) * 10;
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
-          if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
+          if (dup) { dups++; continue; }
+          const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
           let ins = await sb.from('products').insert([payload]).select('id');
           if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
             delete payload.category; /* category column not added yet — import without it */
@@ -4354,9 +4370,9 @@
         const markup = dkSupCatMarkup();
         const title = p.title.trim().slice(0, 300);
         const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
-        const sugg = Math.ceil(sell * 1.5 / 10) * 10;
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
-        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
+        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }
+        const payload = { store_id: currentStore.id, title, price: sell, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
         let ins = await sb.from('products').insert([payload]).select('id');
         if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
           delete payload.category; /* category column not added yet — import without it */
@@ -4881,8 +4897,9 @@
         phone: fallbackPay
       };
 
-      const { data: ownedRowsAll } = await sb.from("stores").select("*").eq("owner_id", authUser.id).order("created_at", { ascending: true });
-      const storesList = (ownedRowsAll || []).filter(r => { const s = String(r.slug || "").toLowerCase(); return s !== "catalog" && s !== "catalog-archive"; });
+      let {
+        data: storesList
+      } = await sb.from("stores").select("*").eq("owner_id", authUser.id).limit(1);
       if (storesList && storesList.length) {
         currentStore = storesList[0];
       } else {
@@ -8114,7 +8131,7 @@
 
       $("balChip").textContent = bdt(balance);
       const def = paymentMethods.find(m => m.isDefault) || paymentMethods[0];
-      const dml = $("defaultMethodLabel"); if (dml) dml.textContent = def ? `${def.provider} (${def.number})` : "Not set";
+      $("defaultMethodLabel").textContent = def ? `${def.provider} (${def.number})` : "Not set";
       if (!$("oProd").options.length) $("oProd").innerHTML = PRODUCTS_DATA.map(p => `<option value="${p.id}">${p.brand} – ${p.name} (wholesale ${bdt(p.wholesale)})</option>`).join("");
 
       $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${o.payment_method}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
@@ -8294,9 +8311,8 @@
       ].map(([l, v, ic]) => `<div class="glass-card rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs font-bold text-slate-500 uppercase">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div><span class="text-2xl">${ic}</span></div>`).join("");
       $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${o.payment_method}<br><span class="text-slate-400 font-normal">${o.trx_id||""}</span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned / Refused"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
-    const RETURN_FEE_ZONE_BDT = { inside: 70, outside: 130 };
-    const returnFeeFor = o => /^dhaka$/i.test(String((o && o.district) || "").trim()) ? RETURN_FEE_ZONE_BDT.inside : RETURN_FEE_ZONE_BDT.outside;
-    const PLATFORM_PAY_NUMBER = "01633442200"; /* r157: Dokkanio owner bKash/Nagad number shown to paused sellers */
+    const RETURN_FEE_BDT = 100;
+    const PLATFORM_PAY_NUMBER = ""; /* r157: Dokkanio owner bKash/Nagad number shown to paused sellers */
     async function adminUpdateStage(id, stage) {
       const prev = adminOrders.find(o => String(o.id) === String(id));
       adminOrders = adminOrders.map(o => String(o.id) === String(id) ? {
@@ -8314,10 +8330,9 @@
         try {
           const { data: srow } = await sb.from("stores").select("return_balance").eq("id", prev.store_id).maybeSingle();
           if (srow) {
-            const fee = returnFeeFor(prev);
-            const nb = (Number(srow.return_balance) || 0) - fee;
+            const nb = (Number(srow.return_balance) || 0) - RETURN_FEE_BDT;
             await sb.from("stores").update({ return_balance: nb }).eq("id", prev.store_id);
-            toast(`Return fee ${bdt(fee)} charged to ${prev.stores?.store_name || "the seller"}`);
+            toast(`Return fee ${bdt(RETURN_FEE_BDT)} charged to ${prev.stores?.store_name || "the seller"}`);
           } else {
             toast("Return marked. Run the return_balance SQL once to enable automatic seller charges.");
           }
@@ -8351,7 +8366,7 @@
           const cls = b < 0 ? "text-red-600 font-extrabold" : "text-emerald-700 font-bold";
           const slug = String(r.slug || "").replace(/'/g, "");
           return `<tr class="border-t border-slate-200/60"><td class="py-2.5 font-bold">${r.store_name || slug || "Store"}${b < 0 ? ' <span class="text-[10px] font-extrabold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded-full align-middle">PAUSED</span>' : ''}<br><span class="text-[11px] text-slate-400">/${slug}</span></td><td class="${cls}">${bdt(b)}</td><td class="text-right"><button onclick="adminAddBalance('${slug}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">+ Add payment</button></td></tr>`;
-        }).join("") + `</tbody></table></div><p class="text-[11px] text-slate-400 mt-2">A return fee of ${bdt(RETURN_FEE_ZONE_BDT.inside)} (Inside Dhaka) / ${bdt(RETURN_FEE_ZONE_BDT.outside)} (Outside Dhaka) - the order's actual delivery price, based on its district - is charged automatically when you mark an order "Returned / Refused". "+ Add payment" credits what the seller bKashes you. Stores that owe money are PAUSED for customers until you confirm their payment here.</p>` : `<p class="text-xs text-slate-400">No stores yet.</p>`);
+        }).join("") + `</tbody></table></div><p class="text-[11px] text-slate-400 mt-2">A return fee of ${bdt(RETURN_FEE_BDT)} is charged automatically when you mark an order "Returned / Refused". "+ Add payment" credits what the seller bKashes you. Stores that owe money are PAUSED for customers until you confirm their payment here.</p>` : `<p class="text-xs text-slate-400">No stores yet.</p>`);
     }
     window.adminAddBalance = async function(slug) {
       const v = prompt("Amount the seller paid you (BDT). Use a negative number to charge extra:");
