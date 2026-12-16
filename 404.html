@@ -5295,12 +5295,22 @@
       }
     }
 
+        /* r165: the store editor ships with legacy demo content ("Atelier Dokkanio"); if a save
+       goes through while the editor is showing its demo state, that content must never
+       overwrite a real store's name, hero or banner */
+    const DK_EDITOR_DEMO = {
+      nameRe: /^atelier dokkanio$/i,
+      headline: 'Objects crafted for quiet permanence.',
+      sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.',
+      cta: 'Explore Collection',
+      bannerPrefix: 'data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwkQDggJCQkNCwgHCA0ICAcHCBEJDQkNFxMZGBYTFhUaHysjGh0oHRUWJTUlKC0vMjIyGSI4PTcwPCsxMi8'
+    };
     async function saveStoreToSupabase(showMsg = true) {
       try { await ensureStoreRecord(); } catch (err) { toast("Store error: " + (err.message || err)); return false; }
 
       const sbNameVal = $("sbStoreName")?.value.trim();
       const sbSlugVal = $("sbSlug")?.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-      if (sbNameVal) currentStore.store_name = sbNameVal;
+      if (sbNameVal && !DK_EDITOR_DEMO.nameRe.test(sbNameVal)) currentStore.store_name = sbNameVal; /* r165: the editor's demo name can never rename a real store */
       if (sbSlugVal) currentStore.slug = sbSlugVal;
       if ($("sbBkash")?.value.trim()) currentStore.bkash_number = $("sbBkash").value.trim();
       if ($("sbNagad")?.value.trim()) currentStore.nagad_number = $("sbNagad").value.trim();
@@ -5316,7 +5326,7 @@
       }
       currentStore.slug = nextSlug;
       if ($("sbLogoUrl")?.value.trim()) storeMeta.logo_url = $("sbLogoUrl").value.trim();
-      if ($("sbBannerUrl")?.value.trim()) storeMeta.banner_url = $("sbBannerUrl").value.trim();
+      if ($("sbBannerUrl")?.value.trim() && !$("sbBannerUrl").value.trim().startsWith(DK_EDITOR_DEMO.bannerPrefix)) storeMeta.banner_url = $("sbBannerUrl").value.trim(); /* r165: demo banner fingerprint rejected */
       if ($("sbHeroHeadline")?.value.trim()) storeMeta.hero_headline = $("sbHeroHeadline").value.trim();
       if ($("sbHeroSub")?.value.trim()) storeMeta.hero_sub = $("sbHeroSub").value.trim();
       if ($("sbCtaText")?.value.trim()) storeMeta.cta_text = $("sbCtaText").value.trim();
@@ -5749,7 +5759,7 @@
       const finalProducts = limitedProducts.length ? (limitedProducts.slice(0, 24).map(productCard).join("") + dkStorePagerHTML(rootId, limitedProducts.length, 1)) : productList;
       const footer = `<footer class="px-5 sm:px-10 py-10 border-t" style="border-color:var(--dk-border);background:var(--dk-card)"><div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between gap-5"><div><b class="text-lg">${storeName}</b><p class="text-xs dk-muted mt-2">A storefront powered by Dokkanio</p></div><div class="flex flex-wrap gap-4 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></div></div><p class="text-center text-[10px] dk-muted mt-8">Powered by Dokkanio · Fulfillment support by Dokkanio Hub</p></footer>`;
       const featuredOnly = meta.store_mode === "featured" && !!featured;
-      const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
+      const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, "generic") : null); /* r164: all-category copy, never a baked-in niche */
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
       const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div>` : "";
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
@@ -6582,10 +6592,11 @@
         if (d.type === 'dokkanio-studio-save-preview' && d.config) {
           try {
             if (typeof storeMeta !== 'undefined' && storeMeta) {
-              if (d.config.heroHeadline) storeMeta.hero_headline = String(d.config.heroHeadline);
-              if (d.config.heroSub) storeMeta.hero_sub = String(d.config.heroSub);
-              if (d.config.ctaText) storeMeta.cta_text = String(d.config.ctaText);
-              if (typeof d.config.heroPhoto === 'string') storeMeta.banner_url = String(d.config.heroPhoto).trim();
+              /* r165: reject the editor's legacy demo content - it must never overwrite a real store */
+              if (d.config.heroHeadline && String(d.config.heroHeadline).trim() !== DK_EDITOR_DEMO.headline) storeMeta.hero_headline = String(d.config.heroHeadline);
+              if (d.config.heroSub && String(d.config.heroSub).trim() !== DK_EDITOR_DEMO.sub) storeMeta.hero_sub = String(d.config.heroSub);
+              if (d.config.ctaText && String(d.config.ctaText).trim() !== DK_EDITOR_DEMO.cta) storeMeta.cta_text = String(d.config.ctaText);
+              if (typeof d.config.heroPhoto === 'string' && !String(d.config.heroPhoto).trim().startsWith(DK_EDITOR_DEMO.bannerPrefix)) storeMeta.banner_url = String(d.config.heroPhoto).trim();
               if (typeof d.config.storeCategory === 'string') storeMeta.store_category = String(d.config.storeCategory).slice(0, 24);
               try { if (typeof d.config.sectionsOff === 'string') storeMeta.sections_off = JSON.parse(d.config.sectionsOff) || {}; } catch (_e3) {}
               if (d.config.dkVars && typeof d.config.dkVars === 'object') {
@@ -6596,7 +6607,7 @@
                 Object.keys(metaField).forEach(elId => { const el = $(elId); if (el) el.value = storeMeta[metaField[elId]] || ''; });
               } catch (_e2) {}
               try {
-                if (d.config.storeName != null && String(d.config.storeName).trim() && typeof currentStore !== 'undefined' && currentStore) {
+                if (d.config.storeName != null && String(d.config.storeName).trim() && !DK_EDITOR_DEMO.nameRe.test(String(d.config.storeName).trim()) && typeof currentStore !== 'undefined' && currentStore) { /* r165 */
                   currentStore.store_name = String(d.config.storeName).trim().slice(0, 60);
                   const snEl = $('sbStoreName'); if (snEl) snEl.value = currentStore.store_name;
                   const usEl = $('uShop'); if (usEl) usEl.textContent = currentStore.store_name;
@@ -7009,7 +7020,8 @@
         const prods = Array.isArray(products) ? products : [];
         const storeName = (store && store.store_name) || (meta && meta.hero_headline) || 'My Store';
         const banner = meta && meta.banner_url || '';
-        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, meta && meta.store_category) : { key: 'generic', eyebrow: 'CURATED COMMERCE ARCHITECTURE', headline: 'Objects crafted for quiet permanence.', sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.', cta: 'Explore Collection', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
+        /* r164: storefront copy is ALWAYS the all-category generic set - a baked-in niche (e.g. store_category: 'beauty') can no longer narrow the hero; seller-typed custom hero text still wins via the r74 guard below */
+        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, 'generic') : { key: 'generic', eyebrow: 'CURATED COMMERCE ARCHITECTURE', headline: 'Objects crafted for quiet permanence.', sub: 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.', cta: 'Explore Collection', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'bKash, Nagad and Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
         /* r74: if the saved hero/sub/cta is a stock AI string from a DIFFERENT niche, refresh it to the chosen niche */
         const catKey = ai.key || 'generic';
         const isStockDiff = (val, field) => !!(val && window.DK_AI_NICHES && Object.keys(window.DK_AI_NICHES).some(k => k !== catKey && window.DK_AI_NICHES[k] && window.DK_AI_NICHES[k][field] === val));
