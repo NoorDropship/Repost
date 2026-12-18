@@ -6898,7 +6898,8 @@
                   '<span class="dk-trust-pill">Easy Payments</span>' +
                   '<span class="dk-trust-pill">Quality Checked</span>' +
                 '</div>' +
-                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Buy Now</button>' +
+                '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; ;">Buy Now</button>' +
+                '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
                 '<div class="dk-convert">' +
                       '<div class="dk-convert-title">Why order with confidence</div>' +
                       '<div class="dk-convert-grid">' +
@@ -6924,12 +6925,12 @@
           '<main class="preview-wrapper" id="storeCanvas" data-dk-mirror="1"' + (featOnly && featProd ? ' data-dk-featured-pid="' + dkEsc(String(featProd.id ?? (featProd.title || featProd.name || 'Product'))) + '"' : '') + '>' +
             '<header class="store-nav">' +
               '<div class="store-logo" id="brandName" style="cursor:pointer">' + dkEsc(storeName).toUpperCase() + '</div>' +
-              '<nav class="store-nav-links">' + (featOnly ? '' :
+              '<nav class="store-nav-links">' + (/* r191: nav tabs ALWAYS visible to customers in every store mode */
                 '<button type="button" class="store-nav-btn active" data-nav="home">Overview</button>' +
                 '<button type="button" class="store-nav-btn" data-nav="product">Product &amp; Bundles</button>') +
               '</nav>' +
             '</header>' +
-            '<div class="view-panel active" id="view-home">' + (featOnly ? featHome :
+            '<div class="view-panel active" id="view-home">' + (featOnly ? featHome : '') + (/* r191: hero + proof + full catalog (Configure + bundles) ALWAYS render */
               (secOff.hero ? '' :
               '<section class="hero' + (banner ? ' has-photo' : '') + '"' + (banner ? ' style="background-image:url(\'' + dkEsc(banner).replace(/'/g, '%27') + '\')"' : '') + '>' +
                 '<div class="hero-text">' +
@@ -6953,7 +6954,7 @@
                 '<div class="dk-catalog-grid">' + cards + '</div>' +
               '</section>') +
             '</div>' +
-            (featOnly ? '' : (
+            (/* r191: product panel ALWAYS rendered - Product & Bundles tab works in every store mode */ (
             '<div class="view-panel" id="view-product">' +
               '<section class="section-container">' +
                 '<div class="product-studio-grid">' +
@@ -7046,7 +7047,7 @@
                 '<div id="dkOrderSuccess" class="dk-order-success" style="display:none;"></div>' +
               '</section>' +
             '</div>' +
-            ((featOnly || secOff.footer) ? '' :
+            ((/* r191: footer shows in every mode */ false || secOff.footer) ? '' :
             '<footer class="footer-aesthetic">' +
               '<div>' +
                 '<div class="store-logo" id="footerBrand">' + dkEsc(storeName).toUpperCase() + '</div>' +
