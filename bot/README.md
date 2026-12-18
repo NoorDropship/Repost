@@ -144,10 +144,15 @@ laptop stays off. It needs these repository secrets (Settings → Secrets and
 variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
 `MOHASAGOR_USER`, `MOHASAGOR_PASS`, `AZAN_USER`, `AZAN_PASS`.
 
-Per run: auto-login (`login-auto.js`) → full scraper (`scraper.js`) → if
+Per run: the FULL BanglaShoppers catalog CSV (`data/banglashoppers-products.csv`,
+scraped from their sitemap — in-stock items only, imported first with no markup,
+r201) → auto-login (`login-auto.js`) → full scraper (`scraper.js`) → if
 mohasagor imports nothing, automatic portal CSV export fallback
 (`import-csv.js`). Catalog count is logged before/after. Everything upserts by
-title inside the catalog store only — adds/updates, never deletes.
+title inside the catalog store only — adds/updates, never deletes; the supplier
+stock sync moves items no longer listed by a supplier into the invisible
+`catalog-archive` store (reversible), so the catalog always matches what is
+actually orderable.
 
 ## Files
 ```
