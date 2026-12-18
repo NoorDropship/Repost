@@ -5372,7 +5372,17 @@
     }
     async function selectStoreTheme(themeName) {
       if (!STORE_THEMES[themeName]) return;
+      const previousTheme = currentStore.theme;
       currentStore.theme = themeName;
+      if (themeName === "Featured Product") {
+        storeMeta.store_mode = "featured";
+        if (!storeMeta.featured_product_id && storeProducts.length) {
+          const firstProduct = storeProducts[0];
+          storeMeta.featured_product_id = String(firstProduct.id ?? firstProduct.title ?? "");
+        }
+      } else if (previousTheme === "Featured Product" && storeMeta.store_mode === "featured") {
+        storeMeta.store_mode = "normal";
+      }
       storeMeta.layout_cols = null;
       storeMeta.colors = null;
       syncStoreColorInputs();
@@ -5910,7 +5920,7 @@
       try { (window.dkStorePages = window.dkStorePages || {})[rootId] = { prods: prods, page: 1, card: productCard }; } catch (_e) {}
       const finalProducts = limitedProducts.length ? (limitedProducts.slice(0, 24).map(productCard).join("") + dkStorePagerHTML(rootId, limitedProducts.length, 1)) : productList;
       const footer = `<footer class="px-5 sm:px-10 py-10 border-t" style="border-color:var(--dk-border);background:var(--dk-card)"><div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between gap-5"><div><b class="text-lg">${storeName}</b><p class="text-xs dk-muted mt-2">A storefront powered by Dokkanio</p></div><div class="flex flex-wrap gap-4 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></div></div><p class="text-center text-[10px] dk-muted mt-8">Powered by Dokkanio · Fulfillment support by Dokkanio Hub</p></footer>`;
-      const featuredOnly = meta.store_mode === "featured" && !!featured;
+      const featuredOnly = (meta.store_mode === "featured" || store.theme === "Featured Product") && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
       const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. bKash, Nagad, Card & Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Secure checkout \u00b7 bKash, Nagad, Card &amp; Cash on Delivery \u00b7 Delivery across Bangladesh</p></div></div></section></div>` : "";
@@ -7050,7 +7060,7 @@
         const firstTitle = first ? (first.title || first.name || 'Product') : 'Signature Studio Edition No. 01';
         const firstPrice = first ? Math.round(Number(first.price) || 0) : 180;
         const priceNow = v => '\u09f3' + Math.round(v).toLocaleString('en-US');
-        const featOnly = !!(meta && meta.store_mode === 'featured');
+        const featOnly = !!(meta && (meta.store_mode === 'featured' || (store && store.theme === 'Featured Product')));
         const secOff = (meta && meta.sections_off && typeof meta.sections_off === 'object') ? meta.sections_off : {};
         const featProd = featOnly ? (prods.find(p => p && String(p.id ?? '') === String(meta.featured_product_id)) || prods[0] || null) : null;
         let featHome = ''; /* r75: computed after finishPills/editionPills/bundles below */
