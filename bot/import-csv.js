@@ -361,19 +361,36 @@ async function importCsv(csvPath) {
   if (!store) { log.err(`Store "${STORE_SLUG}" not found.`); return; }
   log.info(`Importing into store: ${store.slug} (${store.store_name})`);
 
+  /* r204: probe whether the optional `category` column exists BEFORE anything
+     else — the preload below selects it, and when the column is missing the
+     whole preload failed silently (empty map) which made every run insert
+     duplicates of products it had already imported. */
+  let useCategory = true;
+  try {
+    const { error: catProbe } = await withTimeout(sb.from('products').select('category').limit(1), 20000, 'category probe');
+    if (catProbe && /category/i.test(String(catProbe.message || ''))) {
+      useCategory = false;
+      log.warn('products.category column missing — importing WITHOUT categories (add the column via the README SQL to enable them).');
+    }
+  } catch (_) { useCategory = true; }
+
   /* r125: preload existing titles once (instead of one lookup per row) so a
      re-import — sync-run runs this every cycle as mohasagor's refresh — is
      fast and never duplicates. */
   const existing = new Map();
   let from = 0;
+  let preloadFailed = false;
   for (;;) {
-    const { data: page } = await withTimeout(sb.from('products').select('id, title, price, image_url, category').eq('store_id', store.id).range(from, from + 999), 30000, 'existing products').catch(() => ({ data: null }));
+    const cols = useCategory ? 'id, title, price, image_url, category' : 'id, title, price, image_url';
+    const { data: page, error: perr } = await withTimeout(sb.from('products').select(cols).eq('store_id', store.id).range(from, from + 999), 30000, 'existing products').catch((e) => ({ data: null, error: e }));
+    if (perr) { preloadFailed = true; log.warn(`Could not preload existing products (${String(perr.message || perr).slice(0, 120)}) — matching against the store is disabled for this run.`); break; }
     if (!page || !page.length) break;
     for (const p of page) existing.set(norm(p.title), p);
     if (page.length < 1000) break;
     from += 1000;
   }
-  log.info(`Store already has ${existing.size} matching product title(s) — re-runs update instead of duplicating.`);
+  if (preloadFailed) log.warn('SAFETY: without the preload the import cannot detect duplicates — ABORTING rather than risk duplicating the catalog. Fix the select error above and re-run.');
+  if (preloadFailed) return;
 
   /* r130: a partial import under the old code already stored TRUNCATED
      35-char titles. Match those by prefix: if no exact title hit exists but a
@@ -394,18 +411,10 @@ async function importCsv(csvPath) {
   let imported = 0, updated = 0, unchanged = 0, skipped = 0, repairedCount = 0, removed = 0;
   /* r203: CRITICAL FIX — supabase-js RESOLVES with { error } instead of throwing,
      and the old code never checked it: when the products table is missing the
-     optional `category` column (it is added by the README SQL step; confirmed
-     absent in the live DB), EVERY batch insert failed with PGRST204/42703 while
-     the log still counted the rows as "imported" — nothing was ever written.
-     Probe the column once, then check every insert response for real. */
-  let useCategory = true;
-  try {
-    const { error: catProbe } = await withTimeout(sb.from('products').select('category').limit(1), 20000, 'category probe');
-    if (catProbe && /category/i.test(String(catProbe.message || ''))) {
-      useCategory = false;
-      log.warn('products.category column missing — importing WITHOUT categories (add the column via the README SQL to enable them).');
-    }
-  } catch (_) { useCategory = true; }
+     optional `category` column (added by the README SQL step), EVERY batch
+     insert failed with PGRST204/42703 while the log still counted the rows as
+     "imported" — nothing was ever written. The column is probed up top (r204)
+     and every insert response below is checked for real. */
   let noCategory = !useCategory;
   const flush = async () => {
     if (!pending.length) return;
@@ -500,14 +509,52 @@ async function importCsv(csvPath) {
   } else if (rows.length < 50) {
     log.warn(`Stock sync: skipped — only ${rows.length} usable row(s) in this export; too small to judge availability.`);
   } else {
-    /* r201: run the archive sync once per supplier image domain present in this
-       CSV, so a banglashoppers CSV refreshes banglashoppers rows and a mohasagor
-       export keeps refreshing mohasagor rows — each only touches its own items. */
     const domains = new Set();
     for (const r of rows) {
       const m = String(r.image || '').match(/https?:\/\/[^/]*?(mohasagor\.com|banglashoppers\.com)\//i);
       if (m) domains.add(m[1].toLowerCase().replace(/^www\./, ''));
     }
+    /* r204: clean up exact duplicates created by the old broken preload (the
+       category-probe bug made every run think the store was empty and re-insert
+       everything). For each supplier image domain, group the store's rows by
+       normalized title; when a title has more than one row, keep the best one
+       (longest title wins — full names beat truncated ones; ties broken by id
+       for determinism) and move the extras to the archive store. Reversible:
+       nothing is ever deleted. */
+    for (const d of domains) {
+      try {
+        const imgRe = new RegExp(String(d).replace(/\./g, '\\.'), 'i');
+        const groups = new Map();
+        let from = 0;
+        for (;;) {
+          const { data: page } = await withTimeout(sb.from('products').select('id, title, image_url').eq('store_id', store.id).range(from, from + 999), 30000, 'dedupe read').catch(() => ({ data: null }));
+          if (!page || !page.length) break;
+          for (const p of page) {
+            if (!imgRe.test(String(p.image_url || ''))) continue;
+            const k = norm(p.title);
+            if (!k) continue;
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(p);
+          }
+          if (page.length < 1000) break;
+          from += 1000;
+        }
+        const { data: archive } = await withTimeout(sb.from('stores').select('id').eq('slug', STORE_SLUG + '-archive').maybeSingle(), 20000, 'archive lookup').catch(() => ({ data: null }));
+        if (!archive || archive.id === store.id) { log.warn('Dedupe: no archive store — skipping.'); continue; }
+        let dupes = 0;
+        for (const [k, list] of groups) {
+          if (list.length < 2) continue;
+          const keep = list.slice().sort((a, b) => (String(b.title || '').length - String(a.title || '').length) || String(a.id).localeCompare(String(b.id)))[0];
+          for (const p of list) {
+            if (p.id === keep.id) continue;
+            await withTimeout(sb.from('products').update({ store_id: archive.id }).eq('id', p.id), 20000, 'archive duplicate').catch(() => {});
+            dupes++;
+          }
+        }
+        if (dupes) log.info(`Dedupe (${d}): ${dupes} duplicate row(s) moved to the archive store.`);
+      } catch (_) {}
+    }
+
     for (const d of domains) {
       log.info(`Stock sync for ${d} items…`);
       await syncMohasagorStock(sb, store, rows, new RegExp(String(d).replace(/\./g, '\\.'), 'i'));
