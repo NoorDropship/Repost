@@ -12,6 +12,7 @@
     "login:mohasagor": "node login.js mohasagor",
     "codegen:mohasagor": "npx playwright codegen --output recorded-mohasagor.js https://mohasagor.com",
     "codegen:azan": "npx playwright codegen --output recorded-azan.js https://azanwholesale.com",
+    "codegen:banglashoppers": "npx playwright codegen --output recorded-banglashoppers.js https://www.banglashoppers.com",
     "scrape": "node scraper.js",
     "restore": "node restore.js",
     "cleanup": "node cleanup.js",

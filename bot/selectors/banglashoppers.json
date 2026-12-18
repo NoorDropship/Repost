@@ -1,13 +1,13 @@
 {
-  "_doc": "Selectors for banglashoppers.com — PUBLIC retail site, no login needed. Scraping selectors left null on purpose: the bot uses SMART mode (auto-detects product cards, titles, TK/৳ prices, images) which works on this server-rendered site. Checkout selectors null = orders for this supplier are NEVER auto-placed (left untouched with a clear log message) until recorded with Codegen.",
+  "_doc": "Selectors for banglashoppers.com — PUBLIC retail site, no login needed. r199: search URL, search box, quantity input and Add to Cart are pre-filled from verified page HTML (search page /search?q={query} — results render client-side, so product.resultLink plus every checkout.* and ordersList.* selector stay null until recorded once with `npm run codegen:banglashoppers`; no login required, just click through a test order without pressing the final Place Order). While any required selector is null the bot NEVER auto-places orders for this supplier — it leaves the order untouched and logs exactly what is missing.",
   "loginUrl": null,
   "orderPanelUrl": null,
-  "productSearchUrlTemplate": null,
+  "productSearchUrlTemplate": "https://www.banglashoppers.com/search?q={query}",
   "product": {
-    "searchInput": null,
+    "searchInput": "#header-search",
     "resultLink": null,
-    "quantityInput": null,
-    "addToCart": null
+    "quantityInput": "input[name=\"quantity\"]",
+    "addToCart": "button:has-text(\"Add to Cart\")"
   },
   "checkout": {
     "url": null,
