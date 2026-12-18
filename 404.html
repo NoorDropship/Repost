@@ -6790,7 +6790,7 @@
         }).join('');
       }
 
-      function dkMirrorView(store, products, meta, rootId) {
+      function dkMirrorView(store, products, meta, rootId, context) { context = context || 'live'; /* r192: customers get 'live' - no editor chrome */
         const prods = Array.isArray(products) ? products : [];
         const storeName = (store && store.store_name) || (meta && meta.hero_headline) || 'My Store';
         const banner = meta && meta.banner_url || '';
@@ -6839,7 +6839,7 @@
             (cardVars(p) ? '<div class="option-group"><span class="option-label">Finish Variation</span><div class="variation-pills">' + cardPills(cardVars(p)) + '</div></div>' : '') +
             (cardBund(p) ? '<div class="option-group" style="margin-bottom: 0;"><span class="option-label">Volume Bundle</span><div class="dk-bundle-mini">' + tierCards(cardBund(p), base) + '</div></div>' : '') +
             '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:22px; padding:12px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; box-shadow:0 10px 24px rgba(0,0,0,0.25);">Checkout Now</button>' +
-            '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
+            (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
             '</article>';
         }).join('') : '<article class="product-config-card"><span class="sync-tag">CATALOG \u2022 SYNCED</span><h3 class="product-title" style="font-size:24px;">Products coming soon</h3><div class="product-price-display">\u2014</div></article>';
         /* r78: per-product display options — owner can turn OFF variations/colors or bundles per product, or set custom option labels */
@@ -6899,7 +6899,7 @@
                   '<span class="dk-trust-pill">Quality Checked</span>' +
                 '</div>' +
                 '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; ;">Buy Now</button>' +
-                '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' +
+                (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
                 '<div class="dk-convert">' +
                       '<div class="dk-convert-title">Why order with confidence</div>' +
                       '<div class="dk-convert-grid">' +
@@ -6925,9 +6925,10 @@
           '<main class="preview-wrapper" id="storeCanvas" data-dk-mirror="1"' + (featOnly && featProd ? ' data-dk-featured-pid="' + dkEsc(String(featProd.id ?? (featProd.title || featProd.name || 'Product'))) + '"' : '') + '>' +
             '<header class="store-nav">' +
               '<div class="store-logo" id="brandName" style="cursor:pointer">' + dkEsc(storeName).toUpperCase() + '</div>' +
-              '<nav class="store-nav-links">' + (/* r191: nav tabs ALWAYS visible to customers in every store mode */
+              '<nav class="store-nav-links">' + (/* r192: chrome hidden from customers - tabs show in the editor preview only */
+                context === 'preview' ?
                 '<button type="button" class="store-nav-btn active" data-nav="home">Overview</button>' +
-                '<button type="button" class="store-nav-btn" data-nav="product">Product &amp; Bundles</button>') +
+                '<button type="button" class="store-nav-btn" data-nav="product">Product &amp; Bundles</button>' : '') +
               '</nav>' +
             '</header>' +
             '<div class="view-panel active" id="view-home">' + (featOnly ? featHome : '') + (/* r191: hero + proof + full catalog (Configure + bundles) ALWAYS render */
@@ -7072,7 +7073,7 @@
         window.buildStorefrontView = function(store, products, meta, rootId, context, device) {
           if (context === 'live' || context === 'preview') {
             try {
-              const res = dkMirrorView(store, products, meta, rootId);
+              const res = dkMirrorView(store, products, meta, rootId, context); /* r192: pass live/preview so customer chrome can be hidden */
               setTimeout(() => {
                 try {
                   const r = document.getElementById(rootId);
