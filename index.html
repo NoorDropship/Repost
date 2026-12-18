@@ -6194,6 +6194,60 @@
       try {
         localStore = JSON.parse(localStorage.getItem("dk_storefront_" + slug) || "null");
       } catch (_) {}
+      const renderStorefront = (storeToRender, productsToRender) => {
+        publicStore = storeToRender;
+        publicStoreProducts = productsToRender;
+        const parsed = parseCustomCssWithMeta(storeToRender.custom_css || "");
+        const meta = parsed.meta;
+        storeToRender._cleanCss = parsed.cleanCss;
+        const result = buildStorefrontView(storeToRender, publicStoreProducts, meta, "publicStoreRoot", "live", "desktop");
+        $("publicStoreMount").innerHTML = `<div id="publicStoreRoot" class="dk-store-root min-h-screen">${result.html}</div>`;
+        $("publicStoreDynamicStyle").textContent = result.style;
+        bindStoreProductCards($("publicStoreRoot"), "live");
+        installPublicCartPortal();
+        document.title = `${storeToRender.store_name || "Store"} | Powered by Dokkanio`;
+      };
+      let featuredStore = null;
+      let featuredMeta = null;
+      try {
+        const {
+          data: storeData,
+          error: storeError
+        } = await sb.from("stores").select("id,store_name,slug,bkash_number,nagad_number,whatsapp_number,theme,custom_css").eq("slug", slug).maybeSingle();
+        if (!storeError && storeData) {
+          const parsedStore = parseCustomCssWithMeta(storeData.custom_css || "");
+          if (parsedStore.meta.store_mode === "featured") {
+            featuredStore = storeData;
+            featuredMeta = parsedStore.meta;
+          }
+        }
+      } catch (_) {}
+      if (featuredStore) {
+        try {
+          const productSelect = "id,store_id,title,price,image_url,is_bundle,description";
+          const featuredId = String(featuredMeta.featured_product_id || "").trim();
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(featuredId)) {
+            const {
+              data: featuredProduct,
+              error: featuredError
+            } = await sb.from("products").select(productSelect).eq("store_id", featuredStore.id).eq("id", featuredId).maybeSingle();
+            if (featuredError) throw featuredError;
+            if (featuredProduct) products = [featuredProduct];
+          }
+          if (!products.length) {
+            const {
+              data: firstProducts,
+              error: firstError
+            } = await sb.from("products").select(productSelect).eq("store_id", featuredStore.id).order("id", {
+              ascending: false
+            }).limit(1);
+            if (firstError) throw firstError;
+            products = firstProducts || [];
+          }
+          renderStorefront(featuredStore, products);
+          return;
+        } catch (_) {}
+      }
       /* r90: live DB data always wins — the local snapshot is only a fallback when the store is not in the DB (demo/offline), so owner edits show up on the store right away */
       {
         try {
@@ -6237,17 +6291,7 @@
         $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">🏬</div><h1 class="text-2xl font-extrabold mt-4">Store unavailable</h1><p class="text-sm text-slate-500 mt-2">We could not load this storefront. Check the link or try again later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
         return;
       }
-      publicStore = store;
-      publicStoreProducts = products;
-      const parsed = parseCustomCssWithMeta(store.custom_css || "");
-      const meta = parsed.meta;
-      store._cleanCss = parsed.cleanCss;
-      const result = buildStorefrontView(store, publicStoreProducts, meta, "publicStoreRoot", "live", "desktop");
-      $("publicStoreMount").innerHTML = `<div id="publicStoreRoot" class="dk-store-root min-h-screen">${result.html}</div>`;
-      $("publicStoreDynamicStyle").textContent = result.style;
-      bindStoreProductCards($("publicStoreRoot"), "live");
-      installPublicCartPortal();
-      document.title = `${store.store_name || "Store"} | Powered by Dokkanio`;
+      renderStorefront(store, products);
     }
 
     function requestedStoreSlug() {
