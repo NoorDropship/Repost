@@ -392,15 +392,47 @@ async function importCsv(csvPath) {
   const seen = new Set();
   const pending = [];
   let imported = 0, updated = 0, unchanged = 0, skipped = 0, repairedCount = 0, removed = 0;
+  /* r203: CRITICAL FIX — supabase-js RESOLVES with { error } instead of throwing,
+     and the old code never checked it: when the products table is missing the
+     optional `category` column (it is added by the README SQL step; confirmed
+     absent in the live DB), EVERY batch insert failed with PGRST204/42703 while
+     the log still counted the rows as "imported" — nothing was ever written.
+     Probe the column once, then check every insert response for real. */
+  let useCategory = true;
+  try {
+    const { error: catProbe } = await withTimeout(sb.from('products').select('category').limit(1), 20000, 'category probe');
+    if (catProbe && /category/i.test(String(catProbe.message || ''))) {
+      useCategory = false;
+      log.warn('products.category column missing — importing WITHOUT categories (add the column via the README SQL to enable them).');
+    }
+  } catch (_) { useCategory = true; }
+  let noCategory = !useCategory;
   const flush = async () => {
     if (!pending.length) return;
-    const batch = pending.splice(0, pending.length);
+    const batch = pending.splice(0, pending.length).map((p) => (noCategory && 'category' in p ? (({ category, ...rest }) => rest)(p) : p));
     try {
-      await withTimeout(sb.from('products').insert(batch), 30000, 'product batch insert');
+      const res = await withTimeout(sb.from('products').insert(batch), 30000, 'product batch insert');
+      if (res && res.error) throw res.error;
       imported += batch.length;
-    } catch (_) {
+    } catch (e) {
+      const msg = String((e && e.message) || e || '');
+      /* the category column vanished / never existed — retry the SAME batch without it */
+      if (useCategory && (/category/i.test(msg) || /42703|PGRST204/i.test(msg))) {
+        noCategory = true;
+        log.warn(`Insert failed on the category column (${msg.slice(0, 120)}) — retrying the batch without categories.`);
+        const clean = batch.map((p) => ('category' in p ? (({ category, ...rest }) => rest)(p) : p));
+        try {
+          const res2 = await withTimeout(sb.from('products').insert(clean), 30000, 'product batch insert (no category)');
+          if (res2 && res2.error) throw res2.error;
+          imported += clean.length;
+          return;
+        } catch (_e) { /* fall through to one-by-one below */ }
+      }
+      log.warn(`Batch insert failed (${msg.slice(0, 120)}) — falling back to one-by-one.`);
       for (const p of batch) {
-        const okIns = await withTimeout(sb.from('products').insert([p]), 20000, 'product insert').then(() => true).catch(() => false);
+        const okIns = await withTimeout(sb.from('products').insert([p]), 20000, 'product insert')
+          .then((r) => !(r && r.error))
+          .catch(() => false);
         if (okIns) imported++; else skipped++;
       }
     }
@@ -445,13 +477,15 @@ async function importCsv(csvPath) {
       if (repaired || hit.price !== sell || String(hit.image_url || '') !== image || (category && hit.category !== category)) {
         const patch = { price: sell, image_url: image };
         if (repaired) patch.title = title; /* replace the truncated 35-char name with the full one */
-        if (category) patch.category = category;
+        if (category && useCategory) patch.category = category; /* r203: only when the column exists — otherwise the update fails silently */
         if (desc) patch.description = desc;
         await withTimeout(sb.from('products').update(patch).eq('id', hit.id), 20000, 'product update').catch(() => {});
         if (repaired) { repairedCount++; existing.set(newKey, { id: hit.id, price: sell, image_url: image, category }); } else updated++;
       } else unchanged++;
     } else {
-      pending.push({ store_id: store.id, title, price: sell, image_url: image, description: desc, category });
+      const row = { store_id: store.id, title, price: sell, image_url: image, description: desc };
+      if (useCategory) row.category = category; /* r203: omit entirely when the column is missing */
+      pending.push(row);
       if (pending.length >= 100) await flush();
     }
     if ((imported + updated) % 500 === 0 && imported + updated > 0) log.info(`  … ${imported + updated} done`);
