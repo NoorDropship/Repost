@@ -52,12 +52,15 @@ npm run login:azan
 ```
 A Chrome window opens → log in normally (phone + OTP) → close the window as soon as you're logged in (the session is saved instantly; waiting is not needed).
 
+BanglaShoppers.com needs NO login — it is a public retail site, so skip this step for it.
+
 ### Step 5 — Record the clicks (no coding, no guessing)
 Playwright's built-in recorder writes the exact selectors for you:
 ```
 npm run codegen:mohasagor
 npm run codegen:dropshipping
 npm run codegen:azan
+npm run codegen:banglashoppers
 ```
 A Chrome window opens (plus a "Playwright Inspector" window that writes down every click — don't touch it, just watch it fill up). In the Chrome window: **search a product → open it → add to cart → open checkout → fill a test order (DON'T press the final Place Order button)**. As you click, the Inspector shows lines like `page.getByLabel('Phone').fill(...)`.
 
@@ -66,6 +69,7 @@ Copy the selector part of each line into the matching field of:
 - `bot/selectors/mohasagor.json`
 - `bot/selectors/dropshipping-combd.json`
 - `bot/selectors/azan-wholesale.json`
+- `bot/selectors/banglashoppers.json` (search URL, search box, quantity and Add to Cart are already filled — you only record the first product result link plus the checkout fields)
 
 Fields to fill (leave anything you can't find as `null` — the bot will simply skip that step and tell you):
 | JSON field | What to record |

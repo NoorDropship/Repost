@@ -13,7 +13,7 @@
  */
 const { shot } = require('../lib/browser');
 
-const CODEGEN_CMD = { 'dropshipping-combd': 'dropshipping', 'azan-wholesale': 'azan', 'mohasagor': 'mohasagor' };
+const CODEGEN_CMD = { 'dropshipping-combd': 'dropshipping', 'azan-wholesale': 'azan', 'mohasagor': 'mohasagor', 'banglashoppers': 'banglashoppers' };
 
 class NeedsRecording extends Error {
   constructor(supplierId, missing) {
