@@ -22,13 +22,15 @@ const { makeClient } = require('./lib/supabase');
 const STORE_SLUG = process.env.STORE_SLUG || 'catalog';
 const STEP_TIMEOUT_MS = 40 * 60 * 1000;
 /* r123: soft budget for the WHOLE sync (minutes). The GitHub Actions job has a
-   hard 90-minute timeout, and crawls that outlive it are cancelled mid-flight —
-   every recent sync died exactly that way with nothing finished. sync-run now
-   tracks the clock and hands each scraper only the minutes that remain, so a
-   run always ends cleanly (work saved, stock check safely skipped) before the
-   hard kill. */
+   hard timeout, and crawls that outlive it are cancelled mid-flight — every
+   recent sync died exactly that way with nothing finished. sync-run now tracks
+   the clock and hands each scraper only the minutes that remain, so a run always
+   ends cleanly (work saved, stock check safely skipped) before the hard kill. */
 const RUN_BUDGET_MIN = Number(process.env.RUN_BUDGET_MINUTES || 70);
 const RUN_T0 = Date.now();
+const SYNC_MODE = String(process.env.SYNC_MODE || 'all').toLowerCase();
+const RUN_CSV = SYNC_MODE !== 'crawl';
+const RUN_CRAWL = SYNC_MODE !== 'csv';
 function remainingMin() { return Math.floor(RUN_BUDGET_MIN - (Date.now() - RUN_T0) / 60000); }
 
 const SUPPLIERS = [
@@ -91,42 +93,50 @@ function run(cmd, args, extraEnv) {
   const before = await catalogCount(sb);
   log.info(`Catalog "${STORE_SLUG}" product count before: ${before}`);
 
-  /* r125: the mohasagor portal never renders for bots, but its own CSV export
-     works (bot/data/mohasagor-portal.csv, committed to the repo). Import it
-     FIRST — no browser, a couple of minutes — so mohasagor products land in
-     every run: new rows are added, existing ones get price/category refreshed,
-     nothing is ever deleted. */
-  /* r201: the FULL BanglaShoppers catalog as a committed CSV (scraped from their
-     own sitemap; in-stock items only). Import it FIRST — pure database work, no
-     browser — so the complete, current list lands in the catalog every run:
-     new rows are added, existing titles get price/image refreshed, and the
-     supplier stock sync hides banglashoppers items that are no longer listed.
-     PRICE_MARKUP_PERCENT=0 because this CSV's price column already holds the
-     supplier's own price (the app adds the flat 100 BDT fee on top). */
-  const bhCsv = path.join(__dirname, 'data', 'banglashoppers-products.csv');
-  if (fs.existsSync(bhCsv)) {
-    if (remainingMin() >= 10) {
-      const bBh = await catalogCount(sb);
-      log.info('[banglashoppers-csv] full catalog CSV found — importing/updating banglashoppers products (no browser needed)…');
-      const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0' });
-      const aBh = await catalogCount(sb);
-      log.info(`banglashoppers-csv: catalog ${bBh} -> ${aBh}${okBh ? '' : ' (import-csv exited non-zero)'}`);
-    } else {
-      log.warn('Run time budget too low — skipping the BanglaShoppers CSV import this run.');
+  if (RUN_CSV) {
+    /* r125: the mohasagor portal never renders for bots, but its own CSV export
+       works (bot/data/mohasagor-portal.csv, committed to the repo). Import it
+       FIRST — no browser, a couple of minutes — so mohasagor products land in
+       every run: new rows are added, existing ones get price/category refreshed,
+       nothing is ever deleted. */
+    /* r201: the FULL BanglaShoppers catalog as a committed CSV (scraped from their
+       own sitemap; in-stock items only). Import it FIRST — pure database work, no
+       browser — so the complete, current list lands in the catalog every run:
+       new rows are added, existing titles get price/image refreshed, and the
+       supplier stock sync hides banglashoppers items that are no longer listed.
+       PRICE_MARKUP_PERCENT=0 because this CSV's price column already holds the
+       supplier's own price (the app adds the flat 100 BDT fee on top). */
+    const bhCsv = path.join(__dirname, 'data', 'banglashoppers-products.csv');
+    if (fs.existsSync(bhCsv)) {
+      if (remainingMin() >= 10) {
+        const bBh = await catalogCount(sb);
+        log.info('[banglashoppers-csv] full catalog CSV found — importing/updating banglashoppers products (no browser needed)…');
+        const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0' });
+        const aBh = await catalogCount(sb);
+        log.info(`banglashoppers-csv: catalog ${bBh} -> ${aBh}${okBh ? '' : ' (import-csv exited non-zero)'}`);
+      } else {
+        log.warn('Run time budget too low — skipping the BanglaShoppers CSV import this run.');
+      }
+    }
+
+    const portalCsv = path.join(__dirname, 'data', 'mohasagor-portal.csv');
+    if (fs.existsSync(portalCsv)) {
+      if (remainingMin() >= 10) {
+        const bCsv = await catalogCount(sb);
+        log.info('[mohasagor-csv] portal export found — importing/updating mohasagor products (no browser needed)…');
+        const okCsv = run('node', ['import-csv.js', 'data/mohasagor-portal.csv'], { STORE_SLUG });
+        const aCsv = await catalogCount(sb);
+        log.info(`mohasagor-csv: catalog ${bCsv} -> ${aCsv}${okCsv ? '' : ' (import-csv exited non-zero)'}`);
+      } else {
+        log.warn('Run time budget too low — skipping the mohasagor CSV import this run.');
+      }
     }
   }
 
-  const portalCsv = path.join(__dirname, 'data', 'mohasagor-portal.csv');
-  if (fs.existsSync(portalCsv)) {
-    if (remainingMin() >= 10) {
-      const bCsv = await catalogCount(sb);
-      log.info('[mohasagor-csv] portal export found — importing/updating mohasagor products (no browser needed)…');
-      const okCsv = run('node', ['import-csv.js', 'data/mohasagor-portal.csv'], { STORE_SLUG });
-      const aCsv = await catalogCount(sb);
-      log.info(`mohasagor-csv: catalog ${bCsv} -> ${aCsv}${okCsv ? '' : ' (import-csv exited non-zero)'}`);
-    } else {
-      log.warn('Run time budget too low — skipping the mohasagor CSV import this run.');
-    }
+  if (!RUN_CRAWL) {
+    const after = await catalogCount(sb);
+    log.info(`DONE: catalog "${STORE_SLUG}" ${before} -> ${after} (CSV-only sync)`);
+    return;
   }
 
   for (const s of SUPPLIERS) {

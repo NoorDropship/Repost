@@ -3997,11 +3997,17 @@
       return `<svg viewBox="0 0 120 120" class="w-full h-full"><rect width="120" height="120" fill="${c}" opacity=".25"/><rect x="42" y="30" width="36" height="70" rx="10" fill="#fff"/><rect x="50" y="16" width="20" height="18" rx="4" fill="${c}"/><rect x="48" y="52" width="24" height="22" rx="4" fill="${c}" opacity=".7"/></svg>`;
     }
 
+    function selectPreferredStore(stores) {
+      const list = Array.isArray(stores) ? stores : [];
+      return list.find(store => store && !["catalog", "catalog-archive"].includes(store.slug)) || null;
+    }
+
     async function ensureStoreRecord() {
       if (isDemoMode || !user?.id || currentStore.id) return currentStore.id;
-      const { data: existing } = await sb.from("stores").select("*").eq("owner_id", user.id).limit(1);
-      if (existing && existing.length) {
-        currentStore = existing[0];
+      const { data: existing } = await sb.from("stores").select("*").eq("owner_id", user.id).order("created_at", { ascending: true });
+      const existingStore = selectPreferredStore(existing);
+      if (existingStore) {
+        currentStore = existingStore;
         syncStoreBuilderInputs();
         return currentStore.id;
       }
@@ -5012,9 +5018,10 @@
 
       let {
         data: storesList
-      } = await sb.from("stores").select("*").eq("owner_id", authUser.id).limit(1);
-      if (storesList && storesList.length) {
-        currentStore = storesList[0];
+      } = await sb.from("stores").select("*").eq("owner_id", authUser.id).order("created_at", { ascending: true });
+      const selectedStore = selectPreferredStore(storesList);
+      if (selectedStore) {
+        currentStore = selectedStore;
       } else {
         const slugBase = (fallbackShop || user.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "store";
         const newSlug = slugBase + "-" + Math.floor(100 + Math.random() * 899);
