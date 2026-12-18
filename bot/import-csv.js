@@ -447,7 +447,13 @@ async function importCsv(csvPath) {
     if (!image) { skipped++; continue; } // no picture — never import
     /* r125: the portal export has no category column — derive it from the
        product name itself (broad buckets, same as the scraper). */
-    let category = broadCat(row.category || title);
+    /* r205: a CSV category that already names its bucket
+       ("Health & Beauty|Day & Night Creams") is used VERBATIM — running it
+       through broadCat() again would strip the sub-category off. Only when
+       the CSV has no category of its own (mohasagor portal export) do we
+       derive one from the title. */
+    const csvCat = String(row.category || '').trim();
+    let category = csvCat.includes('|') ? csvCat : broadCat(csvCat || title);
     if (category === 'Women') {
       const ws = womenSubOf(title); /* r133: Borka & Abaya / Saree & Lehenga / Salwar & Kameez */
       if (ws) category = 'Women|' + ws;
