@@ -4268,6 +4268,7 @@
       }
       if ($(filtersId)) { /* r103: simple dropdown category picker (like the supplier site) — no markup shown anywhere */
         const allBtn = `<button onclick="dkSupCatImportAll();" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">⬇ Import all (${dkSupCatFiltered('').length})</button>`;
+        const upBtn = `<button onclick="dkCsvUploadClick();" title="Upload a CSV with columns: title, price, image, description, category, link, stock" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white transition">&#11014; Upload CSV</button>`;
         const subs = dkSupCatSubs();
         const subSel = (dkSupCat !== 'All' && subs.length) ? `<select onchange="dkSupCatSetSub(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
           `<option value="All" ${dkSupCatSub === 'All' ? 'selected' : ''}>All ${dkSupCat} (${dkSupCatFiltered('').length})</option>` +
@@ -4276,9 +4277,149 @@
         $(filtersId).innerHTML = `<div class="flex flex-wrap items-center gap-3.5 w-full">` +
           `<select onchange="dkSupCatSetCat(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
           dkSupCatCats().map((c) => `<option value="${String(c.name).replace(/"/g, '&quot;')}" ${c.name === dkSupCat ? 'selected' : ''}>${c.name}${c.name === 'All' ? '' : ' (' + c.count + ')'}</option>`).join('') +
-          `</select>` + subSel + allBtn + `</div>`;
+          `</select>` + subSel + allBtn + upBtn + `</div>`;
       }
       dkSupCatRenderGrid(gridId, searchId, inDash);
+    }
+    /* r200: UPLOAD CSV — import a CSV file straight from the browser (no bot needed).
+       Expected columns (flexible header names): title/name, price (the FINAL
+       customer price, stored as-is), image/image_url, description, category,
+       link/url, stock. Rows whose normalized title already exists in the store
+       (or earlier in the file) are skipped — re-uploads never duplicate. */
+    function dkCsvNorm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim(); }
+    function dkCsvParse(text) {
+      const rows = []; let row = []; let cur = ''; let inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+          else cur += c;
+        } else if (c === '"') inQ = true;
+        else if (c === ',') { row.push(cur); cur = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur); cur = '';
+          if (row.length > 1 || (row[0] && row[0] !== '')) rows.push(row);
+          row = [];
+        } else cur += c;
+      }
+      if (cur !== '' || row.length) { row.push(cur); if (row.length > 1 || (row[0] && row[0] !== '')) rows.push(row); }
+      return rows;
+    }
+    function dkCsvMapHeaders(header) {
+      const fields = {
+        title: ['title', 'name', 'product', 'productname', 'producttitle', 'item'],
+        price: ['price', 'pricebdt', 'sellingprice', 'saleprice', 'sellprice', 'customerprice', 'retail'],
+        image: ['image', 'imageurl', 'imgurl', 'img', 'photo', 'picture', 'thumbnail'],
+        category: ['category', 'categories', 'cat', 'type', 'group'],
+        link: ['link', 'url', 'producturl', 'productlink', 'source'],
+        description: ['description', 'desc', 'details', 'detail']
+      };
+      const clean = header.map((h) => String(h || '').toLowerCase().replace(/^\ufeff/, '').replace(/[^a-z0-9]+/g, ''));
+      const used = new Set(); const out = {};
+      for (const [field, names] of Object.entries(fields)) {
+        let best = -1;
+        for (let i = 0; i < clean.length; i++) {
+          if (used.has(i)) continue;
+          if (names.includes(clean[i])) { best = i; break; }
+          if (best < 0 && names.some((n) => n.length > 3 && clean[i].includes(n))) best = i;
+        }
+        if (best >= 0) { out[field] = best; used.add(best); }
+      }
+      return out;
+    }
+    function dkCsvUploadClick() {
+      if (typeof isDemoMode !== 'undefined' && isDemoMode) { toast('Sign in first to upload products.'); return; }
+      if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first, then upload.'); return; }
+      let inp = document.getElementById('dkCsvFileInput');
+      if (!inp) {
+        inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.csv,text/csv'; inp.id = 'dkCsvFileInput'; inp.style.display = 'none';
+        document.body.appendChild(inp);
+        inp.addEventListener('change', function () { if (inp.files && inp.files[0]) dkCsvUploadFile(inp.files[0]); inp.value = ''; });
+      }
+      inp.click();
+    }
+    async function dkCsvUploadFile(file) {
+      if (dkSupCatBusy) { toast('An import is already running…'); return; }
+      dkSupCatBusy = true;
+      try {
+        toast('Reading ' + file.name + '…');
+        const text = await file.text();
+        const table = dkCsvParse(text);
+        if (table.length < 2) { toast('That CSV looks empty.'); return; }
+        const col = dkCsvMapHeaders(table[0]);
+        if (col.title === undefined || col.price === undefined) { toast('CSV needs at least a "title" and a "price" column.'); return; }
+        const rows = []; const seen = new Set();
+        for (let i = 1; i < table.length; i++) {
+          const g = (f) => (col[f] !== undefined ? String(table[i][col[f]] || '').trim() : '');
+          const title = g('title').replace(/\s+/g, ' ').slice(0, 300);
+          const price = Number(String(g('price')).replace(/[^0-9.]/g, ''));
+          if (!title || !(price > 0)) continue;
+          const key = dkCsvNorm(title);
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          rows.push({ title: title, price: Math.round(price * 100) / 100, image: g('image'), description: g('description').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 4000), category: g('category').split('|')[0].trim().slice(0, 60) });
+        }
+        if (!rows.length) { toast('No usable rows found — each row needs a title and a price.'); return; }
+        const existing = new Set();
+        for (let from = 0; ; from += 1000) {
+          const { data } = await sb.from('products').select('title').eq('store_id', currentStore.id).range(from, from + 999);
+          if (!data || !data.length) break;
+          (data || []).forEach(function (p) { existing.add(dkCsvNorm(p.title)); });
+          if (data.length < 1000) break;
+        }
+        const fresh = rows.filter(function (r) { return !existing.has(dkCsvNorm(r.title)); });
+        const dups = rows.length - fresh.length;
+        if (!fresh.length) { toast('All ' + rows.length + ' products are already in your store ✓'); return; }
+        toast('Uploading ' + fresh.length + ' new product(s)…');
+        let done = 0, fails = 0; const newIds = [];
+        for (let i = 0; i < fresh.length; i += 100) {
+          const slice = fresh.slice(i, i + 100);
+          const batch = slice.map(function (r) {
+            const p = { store_id: currentStore.id, title: r.title, price: r.price, image_url: r.image, description: r.description };
+            if (r.category) p.category = r.category;
+            return p;
+          });
+          try {
+            const ins = await sb.from('products').insert(batch).select('id');
+            if (ins.error) throw ins.error;
+            (ins.data || []).forEach(function (d) { newIds.push(String(d.id)); });
+            done += batch.length;
+          } catch (e) {
+            for (const r0 of slice) {
+              const p = { store_id: currentStore.id, title: r0.title, price: r0.price, image_url: r0.image, description: r0.description };
+              if (r0.category) p.category = r0.category;
+              let res = await sb.from('products').insert([p]).select('id');
+              if (res.error && /column/i.test(String(res.error.message || '')) && /category/i.test(String(res.error.message || ''))) {
+                delete p.category;
+                res = await sb.from('products').insert([p]).select('id');
+              }
+              if (res.error) fails++; else { done++; if (res.data && res.data[0]) newIds.push(String(res.data[0].id)); }
+            }
+          }
+          toast('Uploaded ' + Math.min(done, fresh.length) + ' / ' + fresh.length + '…');
+        }
+        if (newIds.length) { /* one bundles-off meta write for the whole batch (same as 1-Click Import) */
+          try {
+            const { data: srow } = await sb.from('stores').select('custom_css').eq('id', currentStore.id).maybeSingle();
+            const parsed = parseCustomCssWithMeta(String((srow && srow.custom_css) || ''));
+            parsed.meta.product_options = (parsed.meta.product_options && typeof parsed.meta.product_options === 'object') ? parsed.meta.product_options : {};
+            newIds.forEach(function (nid) {
+              const cur = (parsed.meta.product_options[nid] && typeof parsed.meta.product_options[nid] === 'object') ? parsed.meta.product_options[nid] : {};
+              parsed.meta.product_options[nid] = Object.assign({}, cur, { bundles: 'off' });
+            });
+            await sb.from('stores').update({ custom_css: buildFullCustomCss(parsed.meta, parsed.cleanCss) }).eq('id', currentStore.id);
+            if (typeof storeMeta !== 'undefined' && storeMeta) storeMeta.product_options = parsed.meta.product_options;
+          } catch (_e) {}
+        }
+        try { if (typeof renderMyStore === 'function') renderMyStore(); } catch (_) {}
+        try { if (typeof renderDash === 'function') renderDash(); } catch (_) {}
+        try { if (typeof renderStorePreview === 'function') renderStorePreview(); } catch (_) {}
+        toast('CSV done: ' + done + ' uploaded' + (dups ? ', ' + dups + ' already in store' : '') + (fails ? ', ' + fails + ' failed' : '') + '. See My Store Products.');
+      } catch (e) {
+        toast('Upload failed: ' + ((e && e.message) || e));
+      } finally { dkSupCatBusy = false; }
     }
     var dkSupCatBusy = false;
     async function dkSupCatImportAll() { /* r102: one button imports the whole (filtered) supplier category */
