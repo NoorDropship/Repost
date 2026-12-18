@@ -36,6 +36,10 @@
  *  and products that reappear in a later export are moved back. Fully
  *  reversible — nothing is deleted from the catalog, and other suppliers'
  *  products are never touched.
+ *
+ *  r201: the same sync now runs per supplier image domain found in the CSV —
+ *  the full banglashoppers-products.csv hides banglashoppers catalog items
+ *  that dropped out of stock / off the site, exactly like mohasagor rows.
  */
 require('dotenv').config();
 const fs = require('fs');
@@ -295,8 +299,8 @@ async function ensureStore(sb, slug) {
    one that reappears in a later export comes back automatically. Matching is
    by normalized title OR exact image URL, so rows whose listing title changed
    are still recognized. */
-async function syncMohasagorStock(sb, store, rows) {
-  const MO_IMAGE = /mohasagor\.com/i;
+async function syncMohasagorStock(sb, store, rows, imageRe) {
+  const MO_IMAGE = imageRe || /mohasagor\.com/i;
   const listedTitles = new Set(rows.map((r) => norm(r.title)).filter(Boolean));
   const listedImages = new Set(rows.map((r) => String(r.image || '').trim()).filter(Boolean));
   const archiveSlug = STORE_SLUG + '-archive';
@@ -462,7 +466,18 @@ async function importCsv(csvPath) {
   } else if (rows.length < 50) {
     log.warn(`Stock sync: skipped — only ${rows.length} usable row(s) in this export; too small to judge availability.`);
   } else {
-    await syncMohasagorStock(sb, store, rows);
+    /* r201: run the archive sync once per supplier image domain present in this
+       CSV, so a banglashoppers CSV refreshes banglashoppers rows and a mohasagor
+       export keeps refreshing mohasagor rows — each only touches its own items. */
+    const domains = new Set();
+    for (const r of rows) {
+      const m = String(r.image || '').match(/https?:\/\/[^/]*?(mohasagor\.com|banglashoppers\.com)\//i);
+      if (m) domains.add(m[1].toLowerCase().replace(/^www\./, ''));
+    }
+    for (const d of domains) {
+      log.info(`Stock sync for ${d} items…`);
+      await syncMohasagorStock(sb, store, rows, new RegExp(String(d).replace(/\./g, '\\.'), 'i'));
+    }
   }
 
   log.info(`DONE: ${imported} new, ${updated} updated, ${unchanged} unchanged, ${skipped} skipped${repairedCount || removed ? `, ${repairedCount} truncated title(s) repaired, ${removed} duplicate junk row(s) removed` : ''}${DRY_RUN ? ' (DRY RUN — nothing was written; put DRY_RUN=false in bot/.env to import for real)' : ''}`);

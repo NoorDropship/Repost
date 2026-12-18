@@ -96,6 +96,26 @@ function run(cmd, args, extraEnv) {
      FIRST — no browser, a couple of minutes — so mohasagor products land in
      every run: new rows are added, existing ones get price/category refreshed,
      nothing is ever deleted. */
+  /* r201: the FULL BanglaShoppers catalog as a committed CSV (scraped from their
+     own sitemap; in-stock items only). Import it FIRST — pure database work, no
+     browser — so the complete, current list lands in the catalog every run:
+     new rows are added, existing titles get price/image refreshed, and the
+     supplier stock sync hides banglashoppers items that are no longer listed.
+     PRICE_MARKUP_PERCENT=0 because this CSV's price column already holds the
+     supplier's own price (the app adds the flat 100 BDT fee on top). */
+  const bhCsv = path.join(__dirname, 'data', 'banglashoppers-products.csv');
+  if (fs.existsSync(bhCsv)) {
+    if (remainingMin() >= 10) {
+      const bBh = await catalogCount(sb);
+      log.info('[banglashoppers-csv] full catalog CSV found — importing/updating banglashoppers products (no browser needed)…');
+      const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0' });
+      const aBh = await catalogCount(sb);
+      log.info(`banglashoppers-csv: catalog ${bBh} -> ${aBh}${okBh ? '' : ' (import-csv exited non-zero)'}`);
+    } else {
+      log.warn('Run time budget too low — skipping the BanglaShoppers CSV import this run.');
+    }
+  }
+
   const portalCsv = path.join(__dirname, 'data', 'mohasagor-portal.csv');
   if (fs.existsSync(portalCsv)) {
     if (remainingMin() >= 10) {
