@@ -138,21 +138,25 @@ That's it:
 
 ## Cloud sync (GitHub Actions)
 
-The workflow `.github/workflows/supplier-sync.yml` imports ALL supplier
-products into the catalog every 15 minutes on GitHub's computers — the user's
-laptop stays off. It needs these repository secrets (Settings → Secrets and
-variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
-`MOHASAGOR_USER`, `MOHASAGOR_PASS`, `AZAN_USER`, `AZAN_PASS`.
+Two workflows run on GitHub's computers — the user's laptop stays off:
 
-Per run: the FULL BanglaShoppers catalog CSV (`data/banglashoppers-products.csv`,
-scraped from their sitemap — in-stock items only, imported first with no markup,
-r201) → auto-login (`login-auto.js`) → full scraper (`scraper.js`) → if
-mohasagor imports nothing, automatic portal CSV export fallback
-(`import-csv.js`). Catalog count is logged before/after. Everything upserts by
-title inside the catalog store only — adds/updates, never deletes; the supplier
-stock sync moves items no longer listed by a supplier into the invisible
-`catalog-archive` store (reversible), so the catalog always matches what is
-actually orderable.
+- `.github/workflows/supplier-sync.yml` runs every 15 minutes in CSV-only mode. It imports the committed BanglaShoppers and Mohasagor feeds and then checks for pending orders.
+- `.github/workflows/supplier-crawl.yml` runs the full browser/API crawl once daily and can also be started manually. Keeping the slow crawl separate prevents it from blocking the frequent sync.
+
+`sync-run.js` supports `SYNC_MODE=csv`, `crawl`, or `all` (the default). Both
+workflows need these repository secrets (Settings → Secrets and variables →
+Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `MOHASAGOR_USER`,
+`MOHASAGOR_PASS`, `AZAN_USER`, `AZAN_PASS`, `DROPSHIPPING_API_KEY`,
+`DROPSHIPPING_API_SECRET`, and optionally `DROPSHIPPING_RESELLER_ID`.
+
+The fast sync imports the FULL BanglaShoppers catalog CSV
+(`data/banglashoppers-products.csv`, scraped from their sitemap — in-stock
+items only, imported first with no markup, r201) and the Mohasagor portal CSV
+(`data/mohasagor-portal.csv`). Catalog count is logged before/after. Everything
+upserts by title inside the catalog store only — adds/updates, never deletes;
+the supplier stock sync moves items no longer listed by a supplier into the
+invisible `catalog-archive` store (reversible), so the catalog always matches
+what is actually orderable.
 
 ## Files
 ```

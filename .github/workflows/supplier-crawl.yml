@@ -1,0 +1,43 @@
+name: supplier-crawl
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: supplier-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      MOHASAGOR_USER: ${{ secrets.MOHASAGOR_USER }}
+      MOHASAGOR_PASS: ${{ secrets.MOHASAGOR_PASS }}
+      AZAN_USER: ${{ secrets.AZAN_USER }}
+      AZAN_PASS: ${{ secrets.AZAN_PASS }}
+      DROPSHIPPING_API_KEY: ${{ secrets.DROPSHIPPING_API_KEY }}
+      DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET }}
+      DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
+      SYNC_MODE: 'crawl'
+      DRY_RUN: 'false'
+      STORE_SLUG: catalog
+      PRICE_MARKUP_PERCENT: '10'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install bot dependencies
+        run: npm install
+      - name: Install Playwright Chromium (with system deps)
+        run: npx playwright install --with-deps chromium
+      - name: Crawl all suppliers
+        run: xvfb-run -a node sync-run.js

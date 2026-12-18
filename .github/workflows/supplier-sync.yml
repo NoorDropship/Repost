@@ -1,10 +1,8 @@
-# supplier-sync — imports ALL supplier products into the Dokkanio Supplier
-# Catalog on a schedule, on GitHub's computers (the user's laptop can be off).
+# supplier-sync — imports the committed supplier CSV catalogs every 15 minutes
+# on GitHub's computers (the user's laptop can be off).
 #
-#   - every 15 minutes (also manually triggerable from the Actions tab)
-#   - logs into each supplier portal with stored secrets (no human)
-#   - runs headful under a virtual screen (xvfb) — the mohasagor portal
-#     refuses to render in a plain headless browser
+#   - CSV-only mode; the full browser crawl runs in supplier-crawl.yml
+#   - also runs the pending-order bot after the import
 #   - upserts by title into the catalog store ONLY: adds new products,
 #     updates matching ones, never deletes, never touches user stores
 name: supplier-sync
@@ -27,7 +25,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: bot
@@ -39,11 +37,12 @@ jobs:
       AZAN_USER: ${{ secrets.AZAN_USER }}
       AZAN_PASS: ${{ secrets.AZAN_PASS }}
       # r121: dropshipping.com.bd OFFICIAL reseller API (Mohasagor Group).
-      # API key + reseller id are already known; only the SECRET key is a secret.
-      DROPSHIPPING_API_KEY: ${{ secrets.DROPSHIPPING_API_KEY || 'KG165HNNN65fvJBe' }}
-      DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET || '' }}
+      # API credentials must be stored as repository secrets.
+      DROPSHIPPING_API_KEY: ${{ secrets.DROPSHIPPING_API_KEY }}
+      DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET }}
       DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
       DRY_RUN: 'false'
+      SYNC_MODE: 'csv'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
       # r140: automatic ordering — the order bot picks up paid (bKash/Nagad with
@@ -61,8 +60,8 @@ jobs:
         run: npm install
       - name: Install Playwright Chromium (with system deps)
         run: npx playwright install --with-deps chromium
-      - name: Sync all suppliers
-        run: xvfb-run -a node sync-run.js
+      - name: Sync CSV catalogs
+        run: node sync-run.js
       - name: Auto-place pending supplier orders
         if: env.AUTO_ORDER == 'true'
         run: node bot.js --once
