@@ -46,9 +46,9 @@ jobs:
       SYNC_STOCK: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
-      # r140: automatic ordering — the order bot picks up paid (bKash/Nagad with
-      # TrxID) and COD orders and places them with the supplier. Card orders are
-      # held (payment not confirmed). Flip AUTO_ORDER to 'false' to stop it.
+      # r140: automatic COD ordering — the bot places eligible COD orders with
+      # the supplier. Non-COD legacy orders remain on manual review.
+      # Flip AUTO_ORDER to 'false' to stop automation.
       AUTO_ORDER: 'true'
       TRIGGER_STAGES: 'Hub Processing (Dokkanio),New Order'
       DEFAULT_SUPPLIER: mohasagor

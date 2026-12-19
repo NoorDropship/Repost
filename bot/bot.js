@@ -82,13 +82,8 @@ async function resolveSupplierId(sb, raw) {
   return DEFAULT_SUPPLIER;
 }
 
-function paymentReadyForSupplier(raw) {
-  const method = String(raw?.payment_method || '').trim();
-  if (/^cod$/i.test(method)) return true;
-  if (/^card$/i.test(method)) return false;
-  const payout = String(raw?.seller_payout_status || '').toLowerCase();
-  const status = String(raw?.status || '').toLowerCase();
-  return payout.startsWith('credited') || status === 'paid' || status === 'verified';
+function codReadyForSupplier(raw) {
+  return String(raw?.payment_method || '').trim().toLowerCase() === 'cod';
 }
 
 async function processOrder(sb, raw) {
@@ -100,10 +95,9 @@ async function processOrder(sb, raw) {
     return;
   }
   const payMethod = String(raw.payment_method || '').trim();
-  if (!paymentReadyForSupplier(raw)) {
-    const isCard = /^card$/i.test(payMethod);
-    log.info(`--- order ${order.id}: ${isCard ? 'Card' : 'Payment'} not verified — NOT auto-ordered.`);
-    await markOrder(sb, order.id, { supplier_note: isCard ? 'held: card payment not confirmed — place manually once the customer pays' : 'held: payment not verified — waiting for seller confirmation' });
+  if (!codReadyForSupplier(raw)) {
+    log.info(`--- order ${order.id}: only COD orders are automated — NOT auto-ordered.`);
+    await markOrder(sb, order.id, { supplier_note: 'held: COD-only automation — manual review required' });
     return;
   }
 

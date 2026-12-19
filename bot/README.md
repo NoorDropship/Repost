@@ -97,12 +97,13 @@ In `.env` set `DRY_RUN=false` and restart (`npm start`). From now on the bot rea
 
 ---
 
-## Payment verification before supplier ordering
+## COD automation
 
-- **COD:** the bot can place the order when it reaches a configured trigger stage.
-- **bKash / Nagad:** the customer sends money to the seller’s saved mobile number and enters the transaction ID at checkout. The order stays **Pending / Pending Verification** until the seller verifies it. After the seller marks it **Paid/Verified** or **Credited to Seller Wallet**, the bot can place it with the supplier.
-- **Card:** remains on hold for manual handling. The website does not collect card details or connect to a card processor.
-- **Live gateway transfers:** this repository does not contain bKash or Nagad merchant API credentials, a payment backend, or webhook verification. The current flow is manual verification, not an automatic bKash/Nagad API payment.
+- Checkout accepts **Cash on Delivery only**.
+- COD orders at a configured trigger stage with `supplier_status = pending` are sent to the supplier automatically.
+- The bot requires a positive order amount and complete customer name, phone, address, and product details.
+- Real supplier submission requires `DRY_RUN=false`; the default remains dry-run for safety.
+- Non-COD legacy orders are left for manual review rather than being automatically submitted.
 
 ## Azan Wholesale — official API (recommended, easiest of all)
 

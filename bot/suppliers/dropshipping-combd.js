@@ -110,7 +110,6 @@ async function apiPlaceOrder({ order, dryRun, log }) {
   const pid = await apiFindProductId(item, log);
   if (!pid) throw new Error(`[dropshipping-combd] API: product not found on supplier for "${item.title}" — order left for manual review`);
 
-  const cod = /^cod/i.test(order.payment_method || '');
   const payload = {
     reseller_id: RESELLER_ID,
     product_id: pid,
@@ -121,8 +120,8 @@ async function apiPlaceOrder({ order, dryRun, log }) {
     address: order.address,
     district: order.district || '',
     note: order.note || '',
-    payment_method: cod ? 'cod' : 'prepaid',
-    cash_on_delivery: cod ? 1 : 0
+    payment_method: 'cod',
+    cash_on_delivery: 1
   };
   if (dryRun) {
     log.info(`[dropshipping-combd] DRY RUN — would POST order/store with: ${JSON.stringify(payload)}`);
