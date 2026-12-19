@@ -2194,7 +2194,7 @@
               <span class="text-slate-400 font-bold">&rarr;</span>
               <span class="inline-flex items-center bg-emerald-50 border border-emerald-200 rounded-full px-4 py-2 font-semibold text-emerald-700 shadow-sm">Your price = supplier + &#2547;100</span>
               <span class="text-slate-400 font-bold">&rarr;</span>
-              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-4 py-2 font-semibold text-indigo-700 shadow-sm">You sell it &mdash; keep ~&#2547;300 per item</span>
+              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-4 py-2 font-semibold text-indigo-700 shadow-sm">Seller profit: 10% for costs &#2547;1–999, otherwise ~&#2547;300</span>
             </div>
             <div id="sdsBar" class="mt-8"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-10 sm:mt-12 flex flex-col md:flex-row gap-3 md:items-center justify-between">
@@ -2827,7 +2827,7 @@
         <form id="authForm" class="mt-4 space-y-3">
           <input id="aName" required data-i18n-ph="fullNamePh" placeholder="Full name" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aEmail" type="email" required placeholder="Email address (e.g. seller@dokkanio.com)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-          <input id="aShop" required data-i18n-ph="shopPh" placeholder="Store name (e.g. Glow Store BD)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <input id="aShop" required data-i18n-ph="shopPh" placeholder="Store name (e.g. Dokkanio Online Store)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aPay" required data-i18n-ph="payPh" placeholder="bKash / Nagad number (01XXXXXXXXX)" class="su w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <input id="aPass" type="password" required minlength="6" data-i18n-ph="passPh" placeholder="Password (min 6 chars)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           <button id="aSubmit" class="grad text-white font-bold w-full py-3 rounded-xl">Login</button>
@@ -3483,7 +3483,7 @@
         staySub: "Subscribe for new sourcing drops and seller updates.",
         emailPh: "Email Address",
         fullNamePh: "Full name",
-        shopPh: "Store name (e.g. Glow Store BD)",
+        shopPh: "Store name (e.g. Dokkanio Online Store)",
         payPh: "bKash / Nagad number",
         passPh: "Password (min 6 chars)",
         demoLoginBtn: "Try Seller Demo (One-Click)",
@@ -3732,7 +3732,7 @@
       id: null,
       owner_id: null,
       slug: "yourstore",
-      store_name: "Dokkanio Glow Store",
+      store_name: "Dokkanio Online Store",
       bkash_number: "01712908811",
       nagad_number: "01819445522",
       whatsapp_number: "8801712908811",
@@ -3765,6 +3765,8 @@
       ticketFilter = "All",
       aiHistory = [],
       rtChannel = null;
+    let dashboardStores = [],
+      dashboardStoreIds = [];
     let syncTargetProduct = null,
       syncPlatform = "shopify";
 
@@ -4028,7 +4030,7 @@
       const { data: created, error } = await sb.from("stores").insert([{
         owner_id: user.id,
         slug: newSlug,
-        store_name: currentStore.store_name || user.shop || "My Dokkanio Store",
+        store_name: currentStore.store_name || user.shop || "Dokkanio Online Store",
         bkash_number: currentStore.bkash_number || user.phone || "01712908811",
         nagad_number: currentStore.nagad_number || user.phone || "01712908811",
         whatsapp_number: currentStore.whatsapp_number || ("88" + (user.phone || "01712908811").replace(/^88/, "")),
@@ -4156,9 +4158,9 @@
        through the whole store 1000 rows at a time. Returns null when the
        category column is missing so callers can fall back. */
     async function dkSupCatFetch(storeId, withCategory) {
-      const cols = withCategory ? 'id,title,price,image_url,description,category' : 'id,title,price,image_url,description';
+      const cols = withCategory ? 'id,title,price,image_url,category' : 'id,title,price,image_url';
       const out = [];
-      for (let off = 0; off < 20000; off += 1000) {
+      for (let off = 0; ; off += 1000) {
         const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=1000&offset=' + off + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
         const page = await r.json();
         if (!Array.isArray(page)) return (off === 0 && withCategory) ? null : out;
@@ -4173,6 +4175,21 @@
       try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
       return m;
     }
+    function dkSellerProfit(cost) {
+      const value = Math.max(0, Math.round(Number(cost) || 0));
+      if (value >= 1 && value <= 999) return Math.max(1, Math.round(value * 0.10));
+      return 300;
+    }
+    try { window.dkSellerProfit = dkSellerProfit; } catch (_e) {}
+    async function dkSupCatProductDescription(p) {
+      if (p && p.description) return String(p.description).slice(0, 4000);
+      if (!p || !p.id) return '';
+      try {
+        const { data, error } = await sb.from('products').select('description').eq('id', p.id).maybeSingle();
+        if (!error && data) return String(data.description || '').slice(0, 4000);
+      } catch (_e) {}
+      return '';
+    }
     async function dkSupCatLoad() {
       if (dkSupCatLoaded || dkSupCatLoading) return;
       dkSupCatLoading = true;
@@ -4185,7 +4202,7 @@
         let prods = await dkSupCatFetch(c.id, true);
         if (!prods) prods = await dkSupCatFetch(c.id, false); /* category column not added yet — fall back to basic columns */
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
-        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
+        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
         dkSupCatErr = '';
       } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
       dkSupCatLoading = false; dkSupCatLoaded = true;
@@ -4220,7 +4237,7 @@
     function dkSupCatCardHTML(p, inDash) {
       const cost = Math.round(Number(p.price) || 0); /* r183: real supplier price */
       const sell = Math.ceil((cost + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-      const sugg = sell + 300; /* r183: seller keeps ~300 BDT per sale */
+      const sugg = sell + dkSellerProfit(cost); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
       const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>`;
@@ -4235,8 +4252,8 @@
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
             <dl class="text-[11px] sm:text-xs space-y-0.5">
               <div class="flex justify-between gap-1"><dt class="text-slate-500">Your price</dt><dd class="font-bold">${bdt(sell)}</dd></div>
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">Sell for</dt><dd class="font-bold text-emerald-600">${bdt(sugg)}</dd></div>
-              <div class="flex justify-between gap-1"><dt class="text-slate-500">You make</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Recommended sell</dt><dd class="font-bold text-emerald-600">${bdt(sugg)}</dd></div>
+              <div class="flex justify-between gap-1"><dt class="text-slate-500">Recommended profit</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
               <button onclick="dkSupCatImport('${p.id}')" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? 'In your store ✓' : '1-Click Import'}</button>
@@ -4449,13 +4466,21 @@
       toast('Importing ' + list.length + ' product(s)…');
       const newIds = [];
       let done = 0, dups = 0, fails = 0;
+      const descriptionById = new Map();
+      const descriptionIds = list.map(p => p.id).filter(Boolean);
+      try {
+        for (let off = 0; off < descriptionIds.length; off += 1000) {
+          const { data: descriptionRows, error: descriptionError } = await sb.from('products').select('id,description').in('id', descriptionIds.slice(off, off + 1000));
+          if (!descriptionError && Array.isArray(descriptionRows)) descriptionRows.forEach(row => descriptionById.set(String(row.id), String(row.description || '')));
+        }
+      } catch (_e) {}
       for (const p of list) {
         try {
           const title = p.title.trim().slice(0, 300);
           const sell = Math.ceil(((Number(p.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-          const sugg = sell + 300; /* r183: seller keeps ~300 BDT per sale */
+          const sugg = sell + dkSellerProfit(p.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
-          if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
+          if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: descriptionById.get(String(p.id)) || String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
           let ins = await sb.from('products').insert([payload]).select('id');
           if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
             delete payload.category; /* category column not added yet — import without it */
@@ -4500,9 +4525,9 @@
         const markup = dkSupCatMarkup();
         const title = p.title.trim().slice(0, 300);
         const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
-        const sugg = sell + 300;
+        const sugg = sell + dkSellerProfit(p.price);
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
-        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
+        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
         let ins = await sb.from('products').insert([payload]).select('id');
         if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
           delete payload.category; /* category column not added yet — import without it */
@@ -4853,7 +4878,7 @@
         id: "demo-store-1",
         owner_id: "demo-owner",
         slug: (shop || "glow-kbeauty").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "glow-kbeauty",
-        store_name: shop || "Dokkanio Glow Store",
+        store_name: shop || "Dokkanio Online Store",
         bkash_number: num,
         nagad_number: "01819445522",
         whatsapp_number: "88" + num.replace(/^88/, ""),
@@ -5017,7 +5042,7 @@
       activeTicketId = "TK-204";
     }
 
-    async function loadSellerWorkspace(authUser, fallbackShop = "My Dokkanio Store", fallbackPay = "01712908811") {
+    async function loadSellerWorkspace(authUser, fallbackShop = "Dokkanio Online Store", fallbackPay = "01712908811") {
       isDemoMode = false;
       user = {
         id: authUser.id,
@@ -5053,6 +5078,11 @@
         if (created) currentStore = created;
       }
 
+      const ownedStores = Array.isArray(storesList) ? storesList : [];
+      dashboardStores = ownedStores.filter(store => store && !["catalog", "catalog-archive"].includes(store.slug));
+      if (currentStore.id && !dashboardStores.some(store => String(store.id) === String(currentStore.id))) dashboardStores.push(currentStore);
+      dashboardStoreIds = dashboardStores.map(store => store.id).filter(Boolean);
+
       const parsed = parseCustomCssWithMeta(currentStore.custom_css || "");
       storeMeta = parsed.meta;
       currentStore._cleanCss = parsed.cleanCss;
@@ -5066,12 +5096,15 @@
         });
         storeProducts = prods || [];
         try { if (typeof window.dkPushCatalog === 'function') window.dkPushCatalog(); } catch (_e) {}
-        const {
-          data: ords
-        } = await sb.from("orders").select("*").eq("store_id", currentStore.id).order("id", {
-          ascending: false
-        });
-        orders = ords || [];
+        const orderStoreIds = dashboardStoreIds.length ? dashboardStoreIds : [currentStore.id];
+        let ords = [];
+        for (let from = 0; ; from += 1000) {
+          const { data: orderPage, error: orderError } = await sb.from("orders").select("*").in("store_id", orderStoreIds).order("id", { ascending: false }).range(from, from + 999);
+          if (orderError) break;
+          ords.push(...(orderPage || []));
+          if (!orderPage || orderPage.length < 1000) break;
+        }
+        orders = ords;
         try { dkNotifyNewOrders(); } catch (_e) {}
         // New accounts with 0 orders strictly start at ৳0 profit!
         balance = orders.filter(isSellerPayoutCredited).reduce((s, o) => s + Math.round((Number(o.amount) || 0) * 0.28), 0);
@@ -5132,23 +5165,43 @@
         sb.removeChannel(rtChannel);
         rtChannel = null;
       }
-      if (isDemoMode || !currentStore.id) return;
-      rtChannel = sb.channel("orders-store-" + currentStore.id)
+      const storeIds = (dashboardStoreIds.length ? dashboardStoreIds : (currentStore.id ? [currentStore.id] : [])).map(String);
+      if (isDemoMode || !storeIds.length) return;
+      const filter = storeIds.length === 1 ? `store_id=eq.${storeIds[0]}` : `store_id=in.(${storeIds.join(",")})`;
+      const recalculateBalance = () => {
+        balance = orders.filter(isSellerPayoutCredited).reduce((sum, order) => sum + Math.round((Number(order.amount) || 0) * 0.28), 0);
+      };
+      rtChannel = sb.channel("orders-dashboard-" + storeIds.join("-"))
         .on("postgres_changes", {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "orders",
-          filter: `store_id=eq.${currentStore.id}`
+          filter
         }, payload => {
-          const o = payload.new;
-          if (!orders.some(x => x.id === o.id)) {
-            orders.unshift(o);
-            const profitGain = isSellerPayoutCredited(o) ? Math.round((Number(o.amount) || 0) * 0.28) : 0;
+          const o = payload.new || {};
+          const old = payload.old || {};
+          const id = o.id || old.id;
+          if (!id) return;
+          const index = orders.findIndex(order => String(order.id) === String(id));
+          const eventType = payload.eventType || (index >= 0 ? "UPDATE" : "INSERT");
+          if (eventType === "DELETE") {
+            if (index >= 0) orders.splice(index, 1);
+            recalculateBalance();
+            renderDash();
+            return;
+          }
+          const merged = index >= 0 ? { ...orders[index], ...o } : o;
+          if (index >= 0) orders[index] = merged;
+          else orders.unshift(merged);
+          if (eventType === "INSERT" && index < 0) {
+            const profitGain = isSellerPayoutCredited(merged) ? Math.round((Number(merged.amount) || 0) * 0.28) : 0;
             balance += profitGain;
             playOrderSound();
-            showRealtimeOrderAlert(o, profitGain);
-            renderDash();
+            showRealtimeOrderAlert(merged, profitGain);
+          } else {
+            recalculateBalance();
           }
+          renderDash();
         }).subscribe();
     }
 
@@ -5157,7 +5210,9 @@
       $("rtAlertSub").textContent = profitGain ? `${o.customer_name} • ${o.district} • ${o.payment_method} • +${bdt(profitGain)} Credited to Seller Wallet` : `${o.customer_name} • ${o.district} • ${o.payment_method} • Awaiting payment verification`;
       const waPhone = (o.customer_phone || "").replace(/[^0-9]/g, ""),
         intlPhone = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
-      const msg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your order for ${o.product_title} (${bdt(o.amount)}) on ${currentStore.store_name} is confirmed and currently in Hub Processing (Dokkanio). Thank you!`);
+      const orderStore = dashboardStores.find(store => String(store.id) === String(o.store_id));
+      const storeName = orderStore ? orderStore.store_name : currentStore.store_name;
+      const msg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your order for ${o.product_title} (${bdt(o.amount)}) on ${storeName} is confirmed and currently in Hub Processing (Dokkanio). Thank you!`);
       $("rtAlertWa").href = `https://wa.me/${intlPhone}?text=${msg}`;
       $("rtAlertBanner").classList.remove("hidden");
       toast(profitGain ? `New order from ${o.customer_name}! Wallet +${bdt(profitGain)}` : `New order from ${o.customer_name}; payment needs review.`);
@@ -5174,7 +5229,7 @@
       storeProducts = [];
       orders = [];
       balance = 0;
-      currentStore = { id: null, owner_id: null, slug: "yourstore", store_name: "Dokkanio Glow Store", bkash_number: "01712908811", nagad_number: "01819445522", whatsapp_number: "8801712908811", theme: "Default", custom_css: "" };
+      currentStore = { id: null, owner_id: null, slug: "yourstore", store_name: "Dokkanio Online Store", bkash_number: "01712908811", nagad_number: "01819445522", whatsapp_number: "8801712908811", theme: "Default", custom_css: "" };
       storeMeta = { logo_url: "", banner_url: "", announcement: "", hero_headline: "", hero_sub: "", cta_text: "Order Now", brand_story: "", colors: null, layout_cols: null };
       $("authArea").innerHTML = `<button onclick="openModal('login')" data-i18n="loginBtn" class="hidden sm:block text-sm font-semibold text-slate-700 px-2.5 py-2">${t('loginBtn')}</button><button onclick="openModal('signup')" class="grad text-white text-xs sm:text-sm font-bold px-3 sm:px-4 py-2 rounded-xl shadow-sm whitespace-nowrap"><span class="sm:hidden">${t('loginJoinShort')}</span><span class="hidden sm:inline">${t('joinBtn')}</span></button>`;
       initAI();
@@ -5186,7 +5241,7 @@
         id: "demo-owner",
         email: "demo@dokkanio.com",
         name: "Dokkanio Demo Seller",
-        shop: "Glow Store BD",
+        shop: "Dokkanio Online Store",
         phone: "01712908811"
       };
       seedDemoData(user.name, user.shop, user.phone);
@@ -5923,12 +5978,17 @@
             <span class="font-extrabold text-xs sm:text-sm leading-snug mt-1 line-clamp-2">${escapeStoreHTML(p.title || "Product")}</span><span class="font-black text-sm sm:text-base mt-2">${bdt(p.price)}</span>
             <span class="dk-store-button w-full mt-3">${ctaText}</span></span></button>`;
       };
-      const categories = [...new Set(prods.map(p => p.category).filter(Boolean))].slice(0, 4);
+      const categories = [];
+      for (const p of prods) {
+        const category = p && p.category;
+        if (category && !categories.includes(category)) categories.push(category);
+        if (categories.length === 4) break;
+      }
       const collectionTiles = (categories.length ? categories : ["Bestsellers", "New Arrivals", "Everyday Essentials", "Special Picks"]).map((cat, i) => `<a href="#dk-products-${rootId}" class="dk-store-card dk-collection-tile" style="background:linear-gradient(145deg,${palette.accent}22,${palette.card})"><span><span class="text-[10px] font-bold uppercase tracking-widest opacity-60">Collection ${i+1}</span><span class="block font-extrabold text-lg">${escapeStoreHTML(cat)}</span></span></a>`).join("");
       const announcementBar = announcement ? `<div class="text-center text-[11px] sm:text-xs font-extrabold py-2.5 px-4" style="background:var(--dk-accent);color:var(--dk-btn-text)">${announcement}</div>` : "";
       const heroImage = bannerUrl ? `<div class="h-[260px] sm:h-[360px] lg:h-[460px] rounded-2xl overflow-hidden"><img src="${escapeStoreHTML(bannerUrl)}" alt="${heroHead}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')"></div>` : `<div class="h-[220px] sm:h-[300px] rounded-2xl grid place-items-center" style="background:linear-gradient(145deg,${palette.accent}24,${palette.card})"><div class="text-center p-6"><span class="text-6xl">✦</span><p class="mt-3 text-xs font-bold tracking-widest uppercase opacity-60">${storeName}</p></div></div>`;
       const hero = th.layout === "featured" && featured ? `<section class="dk-section"><div class="grid lg:grid-cols-2 gap-7 items-center dk-mobile-stack"><div><span class="dk-pill">Featured collection</span><h1 class="dk-section-title mt-5">${heroHead}</h1><p class="mt-4 text-sm sm:text-base dk-muted leading-relaxed">${heroSub}</p><a class="dk-store-button mt-6" href="#dk-products-${rootId}">${ctaText} <span>→</span></a></div><div class="dk-store-card p-3"><div class="h-[260px] sm:h-[350px] rounded-xl overflow-hidden bg-slate-100">${safeStoreImage(featured.image_url) ? `<img src="${escapeStoreHTML(safeStoreImage(featured.image_url))}" alt="${escapeStoreHTML(featured.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">✦</div>`}</div><div class="flex justify-between items-center gap-3 p-3"><div><b class="block text-sm">${escapeStoreHTML(featured.title)}</b><b class="block mt-1">${bdt(featured.price)}</b></div><button class="dk-store-button dk-product-open" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}" >View product</button></div></div></div></section>` : `<section class="dk-section"><div class="grid lg:grid-cols-2 gap-8 items-center dk-mobile-stack"><div><span class="dk-pill">${themeName === "Default" ? "Welcome" : escapeStoreHTML(th.label)}</span><h1 class="dk-section-title mt-5">${heroHead}</h1><p class="mt-4 text-sm sm:text-base dk-muted leading-relaxed max-w-xl">${heroSub}</p><div class="flex flex-wrap items-center gap-3 mt-6"><a class="dk-store-button" href="#dk-products-${rootId}">${ctaText} <span>→</span></a><span class="text-[11px] font-bold dk-muted">Secure checkout · COD available</span></div></div><div>${heroImage}</div></div></section>`;
-      const productList = prods.length ? prods.map(productCard).join("") : `<div class="col-span-full dk-store-card p-10 text-center"><div class="text-4xl">✦</div><h3 class="font-extrabold mt-3">Products coming soon</h3><p class="text-sm dk-muted mt-1">This store is getting ready for its first collection.</p></div>`;
+      const productList = `<div class="col-span-full dk-store-card p-10 text-center"><div class="text-4xl">✦</div><h3 class="font-extrabold mt-3">Products coming soon</h3><p class="text-sm dk-muted mt-1">This store is getting ready for its first collection.</p></div>`;
       const trust = `<section class="px-4 sm:px-8 py-4 border-y" style="border-color:var(--dk-border)"><div class="grid grid-cols-2 lg:grid-cols-4 gap-2"><div class="dk-trust-item"><span class="text-2xl">✓</span><span><b class="block text-xs">Carefully selected</b><small class="dk-muted">Products chosen with care</small></span></div><div class="dk-trust-item"><span class="text-2xl">৳</span><span><b class="block text-xs">Clear pricing</b><small class="dk-muted">No hidden product costs</small></span></div><div class="dk-trust-item"><span class="text-2xl">🚚</span><span><b class="block text-xs">Bangladesh delivery</b><small class="dk-muted">Delivery options at checkout</small></span></div><div class="dk-trust-item"><span class="text-2xl">♡</span><span><b class="block text-xs">Seller support</b><small class="dk-muted">Contact the store directly</small></span></div></div><div class="mt-3 pt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-extrabold" style="border-top:1px dashed var(--dk-border)"><span style="color:var(--dk-muted)">We accept</span><span class="rounded-lg px-2.5 py-1" style="background:#E2136E1A;color:#E2136E">bKash</span><span class="rounded-lg px-2.5 py-1" style="background:#F6921E1A;color:#D97706">Nagad</span><span class="rounded-lg px-2.5 py-1" style="background:#6366F11A;color:#4F46E5">Card</span><span class="rounded-lg px-2.5 py-1" style="background:#10B9811A;color:#059669">Cash on Delivery</span></div></section>`;
       const story = `<section id="dk-story-${rootId}" class="dk-section"><div class="dk-store-card p-6 sm:p-10 grid lg:grid-cols-2 gap-7 items-center dk-mobile-stack"><div><span class="dk-pill">Our story</span><h2 class="dk-section-title mt-4">A little about our brand</h2><p class="text-sm sm:text-base leading-relaxed dk-muted mt-4">${brandStory}</p></div><div class="rounded-2xl min-h-[180px] grid place-items-center" style="background:linear-gradient(145deg,${palette.accent}20,transparent)"><div class="text-center p-6"><div class="text-5xl">✧</div><b class="block mt-3 text-lg">${storeName}</b><span class="text-xs dk-muted">Made for your everyday</span></div></div></div></section>`;
       const faq = `<section id="dk-faq-${rootId}" class="dk-section"><div class="max-w-3xl mx-auto"><span class="dk-pill">Need to know</span><h2 class="dk-section-title mt-4 mb-6">Frequently asked questions</h2><div class="space-y-3"><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">How do I place an order?</summary><p class="text-sm dk-muted mt-3">Choose a product and use the contact option to reach the store directly.</p></details><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">Which payment methods are available?</summary><p class="text-sm dk-muted mt-3">Contact the seller to confirm current bKash, Nagad, card or cash-on-delivery options.</p></details><details class="dk-store-card p-4"><summary class="cursor-pointer font-bold text-sm">Where do you deliver?</summary><p class="text-sm dk-muted mt-3">Delivery availability and charges can be confirmed directly with the store.</p></details></div></div></section>`;
@@ -6337,11 +6397,22 @@
     }
 
     /* ---------- PRODUCT & PHOTO MANAGER ---------- */
+    var dkMyStorePage = 1;
+    var DK_MY_STORE_PAGE_SIZE = 24;
+    function dkMyStorePagerHTML(total) {
+      const pages = Math.max(1, Math.ceil(total / DK_MY_STORE_PAGE_SIZE));
+      if (pages <= 1) return "";
+      return `<div class="col-span-full flex flex-wrap items-center justify-center gap-2 pt-4"><button type="button" onclick="dkMyStoreSetPage(${dkMyStorePage - 1})" ${dkMyStorePage <= 1 ? "disabled" : ""} class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white disabled:opacity-40">&larr; Prev</button><span class="text-xs font-bold text-slate-500 px-2">Page ${dkMyStorePage} of ${pages} · ${total} products</span><button type="button" onclick="dkMyStoreSetPage(${dkMyStorePage + 1})" ${dkMyStorePage >= pages ? "disabled" : ""} class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white disabled:opacity-40">Next &rarr;</button></div>`;
+    }
+    function dkMyStoreSetPage(n) { dkMyStorePage = Math.max(1, Number(n) || 1); renderMyStore(); }
     function renderMyStore() {
-      $("myStoreGrid").innerHTML = storeProducts.length ? storeProducts.map(p => `
+      const pages = Math.max(1, Math.ceil(storeProducts.length / DK_MY_STORE_PAGE_SIZE));
+      if (dkMyStorePage > pages) dkMyStorePage = pages;
+      const slice = storeProducts.slice((dkMyStorePage - 1) * DK_MY_STORE_PAGE_SIZE, dkMyStorePage * DK_MY_STORE_PAGE_SIZE);
+      $("myStoreGrid").innerHTML = slice.length ? slice.map(p => `
         <div class="glass-card rounded-2xl p-4 flex flex-col gap-3 min-w-0">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-16 h-16 rounded-xl bg-white overflow-hidden border border-slate-100 shrink-0 flex items-center justify-center">${safeStoreImage(p.image_url) ? `<img src="${escapeStoreHTML(safeStoreImage(p.image_url))}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : bottle("#8fa2ff")}</div>
+            <div class="w-16 h-16 rounded-xl bg-white overflow-hidden border border-slate-100 shrink-0 flex items-center justify-center">${safeStoreImage(p.image_url) ? `<img loading="lazy" src="${escapeStoreHTML(safeStoreImage(p.image_url))}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : bottle("#8fa2ff")}</div>
             <div class="min-w-0 flex-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.is_bundle ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${p.is_bundle ? 'BUNDLE' : 'PRODUCT'}</span>
               <h4 class="font-bold text-sm truncate mt-1">${p.title}</h4>
@@ -6353,7 +6424,7 @@
             <button onclick="deleteStoreProduct('${p.id}')" class="bg-rose-50 text-rose-600 border border-rose-200 rounded-xl py-1.5 text-xs font-bold">🗑️ Delete</button>
             <button onclick="openShopSyncByStoreId('${escapeStoreHTML(String(p.id))}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-1.5 text-xs font-bold">🛍️ Add to Shopify / WooCommerce</button>
           </div>
-        </div>`).join("") : `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm text-slate-500">No products in your store yet. Click <b>+ Add Product / Bundle</b> or <b>1-Click Import Catalog</b>!</div>`;
+        </div>`).join("") + dkMyStorePagerHTML(storeProducts.length) : `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm text-slate-500">No products in your store yet. Click <b>+ Add Product / Bundle</b> or <b>1-Click Import Catalog</b>!</div>`;
     }
 
     function openProductModal(editId = "") {
@@ -6537,7 +6608,7 @@
               let prods = (typeof window !== 'undefined' && window.dkSupCatFetch) ? await window.dkSupCatFetch(cat.id, true) : null;
               if (!prods && typeof window !== 'undefined' && window.dkSupCatFetch) prods = await window.dkSupCatFetch(cat.id, false);
               if (!Array.isArray(prods)) { reply([], 'Could not read the Supplier Catalog.'); return; }
-              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: String(p.description || '').slice(0, 400), category: (typeof window !== 'undefined' && window.dkCleanCat ? window.dkCleanCat(p.category, p.title) : (p.category || '')) })).filter((p) => p.title));
+              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: (typeof window !== 'undefined' && window.dkCleanCat ? window.dkCleanCat(p.category, p.title) : (p.category || '')) })).filter((p) => p.title));
             } catch (err) { reply([], 'Could not load the Supplier Catalog.'); }
           })();
         }
@@ -6549,11 +6620,11 @@
               if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { reply(false, { error: 'No store found — create your store first.' }); return; }
               const title = String(d.title).trim().slice(0, 300);
               const sell = Math.ceil(((Number(d.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-              const sugg = sell + 300; /* r183: seller keeps ~300 BDT per sale */
+              const sugg = sell + dkSellerProfit(d.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
               if (dup) { reply(true, { duplicate: true }); return; }
-              const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(d.image_url || ''), description: String(d.description || '').slice(0, 4000), category: String(d.category || '').split('|')[0].trim().slice(0, 60) };
+              const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(d.image_url || ''), description: await dkSupCatProductDescription({ id: d.id, description: d.description }), category: String(d.category || '').split('|')[0].trim().slice(0, 60) };
               let ins = await sb.from('products').insert([payload]).select('id');
               if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
                 delete payload.category; // category column not added yet — import without it
@@ -8124,9 +8195,14 @@
       window.dkOweReturns = window.dkOweReturns || 0;
       (async () => {
         try {
-          const { data: srow } = await sb.from("stores").select("return_balance").eq("id", currentStore.id).maybeSingle();
-          if (srow) {
-            window.dkOweReturns = Math.max(0, -(Number(srow.return_balance) || 0));
+          const ids = (dashboardStoreIds.length ? dashboardStoreIds : (currentStore.id ? [currentStore.id] : [])).filter(Boolean);
+          if (!ids.length) {
+            window.dkOweReturns = 0;
+            return;
+          }
+          const { data: srows } = await sb.from("stores").select("id,return_balance").in("id", ids);
+          if (Array.isArray(srows)) {
+            window.dkOweReturns = srows.reduce((sum, store) => sum + Math.max(0, -(Number(store.return_balance) || 0)), 0);
             try { window.dkRenderShopAnalytics(); } catch (_e) {}
           }
         } catch (_) {}
@@ -8383,14 +8459,13 @@
           const { data: srow } = await sb.from("stores").select("return_balance").eq("id", sid).maybeSingle();
           const nb = (Number(srow && srow.return_balance) || 0) - fee;
           await sb.from("stores").update({ return_balance: nb }).eq("id", sid);
-          window.dkOweReturns = Math.max(0, -nb);
-          try { window.dkRenderShopAnalytics(); } catch (_e) {}
           toast("Return charged: " + bdt(fee) + " delivery fee added to what the seller owes.");
         } catch (_e) {
           toast("Return marked, but the automatic charge failed (missing return_balance SQL?).");
         }
       }
       renderAdminTable();
+      renderDash();
       toast(`Order #${String(id).slice(0,8)} moved to ${stage}`);
     }
 
