@@ -31,6 +31,7 @@ const RUN_T0 = Date.now();
 const SYNC_MODE = String(process.env.SYNC_MODE || 'all').toLowerCase();
 const RUN_CSV = SYNC_MODE !== 'crawl';
 const RUN_CRAWL = SYNC_MODE !== 'csv';
+const SYNC_STOCK = String(process.env.SYNC_STOCK || (SYNC_MODE === 'csv' ? 'false' : 'true')).toLowerCase();
 function remainingMin() { return Math.floor(RUN_BUDGET_MIN - (Date.now() - RUN_T0) / 60000); }
 
 const SUPPLIERS = [
@@ -111,7 +112,7 @@ function run(cmd, args, extraEnv) {
       if (remainingMin() >= 10) {
         const bBh = await catalogCount(sb);
         log.info('[banglashoppers-csv] full catalog CSV found — importing/updating banglashoppers products (no browser needed)…');
-        const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0' });
+        const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0', SYNC_STOCK });
         const aBh = await catalogCount(sb);
         log.info(`banglashoppers-csv: catalog ${bBh} -> ${aBh}${okBh ? '' : ' (import-csv exited non-zero)'}`);
       } else {
@@ -124,7 +125,7 @@ function run(cmd, args, extraEnv) {
       if (remainingMin() >= 10) {
         const bCsv = await catalogCount(sb);
         log.info('[mohasagor-csv] portal export found — importing/updating mohasagor products (no browser needed)…');
-        const okCsv = run('node', ['import-csv.js', 'data/mohasagor-portal.csv'], { STORE_SLUG });
+        const okCsv = run('node', ['import-csv.js', 'data/mohasagor-portal.csv'], { STORE_SLUG, SYNC_STOCK });
         const aCsv = await catalogCount(sb);
         log.info(`mohasagor-csv: catalog ${bCsv} -> ${aCsv}${okCsv ? '' : ' (import-csv exited non-zero)'}`);
       } else {

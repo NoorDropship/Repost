@@ -27,6 +27,7 @@ jobs:
       DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET }}
       DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
       SYNC_MODE: 'crawl'
+      SYNC_STOCK: 'true'
       DRY_RUN: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'

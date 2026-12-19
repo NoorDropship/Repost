@@ -56,7 +56,6 @@ function parsePrice(txt) {
 /* r104: BROAD CATEGORIES — same buckets as scraper.js and the site (idempotent). r144: fully synced with scraper.js */
 function broadCat(raw) {
   const s = String(raw || '').toLowerCase();
-  const orig = String(raw || '').trim();
   if (!s) return '';
   const has = (...ws) => ws.some((w) => s.includes(w));
   if (has('cat food', 'cat treat', 'cat litter', 'kitten food')) return 'Cat Food';
@@ -69,7 +68,7 @@ function broadCat(raw) {
   /* r136: MOM & BABY is its own top-level category (diapers, baby care, maternity, feeding...) - it must win before Women / Kids & Toys. */
   /* r144: strong makeup/skincare words WIN over Mom & Baby - "Baby Bright" is a cosmetics
        BRAND, not a baby product; lip tints, toners and face masks must never land in Mom & Baby. */
-  if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'mascara', 'eyeliner', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
+  if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'lip balm', 'mascara', 'eyeliner', 'eyelash', 'lash glue', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
   if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
   if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women';
   /* r123: 'men' is a substring of words like "supplements" / "ornament" —
@@ -77,12 +76,12 @@ function broadCat(raw) {
   const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion', 'lungi', 'payjama', 'pajama', 'pyjama', 'kabli', 'sherwani', 'genji', 'gents', 'fatua') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
   if (menish) return 'Men';
   if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
-  if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
-  if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
+  if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'turbo fan', 'handheld fan', 'portable fan', 'electric fan', 'standing fan', 'table fan', 'ceiling fan', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
+  if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain', 'air wick', 'freshmatic', 'table cloth', 'tablecloth', 'portable juicer', 'crusher juicer') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
   /* r123: + cosmetics/hair/oral words from banglashoppers' category tree
      (Lipstick, Foundation, Blush, Mascara, Shampoo, Vitamins… all belong in
      Health & Beauty instead of showing up as their own tiny categories). */
-  if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'lipstick', 'lip gloss', 'mascara', 'eyeliner', 'foundation', 'blush', 'concealer', 'nail', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'feminine', 'wellness', 'lenses', 'shower', 'bath &', 'body wash', 'talcum', 'deodorant')) return 'Health & Beauty';
+  if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'lipstick', 'lip gloss', 'mascara', 'eyeliner', 'foundation', 'blush', 'concealer', 'nail', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'feminine', 'wellness', 'lenses', 'shower', 'bath &', 'body wash', 'talcum', 'deodorant', 'micellar', 'moisturizer', 'moisturiser', 'moisturizing', 'moisturising')) return 'Health & Beauty';
   if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
   if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
   /* r136: JEWELRY is its own top-level category (necklace, earrings, bangles...). */
@@ -93,7 +92,7 @@ function broadCat(raw) {
      returns '' so the caller can judge by the product title, with a final
      Accessories fallback. The Other bucket never collects stray junk. */
   if (has('mystery', 'lucky box', 'surprise box', 'blind box', 'random gift')) return 'Other';
-  return orig;
+  return '';
 }
 
 const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -314,7 +313,7 @@ async function discoverEndpoint() {
     if (!row.price) { skipped++; return; } /* never import hidden/zero prices */
     if (!row.image) { skipped++; return; } /* no picture — never import */
     const sell = sellPrice(row.price);
-    const category = broadCat(row.category);
+    const category = broadCat(row.category) || broadCat(title) || 'Other';
     log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${row.price} → your price ৳${sell}${category ? ` [${category}]` : ''}`);
     if (DRY_RUN) { imported++; return; }
     const { data: existing } = await sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle();
