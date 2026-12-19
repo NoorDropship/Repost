@@ -2189,13 +2189,6 @@
               <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Local Sourcing.</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">High Margins.</span></h2>
               <p data-i18n="catSub" class="mt-5 text-sm sm:text-base text-slate-600">1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.</p>
             </div>
-            <div class="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[11px] sm:text-sm">
-              <span class="inline-flex items-center bg-white/80 border border-slate-200 rounded-full px-4 py-2 font-semibold text-slate-700 shadow-sm">Supplier price</span>
-              <span class="text-slate-400 font-bold">&rarr;</span>
-              <span class="inline-flex items-center bg-emerald-50 border border-emerald-200 rounded-full px-4 py-2 font-semibold text-emerald-700 shadow-sm">Your price = supplier + &#2547;100</span>
-              <span class="text-slate-400 font-bold">&rarr;</span>
-              <span class="inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-4 py-2 font-semibold text-indigo-700 shadow-sm">Seller profit: 10% for costs &#2547;1–999, otherwise ~&#2547;300</span>
-            </div>
             <div id="sdsBar" class="mt-8"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-10 sm:mt-12 flex flex-col md:flex-row gap-3 md:items-center justify-between">
               <div id="filters" class="flex flex-wrap gap-3.5"></div>
@@ -2479,6 +2472,7 @@
                     <option value="Card">Debit / Credit Card</option>
                   </select>
                 </div>
+                <input id="oTrxId" placeholder="Transaction ID (required for bKash / Nagad)" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
                 <textarea id="oAddr" required rows="2" data-i18n-ph="custAddrPh" placeholder="Delivery address" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
                 <div class="grid sm:grid-cols-2 gap-3">
                   <select id="oZone" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
@@ -2592,8 +2586,8 @@
                 <div class="glass-card rounded-2xl p-4 sm:p-6">
                   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div>
-                      <h3 data-i18n="savedMethodsTitle" class="font-bold text-base">Linked bKash, Nagad &amp; Card Accounts</h3>
-                      <p data-i18n="savedMethodsSub" class="text-xs text-slate-500">Use these accounts to Take (withdraw profit) or Pay (settle dues &amp; top-up).</p>
+                      <h3 data-i18n="savedMethodsTitle" class="font-bold text-base">Saved bKash, Nagad &amp; Card Details</h3>
+                      <p data-i18n="savedMethodsSub" class="text-xs text-slate-500">Saved details for manual payment records. Live transfers require a payment backend.</p>
                     </div>
                     <button onclick="openAddMethodModal()" data-i18n="addMethodBtn" class="dash-btn-primary font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">+ Add Payment Method</button>
                   </div>
@@ -2635,7 +2629,7 @@
                     </div>
                     <div class="grid sm:grid-cols-2 gap-3">
                       <div><label class="block text-xs font-bold text-slate-500 mb-1">Amount (৳)</label><input id="payAmount" type="number" min="50" required value="340" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>
-                      <div><label class="block text-xs font-bold text-slate-500 mb-1">TrxID / Card CVV</label><input id="payRef" required placeholder="e.g. TRX9482" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>
+                      <div><label class="block text-xs font-bold text-slate-500 mb-1">Transaction ID / Reference</label><input id="payRef" required placeholder="e.g. TRX9482" class="w-full bg-white/85 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></div>
                     </div>
                     <button data-i18n="paySubmitBtn" class="dash-btn-soft font-bold w-full py-3 rounded-xl">Pay Now</button>
                   </form>
@@ -4101,7 +4095,7 @@
     }
 
     /* ---------- r101: LIVE SUPPLIER CATALOG — the old demo catalog is replaced everywhere by the bot-scraped supplier products (Supabase store slug: catalog) ---------- */
-    var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All';
+    var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All', dkSupCatLoadPromise = null, dkSupCatStoreId = null, dkSupCatFullLoaded = false, dkSupCatFullLoading = false;
     /* r104: BROAD CATEGORIES — squeeze supplier-specific labels into a few simple buckets (Electronics, Men, Women, cat food → Pet Supplies, ...) */
     function dkBroadCat(raw) {
       const s = String(raw || '').toLowerCase();
@@ -4157,15 +4151,39 @@
     /* r129: fetch EVERY catalog product, not just the newest 500 — paginate
        through the whole store 1000 rows at a time. Returns null when the
        category column is missing so callers can fall back. */
+    async function dkSupCatFetchPage(storeId, withCategory, limit = 24, offset = 0) {
+      const cols = withCategory ? 'id,title,price,image_url,category' : 'id,title,price,image_url';
+      const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=' + limit + '&offset=' + offset + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
+      const page = await r.json();
+      if (!Array.isArray(page)) {
+        if (withCategory) return null;
+        throw new Error('Could not read the Supplier Catalog.');
+      }
+      return page;
+    }
+
     async function dkSupCatFetch(storeId, withCategory) {
       const cols = withCategory ? 'id,title,price,image_url,category' : 'id,title,price,image_url';
-      const out = [];
-      for (let off = 0; ; off += 1000) {
+      const fetchPage = async (off) => {
         const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=1000&offset=' + off + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
-        const page = await r.json();
-        if (!Array.isArray(page)) return (off === 0 && withCategory) ? null : out;
-        out.push(...page);
-        if (page.length < 1000) break;
+        return r.json();
+      };
+      const first = await fetchPage(0);
+      if (!Array.isArray(first)) {
+        if (withCategory) return null;
+        throw new Error('Could not read the Supplier Catalog.');
+      }
+      const out = [...first];
+      if (first.length < 1000) return out;
+      for (let off = 1000; ; off += 5000) {
+        const pages = await Promise.all([0, 1000, 2000, 3000, 4000].map(delta => fetchPage(off + delta)));
+        let finished = false;
+        for (const page of pages) {
+          if (!Array.isArray(page)) throw new Error('Could not read the Supplier Catalog.');
+          out.push(...page);
+          if (page.length < 1000) { finished = true; break; }
+        }
+        if (finished) break;
       }
       return out;
     }
@@ -4191,21 +4209,52 @@
       return '';
     }
     async function dkSupCatLoad() {
-      if (dkSupCatLoaded || dkSupCatLoading) return;
+      if (dkSupCatLoaded) return;
+      if (dkSupCatLoadPromise) return dkSupCatLoadPromise;
       dkSupCatLoading = true;
+      dkSupCatLoadPromise = (async () => {
+        try {
+          const h = { apikey: SUPABASE_KEY };
+          const r0 = await fetch(SUPABASE_URL + '/rest/v1/stores?select=id&slug=eq.catalog&apikey=' + SUPABASE_KEY, { headers: h });
+          const cs = await r0.json();
+          const c = Array.isArray(cs) && cs[0];
+          if (!c || !c.id) throw new Error('Supplier Catalog is empty — run the supplier bot first.');
+          let prods = await dkSupCatFetchPage(c.id, true, 24, 0);
+          if (!prods) prods = await dkSupCatFetchPage(c.id, false, 24, 0);
+          if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
+          dkSupCatStoreId = c.id;
+          dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
+          dkSupCatErr = '';
+          dkSupCatLoaded = true;
+          dkSupCatFullLoaded = prods.length < 24;
+          if (!dkSupCatFullLoaded) dkSupCatLoadRemaining(c.id);
+        } catch (err) {
+          dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.';
+          dkSupCatLoaded = false;
+        } finally {
+          dkSupCatLoading = false;
+          dkSupCatLoadPromise = null;
+        }
+      })();
+      return dkSupCatLoadPromise;
+    }
+    async function dkSupCatLoadRemaining(storeId) {
+      if (!storeId || dkSupCatFullLoaded || dkSupCatFullLoading) return;
+      dkSupCatFullLoading = true;
       try {
-        const h = { apikey: SUPABASE_KEY };
-        const r0 = await fetch(SUPABASE_URL + '/rest/v1/stores?select=id&slug=eq.catalog&apikey=' + SUPABASE_KEY, { headers: h });
-        const cs = await r0.json();
-        const c = Array.isArray(cs) && cs[0];
-        if (!c || !c.id) throw new Error('Supplier Catalog is empty — run the supplier bot first.');
-        let prods = await dkSupCatFetch(c.id, true);
-        if (!prods) prods = await dkSupCatFetch(c.id, false); /* category column not added yet — fall back to basic columns */
+        let prods = await dkSupCatFetch(storeId, true);
+        if (!prods) prods = await dkSupCatFetch(storeId, false);
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
         dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
+        dkSupCatFullLoaded = true;
         dkSupCatErr = '';
-      } catch (err) { dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.'; }
-      dkSupCatLoading = false; dkSupCatLoaded = true;
+        renderCatalog();
+        renderDashCatalog();
+      } catch (_) {
+        dkSupCatFullLoaded = false;
+      } finally {
+        dkSupCatFullLoading = false;
+      }
     }
     function dkSupCatCats() { /* r102: buttons with counts — easy category picking */
       const counts = {};
@@ -5130,6 +5179,18 @@
           isDefault: false
         }
       ];
+      const savedPaymentMethods = Array.isArray(storeMeta.payment_methods) ? storeMeta.payment_methods.filter(m => m && ['bKash', 'Nagad', 'Card'].includes(m.provider)) : [];
+      if (savedPaymentMethods.length) {
+        paymentMethods = savedPaymentMethods.map((m, index) => ({
+          id: 'PM-' + (index + 1),
+          provider: m.provider,
+          holder: String(m.holder || user.name),
+          number: String(m.number || ''),
+          meta: String(m.meta || ''),
+          isDefault: !!m.isDefault
+        }));
+        if (!paymentMethods.some(m => m.isDefault)) paymentMethods[0].isDefault = true;
+      }
       ledger = [];
       tickets = [];
       dkLoadTickets();
@@ -7372,6 +7433,7 @@
                       '</div>' +
                       '<div class="dk-pay-note" id="dkPayNote">Send payment to the seller\'s bKash number after ordering. The seller verifies and confirms your order.</div>' +
                     '</div>' +
+                    inp('trx', 'Transaction ID (required for bKash / Nagad)') +
                     '<p id="dkMirrorPayMsg" style="display:none; margin-top:12px; font-size:12.5px; line-height:1.5; color:#f87171;"></p>' +
                   '</div>' +
                   '<div class="sync-spec-card">' +
@@ -7868,10 +7930,15 @@
           const street = val('street');
           const city = val('city');
           const district = val('district');
+          const trx = val('trx');
           if (!name) { err('Please enter your full name.'); return; }
           if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) { err('Please enter a valid Bangladeshi mobile number (e.g. 01712345678).'); return; }
           if (!district) { err('Please enter your district.'); return; }
           if (!street && !city) { err('Please enter your delivery address.'); return; }
+          if ((st.pay === 'bKash' || st.pay === 'Nagad') && !trx) {
+            err('Enter the transaction ID after sending your bKash or Nagad payment.');
+            return;
+          }
           const total = Math.round((st.basePrice + st.editionAddon) * st.qty * (1 - st.discount));
           if (!(total > 0)) { err('Your order is empty.'); return; }
           const order = {
@@ -7883,7 +7950,7 @@
             district: district,
             address: [street, city].filter(Boolean).join(', '),
             payment_method: st.pay,
-            trx_id: st.pay === 'COD' ? 'COD' : '',
+            trx_id: st.pay === 'COD' ? 'COD' : trx,
             status: 'Pending',
             fulfillment_status: 'New Order',
             seller_payout_status: 'Pending Verification'
@@ -8314,7 +8381,7 @@
         intl = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
       const waMsg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your Dokkanio order for ${o.product_title} (${bdt(o.amount)}) is currently: ${o.fulfillment_status}.`);
       $("omId").textContent = `Order #${String(o.id).slice(0,8)}`;
-      $("omBody").innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 space-y-2 border border-slate-200/70"><div class="flex justify-between gap-2"><span class="text-slate-500">Product</span><b class="text-right">${o.product_title}</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">Customer</span><b>${o.customer_name} (${o.customer_phone})</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">District / Addr</span><span class="text-right max-w-[200px]">${o.district}, ${o.address}</span></div><div class="flex justify-between gap-2"><span class="text-slate-500">Payment</span><b>${o.payment_method} ${o.trx_id?`(${o.trx_id})`:""}</b></div><div class="flex justify-between border-t pt-2"><span class="text-slate-500">Amount</span><b>${bdt(o.amount)}</b></div><div class="flex justify-between"><span class="text-slate-500">Fulfillment</span><b>${o.fulfillment_status}</b></div><div class="flex justify-between"><span class="text-slate-500">Payout</span><b class="text-emerald-600">${o.seller_payout_status}</b></div></div><a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center">Send 1-Click WhatsApp Update</a>`;
+      $("omBody").innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 space-y-2 border border-slate-200/70"><div class="flex justify-between gap-2"><span class="text-slate-500">Product</span><b class="text-right">${o.product_title}</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">Customer</span><b>${o.customer_name} (${o.customer_phone})</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">District / Addr</span><span class="text-right max-w-[200px]">${o.district}, ${o.address}</span></div><div class="flex justify-between gap-2"><span class="text-slate-500">Payment</span><b>${o.payment_method} ${o.trx_id?`(${o.trx_id})`:""}</b></div><div class="flex justify-between border-t pt-2"><span class="text-slate-500">Amount</span><b>${bdt(o.amount)}</b></div><div class="flex justify-between"><span class="text-slate-500">Fulfillment</span><b>${o.fulfillment_status}</b></div><div class="flex justify-between"><span class="text-slate-500">Payout</span><b class="text-emerald-600">${o.seller_payout_status}</b></div></div>${["bKash", "Nagad"].includes(o.payment_method) && !isSellerPayoutCredited(o) ? `<button onclick="verifyOrderPayment('${o.id}')" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl text-sm mb-2">Verify &amp; credit payment</button>` : ""}<a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center">Send 1-Click WhatsApp Update</a>`;
       $("orderModal").classList.remove("hidden");
       $("orderModal").classList.add("flex");
     }
@@ -8322,6 +8389,27 @@
     function closeOrderModal() {
       $("orderModal").classList.add("hidden");
       $("orderModal").classList.remove("flex");
+    }
+
+    async function verifyOrderPayment(id) {
+      const order = orders.find(x => String(x.id) === String(id));
+      if (!order || isSellerPayoutCredited(order) || !["bKash", "Nagad"].includes(order.payment_method)) return;
+      const patch = { status: "Paid", seller_payout_status: "Credited to Seller Wallet" };
+      if (!isDemoMode) {
+        const { data, error } = await sb.from("orders").update(patch).eq("id", id).select().single();
+        if (error) {
+          toast("Payment verification failed: " + error.message);
+          return;
+        }
+        Object.assign(patch, data || {});
+      }
+      const index = orders.findIndex(x => String(x.id) === String(id));
+      if (index >= 0) orders[index] = { ...orders[index], ...patch };
+      adminOrders = adminOrders.map(o => String(o.id) === String(id) ? { ...o, ...patch } : o);
+      balance = orders.filter(isSellerPayoutCredited).reduce((sum, o) => sum + Math.round((Number(o.amount) || 0) * 0.28), 0);
+      renderDash();
+      closeOrderModal();
+      toast("Payment verified; the supplier bot can now process this order.");
     }
 
     function calcProfit() {
@@ -8344,6 +8432,13 @@
         toast("Enter a valid customer mobile number (e.g. 01712345678).");
         return;
       }
+      const payMethod = $("oPayMethod").value;
+      const trxId = $("oTrxId")?.value.trim() || "";
+      const needsVerification = payMethod === "bKash" || payMethod === "Nagad" || payMethod === "Card";
+      if ((payMethod === "bKash" || payMethod === "Nagad") && !trxId) {
+        toast("Enter the transaction ID after receiving bKash or Nagad payment.");
+        return;
+      }
       const orderPayload = {
         store_id: currentStore.id,
         product_title: `${p.brand} ${p.name}`,
@@ -8352,11 +8447,11 @@
         customer_phone: $("oPhone").value.trim(),
         district: $("oDistrict").value,
         address: $("oAddr").value.trim(),
-        payment_method: $("oPayMethod").value,
-        trx_id: $("oPayMethod").value === "COD" ? "COD" : "MANUAL-" + Date.now().toString().slice(-4),
-        status: "Confirmed",
+        payment_method: payMethod,
+        trx_id: payMethod === "COD" ? "COD" : payMethod === "Card" ? "CARD_REQUESTED" : trxId,
+        status: needsVerification ? "Pending" : "Confirmed",
         fulfillment_status: "Hub Processing (Dokkanio)",
-        seller_payout_status: "Credited to Seller Wallet"
+        seller_payout_status: needsVerification ? "Pending Verification" : "Credited to Seller Wallet"
       };
       if (!isDemoMode && currentStore.id) {
         const {
@@ -8373,12 +8468,12 @@
         created_at: new Date().toISOString(),
         ...orderPayload
       });
-      balance += profit;
+      if (!needsVerification) balance += profit;
       e.target.reset();
       calcProfit();
       renderDash();
       panel("list");
-      toast("Order sent to Dokkanio Hub & wallet credited!");
+      toast(needsVerification ? "Order sent for payment verification; wallet not credited yet." : "Order sent to Dokkanio Hub & wallet credited!");
     };
 
     /* ---------- ADMIN HUB ---------- */
@@ -8500,26 +8595,75 @@
     function renderSettings() {
       $("takeAvail").textContent = bdt(balance);
       $("payDueAmt").textContent = bdt(platformDue);
-      $("paymentMethodsGrid").innerHTML = paymentMethods.map(m => `<div class="min-w-0 rounded-2xl bg-white/85 border ${m.isDefault?'border-blue-500 ring-2 ring-sky-200/80':'border-slate-200/80'} p-4 flex flex-col justify-between gap-3"><div class="flex items-center justify-between gap-2">${providerIcon(m.provider)}${m.isDefault?`<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full dash-btn-primary">Default</span>`:`<button onclick="setDefaultMethod('${m.id}')" class="text-[11px] font-bold text-blue-700 hover:underline">Set Default</button>`}</div><div class="min-w-0"><p class="font-bold text-slate-900 text-sm truncate">${m.number}</p><p class="text-xs text-slate-500 truncate">${m.holder} • ${m.meta}</p></div><div class="flex justify-end"><button onclick="removeMethod('${m.id}')" class="text-[11px] text-rose-500 font-semibold hover:underline">Remove</button></div></div>`).join("");
-      const opts = paymentMethods.map(m => `<option value="${m.id}">${m.provider} – ${m.number}</option>`).join("");
+      $("paymentMethodsGrid").innerHTML = paymentMethods.map(m => `<div class="min-w-0 rounded-2xl bg-white/85 border ${m.isDefault?'border-blue-500 ring-2 ring-sky-200/80':'border-slate-200/80'} p-4 flex flex-col justify-between gap-3"><div class="flex items-center justify-between gap-2">${providerIcon(m.provider)}${m.isDefault?`<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full dash-btn-primary">Default</span>`:`<button onclick="setDefaultMethod('${m.id}')" class="text-[11px] font-bold text-blue-700 hover:underline">Set Default</button>`}</div><div class="min-w-0"><p class="font-bold text-slate-900 text-sm truncate">${escapeStoreHTML(m.number)}</p><p class="text-xs text-slate-500 truncate">${escapeStoreHTML(m.holder)} • ${escapeStoreHTML(m.meta)}</p></div><div class="flex justify-end"><button onclick="removeMethod('${m.id}')" class="text-[11px] text-rose-500 font-semibold hover:underline">Remove</button></div></div>`).join("");
+      const opts = paymentMethods.map(m => `<option value="${escapeStoreHTML(m.id)}">${escapeStoreHTML(m.provider)} – ${escapeStoreHTML(m.number)}</option>`).join("");
       $("takeMethodSelect").innerHTML = opts;
       $("payMethodSelect").innerHTML = opts;
       $("ledgerBody").innerHTML = ledger.slice().reverse().map(tx => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-slate-700">${tx.id}</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${tx.type==='TAKE'?'bg-emerald-100 text-emerald-700':'bg-blue-100 text-blue-800'}">${tx.type}</span></td><td>${providerIcon(tx.method)}</td><td class="text-xs text-slate-600">${tx.details}</td><td class="text-xs text-slate-500">${tx.date}</td><td class="font-bold ${tx.type==='TAKE'?'text-emerald-600':'text-slate-800'}">${tx.type==='TAKE'?'+':'-'}${bdt(tx.amount)}</td><td><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">${tx.status}</span></td></tr>`).join("");
     }
 
-    function setDefaultMethod(id) {
-      paymentMethods.forEach(m => m.isDefault = (m.id === id));
-      renderDash();
+    async function persistPaymentMethods() {
+      if (isDemoMode || !currentStore || !currentStore.id) return true;
+      const previousStore = {
+        bkash_number: currentStore.bkash_number,
+        nagad_number: currentStore.nagad_number,
+        custom_css: currentStore.custom_css
+      };
+      try {
+        const parsed = parseCustomCssWithMeta(currentStore.custom_css || '');
+        parsed.meta.payment_methods = paymentMethods.map(m => ({
+          id: String(m.id),
+          provider: String(m.provider),
+          holder: String(m.holder || ''),
+          number: String(m.number || ''),
+          meta: String(m.meta || ''),
+          isDefault: !!m.isDefault
+        }));
+        currentStore.custom_css = buildFullCustomCss(parsed.meta, currentStore._cleanCss || parsed.cleanCss || '');
+        const bkash = paymentMethods.find(m => m.provider === 'bKash');
+        const nagad = paymentMethods.find(m => m.provider === 'Nagad');
+        currentStore.bkash_number = bkash ? bkash.number : '';
+        currentStore.nagad_number = nagad ? nagad.number : '';
+        const { error } = await sb.from('stores').update({
+          bkash_number: currentStore.bkash_number,
+          nagad_number: currentStore.nagad_number,
+          custom_css: currentStore.custom_css
+        }).eq('id', currentStore.id);
+        if (error) throw error;
+        storeMeta = parsed.meta;
+        return true;
+      } catch (error) {
+        currentStore.bkash_number = previousStore.bkash_number;
+        currentStore.nagad_number = previousStore.nagad_number;
+        currentStore.custom_css = previousStore.custom_css;
+        toast('Payment details could not be saved: ' + (error?.message || error));
+        return false;
+      }
     }
 
-    function removeMethod(id) {
+    async function setDefaultMethod(id) {
+      const previousMethods = paymentMethods.map(m => ({ ...m }));
+      paymentMethods.forEach(m => m.isDefault = (m.id === id));
+      renderDash();
+      if (!await persistPaymentMethods()) {
+        paymentMethods = previousMethods;
+        renderDash();
+      }
+    }
+
+    async function removeMethod(id) {
       if (paymentMethods.length <= 1) {
         toast("Keep at least one method");
         return;
       }
+      const previousMethods = paymentMethods.map(m => ({ ...m }));
       paymentMethods = paymentMethods.filter(m => m.id !== id);
       if (!paymentMethods.some(m => m.isDefault)) paymentMethods[0].isDefault = true;
       renderDash();
+      if (!await persistPaymentMethods()) {
+        paymentMethods = previousMethods;
+        renderDash();
+      }
     }
 
     function openAddMethodModal() {
@@ -8540,7 +8684,7 @@
       $("mCardWrap").classList.toggle("hidden", !isCard);
     }
     if ($("methodForm"))
-      if ($('methodForm')) $("methodForm").onsubmit = e => {
+      if ($('methodForm')) $("methodForm").onsubmit = async e => {
         e.preventDefault();
         const prov = $("mProvider").value;
         let num = $("mNumber").value.trim(),
@@ -8549,6 +8693,7 @@
           num = "•••• •••• •••• " + (num.slice(-4) || "1234");
           meta = $("mNetwork").value + " • " + ($("mExpiry").value || "12/28");
         }
+        const previousMethods = paymentMethods.slice();
         paymentMethods.push({
           id: "PM-" + Date.now() % 10000,
           provider: prov,
@@ -8557,14 +8702,23 @@
           meta,
           isDefault: false
         });
+        if (!await persistPaymentMethods()) {
+          paymentMethods = previousMethods;
+          renderDash();
+          return;
+        }
         closeMethodModal();
         e.target.reset();
         renderDash();
-        toast(prov + " linked!");
+        toast(prov + " details saved!");
       };
     if ($("takeForm"))
       if ($('takeForm')) $("takeForm").onsubmit = e => {
         e.preventDefault();
+        if (!isDemoMode) {
+          toast("Live payouts are not connected. Use manual payment verification or configure a payment backend.");
+          return;
+        }
         const amt = +$("takeAmount").value,
           m = paymentMethods.find(x => x.id === $("takeMethodSelect").value);
         if (!m || amt < 500 || amt > balance) {
@@ -8588,6 +8742,10 @@
     if ($("payForm"))
       if ($('payForm')) $("payForm").onsubmit = e => {
         e.preventDefault();
+        if (!isDemoMode) {
+          toast("Live payments are not connected. Use manual payment verification or configure a payment backend.");
+          return;
+        }
         const amt = +$("payAmount").value,
           m = paymentMethods.find(x => x.id === $("payMethodSelect").value);
         if (!m) return;
