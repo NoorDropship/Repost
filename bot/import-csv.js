@@ -49,6 +49,7 @@ const { makeClient } = require('./lib/supabase');
 const { launch } = require('./lib/browser');
 
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
+const SYNC_STOCK = String(process.env.SYNC_STOCK || 'true').toLowerCase() !== 'false';
 const STORE_SLUG = process.env.CATALOG_STORE_SLUG || 'catalog';
 const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const PORTAL_URL = process.env.PORTAL_URL || 'https://mohasagor.com/dropshipper/products/show/all';
@@ -115,14 +116,15 @@ function broadCat(raw) {
   /* r136: MOM & BABY is its own top-level category - it must win before Women / Kids & Toys. */
   /* r144: strong makeup/skincare words WIN over baby/kid words - "Baby Bright" is a cosmetics
      BRAND, not a baby product; lip tints, toners and face masks must never land in baby buckets. */
-  if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'mascara', 'eyeliner', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
+  if (has('lip tint', 'lipstick', 'lip gloss', 'lip cream', 'lip balm', 'mascara', 'eyeliner', 'eyelash', 'lash glue', 'blush', 'concealer', 'foundation', 'toner', 'serum', 'face mask', 'sheet mask', 'mud mask', 'makeup')) return 'Health & Beauty';
   if (has('baby', 'diaper', 'nappy', 'maternity', 'breast pump', 'nursing', 'feeding bottle', 'pacifier', 'stroller', 'pram', 'newborn', 'infant', 'mom ', "mom's", 'mother', 'শিশু', 'বেবি')) return 'Mom & Baby';
-  if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra') && !has('kid', 'child', 'toy', 'doll')) return 'Women'; /* r134: baby/kid wins; r136: 'baby' moved to Mom & Baby above */
-  if (has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion', 'lungi', 'payjama', 'pajama', 'pyjama', 'kabli', 'sherwani', 'genji', 'gents', 'fatua')) return 'Men';
+  if (has('women', 'ladies', 'saree', 'sari', 'salwar', 'borka', 'burka', 'abaya', 'girl', 'kameez', 'three piece', '3 piece', 'lehenga', 'gown', 'kurti', 'frock', 'anarkali', 'hijab', 'sharara', 'shalwar', 'sharee', 'ghagra', 'বোরকা', 'বুরকা', 'শাড়ি', 'সালোয়ার', 'কামিজ', 'লেহেঙ্গা', 'থ্রি পিস') && !has('baby', 'kid', 'child', 'toy', 'doll')) return 'Women'; /* r134: baby/kid wins; r136: 'baby' moved to Mom & Baby above */
+  const menish = has('men', "men's", 'shirt', 't-shirt', 'tshirt', 'pant', 'trouser', 'jeans', 'panjabi', 'punjabi', 'hoodie', 'jacket', 'sweater', 'boxer', 'trunks', 'undergarment', 'sock', 'boy', 'clothing', 'fashion', 'lungi', 'payjama', 'pajama', 'pyjama', 'kabli', 'sherwani', 'genji', 'gents', 'fatua') && !has('supplement', 'complement', 'instrument', 'element', 'cement', 'ornament', 'document', 'achievement', 'moment', 'recommend');
+  if (menish) return 'Men';
   if (has('kid', 'toy', 'doll', 'child')) return 'Kids & Toys'; /* r136: 'baby' moved to Mom & Baby above */
-  if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'electric', 'led', 'bulb', 'light')) return 'Electronics';
-  if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
-  if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'deodorant', 'bath &', 'body wash', 'talcum', 'feminine', 'wellness', 'lenses')) return 'Health & Beauty'; /* r144: kept in sync with scraper.js */
+  if (has('electronic', 'gadget', 'mobile', 'phone', 'earphone', 'headphone', 'neckband', 'speaker', 'charger', 'cable', 'power bank', 'smart watch', 'bluetooth', 'tv', 'computer', 'laptop', 'mouse', 'keyboard', 'camera', 'turbo fan', 'handheld fan', 'portable fan', 'electric fan', 'standing fan', 'table fan', 'ceiling fan', 'electric', 'led', 'lcd', 'tablet', 'bulb', 'light')) return 'Electronics';
+  if (has('home', 'kitchen', 'appliance', 'bed sheet', 'bedsheet', 'bedding', 'blanket', 'dining', 'cook', 'blender', 'furniture', 'decor', 'lifestyle', 'bottle', 'flask', 'curtain', 'air wick', 'freshmatic', 'table cloth', 'tablecloth', 'portable juicer', 'crusher juicer') || /\b(pot|pan|mug)\b/.test(s)) return 'Home & Kitchen'; /* r144: word boundaries - "Potent" is not a pot, "Japan" is not a pan */
+  if (has('beauty', 'health', 'cosmetic', 'skin', 'hair', 'cream', 'lotion', 'soap', 'perfume', 'fragrance', 'grooming', 'shav', 'oral', 'dental', 'medicine', 'serum', 'sunscreen', 'makeup', 'lipstick', 'lip gloss', 'mascara', 'eyeliner', 'foundation', 'blush', 'concealer', 'nail', 'shampoo', 'conditioner', 'vitamin', 'supplement', 'toothpaste', 'sanitary', 'feminine', 'wellness', 'lenses', 'shower', 'bath &', 'body wash', 'talcum', 'deodorant', 'micellar', 'moisturizer', 'moisturiser', 'moisturizing', 'moisturising')) return 'Health & Beauty'; /* r144: kept in sync with scraper.js */
   if (has('food', 'snack', 'drink', 'tea', 'coffee', 'honey', 'cooking oil', 'spice', 'grocery', 'masala', 'ghee')) return 'Food';
   if (has('bag', 'shoe', 'sandals', 'slipper', 'wallet', 'backpack', 'leather')) return 'Bags & Shoes';
   /* r136: JEWELRY is its own top-level category (necklace, earrings, bangles...). */
@@ -318,16 +320,18 @@ async function syncMohasagorStock(sb, store, rows, imageRe) {
   };
   const catalogRows = await paged(store.id);
   const archiveRows = await paged(archive.id);
-  const catalogTitles = new Set(catalogRows.map((r) => norm(r.title)));
-  const catalogImages = new Set(catalogRows.map((r) => String(r.image_url || '').trim()));
+  const catalogPairs = new Set(catalogRows.map((r) => norm(r.title) + '|' + String(r.image_url || '').trim()));
   let hidden = 0, restored = 0, cleaned = 0;
   for (const r of catalogRows) {
     const img = String(r.image_url || '');
     if (!MO_IMAGE.test(img)) continue;
     if (listedTitles.has(norm(r.title)) || listedImages.has(img)) continue;
     try {
-      const { data: dups } = await withTimeout(sb.from('products').select('id').eq('store_id', archive.id).eq('title', r.title), 20000, 'archive dup read').catch(() => ({ data: null }));
-      for (const d of (dups || [])) await withTimeout(sb.from('products').delete().eq('id', d.id), 20000, 'archive dup delete').catch(() => {});
+      const { data: dups } = await withTimeout(sb.from('products').select('id, image_url').eq('store_id', archive.id).eq('title', r.title), 20000, 'archive dup read').catch(() => ({ data: null }));
+      for (const d of (dups || [])) {
+        if (String(d.image_url || '').trim() !== img) continue;
+        await withTimeout(sb.from('products').delete().eq('id', d.id), 20000, 'archive dup delete').catch(() => {});
+      }
       const up = await withTimeout(sb.from('products').update({ store_id: archive.id }).eq('id', r.id), 20000, 'hide unavailable product').catch(() => null);
       if (up && !up.error) hidden++;
     } catch (_) {}
@@ -337,12 +341,13 @@ async function syncMohasagorStock(sb, store, rows, imageRe) {
     if (!MO_IMAGE.test(img)) continue;
     if (!listedTitles.has(norm(r.title)) && !listedImages.has(img)) continue;
     try {
-      if (catalogTitles.has(norm(r.title)) || catalogImages.has(img)) {
+      const pair = norm(r.title) + '|' + img;
+      if (catalogPairs.has(pair)) {
         await withTimeout(sb.from('products').delete().eq('id', r.id), 20000, 'stale archive copy delete').catch(() => {});
         cleaned++;
       } else {
         const up = await withTimeout(sb.from('products').update({ store_id: store.id }).eq('id', r.id), 20000, 'restore product').catch(() => null);
-        if (up && !up.error) { restored++; catalogTitles.add(norm(r.title)); }
+        if (up && !up.error) { restored++; catalogPairs.add(pair); }
       }
     } catch (_) {}
   }
@@ -397,10 +402,13 @@ async function importCsv(csvPath) {
      stored title is a truncated beginning of the corrected one, repair that
      row in place (and drop the extra " (id)" duplicate copies the old run
      left behind in the catalog). */
-  const repairable = [];
+  const repairableByBase = new Map();
   for (const p of existing.values()) {
     const base = norm(String(p.title || '').replace(/\s*\(\d+\)\s*$/, ''));
-    if (base && base.length >= 15) repairable.push({ id: p.id, title: p.title, base });
+    if (base && base.length >= 15) {
+      if (!repairableByBase.has(base)) repairableByBase.set(base, []);
+      repairableByBase.get(base).push({ id: p.id, title: p.title, base });
+    }
   }
   const removeJunkRow = async (id) => {
     try { await withTimeout(sb.from('products').delete().eq('id', id), 20000, 'truncate-dup delete'); return true; } catch (_) { return false; }
@@ -462,7 +470,7 @@ async function importCsv(csvPath) {
        the CSV has no category of its own (mohasagor portal export) do we
        derive one from the title. */
     const csvCat = String(row.category || '').trim();
-    let category = csvCat.includes('|') ? csvCat : broadCat(csvCat || title);
+    let category = csvCat.includes('|') ? csvCat : (broadCat(csvCat) || broadCat(title));
     if (category === 'Women') {
       const ws = womenSubOf(title); /* r133: Borka & Abaya / Saree & Lehenga / Salwar & Kameez */
       if (ws) category = 'Women|' + ws;
@@ -481,7 +489,11 @@ async function importCsv(csvPath) {
     const newKey = norm(title);
     let hit = existing.get(newKey);
     if (!hit) {
-      const matches = repairable.filter((e) => newKey.length > e.base.length && newKey.startsWith(e.base)).sort((a, b) => b.base.length - a.base.length);
+      const matches = [];
+      for (let length = newKey.length - 1; length >= 15; length--) {
+        const candidates = repairableByBase.get(newKey.slice(0, length));
+        if (candidates && candidates.length) { matches.push(...candidates); break; }
+      }
       if (matches.length) {
         hit = { id: matches[0].id, price: null, image_url: null, category: null };
         for (const extra of matches.slice(1)) { if (await removeJunkRow(extra.id)) removed++; }
@@ -512,6 +524,8 @@ async function importCsv(csvPath) {
      export (an accidentally tiny file must never hide the catalog). */
   if (DRY_RUN) {
     log.info('Stock sync: skipped (DRY RUN — nothing was hidden).');
+  } else if (!SYNC_STOCK) {
+    log.info('Stock sync: skipped (SYNC_STOCK=false).');
   } else if (rows.length < 50) {
     log.warn(`Stock sync: skipped — only ${rows.length} usable row(s) in this export; too small to judge availability.`);
   } else {
@@ -537,8 +551,10 @@ async function importCsv(csvPath) {
           if (!page || !page.length) break;
           for (const p of page) {
             if (!imgRe.test(String(p.image_url || ''))) continue;
-            const k = norm(p.title);
-            if (!k) continue;
+            const titleKey = norm(p.title);
+            const imageKey = String(p.image_url || '').trim();
+            if (!titleKey || !imageKey) continue;
+            const k = titleKey + '|' + imageKey;
             if (!groups.has(k)) groups.set(k, []);
             groups.get(k).push(p);
           }

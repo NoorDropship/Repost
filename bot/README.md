@@ -150,13 +150,13 @@ Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `MOHASAGOR_USER`,
 `DROPSHIPPING_API_SECRET`, and optionally `DROPSHIPPING_RESELLER_ID`.
 
 The fast sync imports the FULL BanglaShoppers catalog CSV
-(`data/banglashoppers-products.csv`, scraped from their sitemap — in-stock
-items only, imported first with no markup, r201) and the Mohasagor portal CSV
-(`data/mohasagor-portal.csv`). Catalog count is logged before/after. Everything
-upserts by title inside the catalog store only — adds/updates, never deletes;
-the supplier stock sync moves items no longer listed by a supplier into the
-invisible `catalog-archive` store (reversible), so the catalog always matches
-what is actually orderable.
+(`data/banglashoppers-products.csv`) and the Mohasagor portal CSV
+(`data/mohasagor-portal.csv`). It skips stock archiving (`SYNC_STOCK=false`)
+so frequent runs finish quickly and cannot hide products because of a partial
+export. The daily `supplier-crawl` workflow performs the full crawl and stock
+sync. Catalog counts are logged before/after; imports upsert inside the catalog
+store only, and the daily stock sync reversibly moves unavailable items to
+`catalog-archive`.
 
 ## Files
 ```

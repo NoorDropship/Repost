@@ -43,6 +43,7 @@ jobs:
       DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
       DRY_RUN: 'false'
       SYNC_MODE: 'csv'
+      SYNC_STOCK: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
       # r140: automatic ordering — the order bot picks up paid (bKash/Nagad with
