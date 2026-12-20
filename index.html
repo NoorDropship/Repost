@@ -727,15 +727,15 @@
 
     .dk-rating-set {
       display: flex;
-      gap: 10px;
-      padding-right: 10px
+      gap: 14px;
+      padding-right: 14px
     }
 
     .dk-rating-card {
-      flex: 0 0 220px;
-      height: 110px;
+      flex: 0 0 280px;
+      height: 140px;
       min-width: 0;
-      padding: 14px 12px;
+      padding: 18px 16px;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
       background: #ffffff;
@@ -745,33 +745,39 @@
       flex-direction: column;
       align-items: stretch;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       text-align: left
     }
 
     .dk-rating-head {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0
     }
 
     .dk-rating-avatar {
-      flex: 0 0 28px;
-      width: 28px;
-      height: 28px;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: #f1f5f9;
       color: #64748b;
       display: grid;
       place-items: center;
-      font-size: 12px;
-      font-weight: 700
+      overflow: hidden
+    }
+
+    .dk-rating-avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover
     }
 
     .dk-rating-name {
       color: #0f172a;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 700;
       line-height: 1.25;
       white-space: nowrap
@@ -779,7 +785,7 @@
 
     .dk-rating-saying {
       color: #64748b;
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.45;
       margin: 0;
       opacity: 1;
@@ -788,7 +794,7 @@
 
     .dk-rating-stars {
       color: #f59e0b;
-      font-size: 14px;
+      font-size: 16px;
       letter-spacing: 1px;
       white-space: nowrap
     }
@@ -4286,11 +4292,11 @@
     }
     function dkProductRatingsHTML() {
       const ratings = [
-        { name: 'Nishat', saying: 'nice' },
-        { name: 'Rahman', saying: 'good looking store' },
-        { name: 'Tahmid', saying: 'nationwide delivery!' }
+        { name: 'Nishat', saying: 'nice', image: 'products/ratings/nishat.png' },
+        { name: 'Rahman', saying: 'good looking store', image: 'products/ratings/rahman.png' },
+        { name: 'Tahmid', saying: 'nationwide delivery!', image: 'products/ratings/tahmid.png' }
       ];
-      const cards = ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-head"><span class="dk-rating-avatar" aria-hidden="true">${dkDetailEscape(rating.name.charAt(0))}</span><span class="dk-rating-name">${dkDetailEscape(rating.name)}</span><span class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span></div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p></div>`).join('');
+      const cards = ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-head"><span class="dk-rating-avatar"><img src="${dkDetailEscape(rating.image)}" alt="${dkDetailEscape(rating.name)} profile photo" /></span><span class="dk-rating-name">${dkDetailEscape(rating.name)}</span><span class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span></div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p></div>`).join('');
       return `<div class="dk-rating-viewport" aria-label="Store highlights"><div class="dk-rating-track"><div class="dk-rating-set">${cards}</div><div class="dk-rating-set" aria-hidden="true">${cards}</div></div></div>`;
     }
     function dkStockBadge(p) {
@@ -6183,7 +6189,7 @@
       const featuredOnly = (meta.store_mode === "featured" || store.theme === "Featured Product") && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
-      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. Cash on Delivery.")}</p>`}${dkProductRatingsHTML()}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(featured)}</div><p class="text-[11px] font-bold dk-muted mt-3 text-center">Cash on Delivery \u00b7 Delivery across all 64 districts</p></div></div></section></div>` : "";
+      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. Cash on Delivery.")}</p>`}${dkProductRatingsHTML()}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Cash on Delivery \u00b7 Delivery across all 64 districts</p><div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(featured)}</div></div></div></section></div>` : "";
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
         <div id="top-${rootId}">${hero}</div>
         ${trust}
@@ -7423,7 +7429,6 @@
                 '</div>' +
                 dkProductRatingsHTML() +
                 '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; ;">Buy Now</button>' +
-                '<div id="dkFeaturedAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(featProd, fOpt) + '</div>' +
                 (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
                 '<div class="dk-convert">' +
                       '<div class="dk-convert-title">Why order with confidence</div>' +
@@ -7439,6 +7444,7 @@
                         '<span><b>3</b> Pay on delivery</span>' +
                       '</div>' +
                     '</div>' +
+                '<div id="dkFeaturedAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(featProd, fOpt) + '</div>' +
               '</div>' +
             '</div>' +
           '</section>';
@@ -7511,7 +7517,6 @@
                     '</div>' +
                     dkProductRatingsHTML() +
                     '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center; margin-top:auto;">Proceed to Checkout</button>' +
-                    '<div id="dkProductAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(first, nOpt) + '</div>' +
                     '<div class="dk-convert">' +
                         '<div class="dk-convert-title">Why order with confidence</div>' +
                         '<div class="dk-convert-grid">' +
@@ -7526,6 +7531,7 @@
                           '<span><b>3</b> Pay on delivery</span>' +
                         '</div>' +
                     '</div>' +
+                    '<div id="dkProductAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(first, nOpt) + '</div>' +
                   '</div>' +
                 '</div>' +
               '</section>' +
