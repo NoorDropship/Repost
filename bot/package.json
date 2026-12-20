@@ -20,6 +20,8 @@
     "dump-portal": "node dump-portal.js",
     "import-csv": "node import-csv.js",
     "sync:ci": "node sync-run.js",
+    "catalog:quality": "node catalog-quality.js",
+    "catalog:quality:apply": "node catalog-quality.js --apply",
     "login-auto": "node login-auto.js"
   },
   "dependencies": {

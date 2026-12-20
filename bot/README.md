@@ -132,6 +132,14 @@ That's it:
   ```
   After that every imported product remembers which supplier category page it came from (e.g. "Electronics"), and the Dokkanio editor's Supplier Catalog can filter by it. Without the SQL the import still works — it just skips categories with a warning.
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
+- Catalog quality review: `npm run catalog:quality` checks every product in the supplier catalog for messy titles, missing broad categories, and archive/stock mismatches. It is read-only by default and prints aggregate results only.
+- Apply quality fixes explicitly: `npm run catalog:quality:apply` saves the reviewed title/category changes. Set `CATALOG_QUALITY_ALL_STORES=true` to also propagate archive availability to seller stores. No workflow is changed by this command.
+- Optional stock fields: run this one-time SQL in Supabase if you want numeric quantities and explicit labels in addition to archive-based availability:
+  ```sql
+  alter table products add column if not exists stock integer;
+  alter table products add column if not exists stock_status text;
+  ```
+  The website and bot fall back to the existing catalog/archive stores when these columns are absent.
 - No bundle discounts on imported products: every product the scraper imports automatically gets bundle discount tiers turned OFF (the fake "Duo Set 15% Off"-style cards never show for imported products). Variations are untouched.
 - Status sync: automatic after each pass — supplier pages showing "Delivered/Cancelled" are written to `supplier_status` (and to your panel's stage too only if `ALLOW_STAGE_UPDATE=true`).
 
@@ -171,6 +179,7 @@ store only, and the daily stock sync reversibly moves unavailable items to
 bot.js            main loop (watch orders → place → write back → status sync)
 scraper.js        product import from supplier catalogs
 cleanup.js        removes junk/no-image/duplicate rows from the catalog
+catalog-quality.js reviews/applies title, category, and stock cleanup
 azan-api.js       official Azan reseller API (import + order placement, no browser)
 check-db.js       read-only database self-test
 login.js          one-time supplier login window

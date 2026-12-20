@@ -154,7 +154,7 @@
 
     .hero-kw-pill {
       display: inline;
-      font-size: .78em;
+      font-size: .72em;
       padding: .04em .18em .08em;
       margin: 0;
       border-radius: .35em;
@@ -2186,8 +2186,8 @@
         <section id="catalog" class="bg-white">
           <div class="max-w-6xl mx-auto px-3 sm:px-4 py-16 sm:py-20 md:py-24">
             <div class="text-center max-w-xl mx-auto">
-              <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Local Sourcing.</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">High Margins.</span></h2>
-              <p data-i18n="catSub" class="mt-5 text-sm sm:text-base text-slate-600">1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.</p>
+              <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Everything you need,</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">all in one store.</span></h2>
+              <p data-i18n="catSub" class="mt-5 text-sm sm:text-base text-slate-600">Products from every category, with live stock and easy Cash on Delivery across Bangladesh.</p>
             </div>
             <div id="sdsBar" class="mt-8"></div> <!-- r85: Smart DropShop BD live API source -->
             <div class="mt-10 sm:mt-12 flex flex-col md:flex-row gap-3 md:items-center justify-between">
@@ -3349,9 +3349,9 @@
         step3T: "Cash on Delivery & nationwide delivery",
         step3D: "Customers pay with Cash on Delivery—Dokkanio Hub automates supplier ordering and delivers to 64 districts.",
         getStartedFree: "Create Your Free Store",
-        catPre: "Local Sourcing.",
-        catPost: "High Margins.",
-        catSub: "1-Click import ready-to-ship wholesale products straight to your Dokkanio storefront, Shopify, or WooCommerce.",
+        catPre: "Everything you need,",
+        catPost: "all in one store.",
+        catSub: "Products from every category, with live stock and easy Cash on Delivery across Bangladesh.",
         searchPh: "Search products or brands",
         wholesaleLbl: "Wholesale",
         retailLbl: "Suggested retail",
@@ -3487,9 +3487,9 @@
         step3T: "ক্যাশ অন ডেলিভারি ও ৬৪ জেলায় ডেলিভারি",
         step3D: "কাস্টমার শুধু ক্যাশ অন ডেলিভারিতে অর্ডার করবে—দোকানিও হাব স্বয়ংক্রিয়ভাবে সরবরাহকারীকে অর্ডার পাঠাবে এবং ৬৪ জেলায় ডেলিভারি দেবে।",
         getStartedFree: "ফ্রি স্টোর তৈরি করুন",
-        catPre: "লোকাল সোর্সিং।",
-        catPost: "উচ্চ মুনাফা।",
-        catSub: "সরাসরি পাইকারি মূল্যে পণ্য আপনার দোকানিও, শপিফাই বা উকমার্স স্টোরে যোগ করুন।",
+        catPre: "আপনার যা যা লাগে,",
+        catPost: "সব এক দোকানে।",
+        catSub: "সব ক্যাটাগরির পণ্য, লাইভ স্টক এবং বাংলাদেশের সব জেলায় সহজে ক্যাশ অন ডেলিভারি।",
         searchPh: "পণ্য বা ব্র্যান্ড খুঁজুন",
         wholesaleLbl: "পাইকারি দাম",
         retailLbl: "প্রস্তাবিত খুচরা",
@@ -3992,7 +3992,7 @@
     }
 
     /* ---------- r101: LIVE SUPPLIER CATALOG — the old demo catalog is replaced everywhere by the bot-scraped supplier products (Supabase store slug: catalog) ---------- */
-    var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All', dkSupCatLoadPromise = null, dkSupCatStoreId = null, dkSupCatFullLoaded = false, dkSupCatFullLoading = false;
+    var dkSupCatProducts = [], dkSupCatLoaded = false, dkSupCatLoading = false, dkSupCatErr = '', dkSupCat = 'All', dkSupCatLoadPromise = null, dkSupCatStoreId = null, dkSupCatFullLoaded = false, dkSupCatFullLoading = false, dkSupCatTotal = 0, dkSupCatPageLoading = false;
     /* r104: BROAD CATEGORIES — squeeze supplier-specific labels into a few simple buckets (Electronics, Men, Women, cat food → Pet Supplies, ...) */
     function dkBroadCat(raw) {
       const s = String(raw || '').toLowerCase();
@@ -4048,28 +4048,29 @@
     /* r129: fetch EVERY catalog product, not just the newest 500 — paginate
        through the whole store 1000 rows at a time. Returns null when the
        category column is missing so callers can fall back. */
+    function dkSupCatMapProduct(p) {
+      return { id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title), stock: p.stock, stock_status: p.stock_status };
+    }
     async function dkSupCatFetchPage(storeId, withCategory, limit = 24, offset = 0) {
-      const cols = withCategory ? 'id,title,price,image_url,category' : 'id,title,price,image_url';
-      const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=' + limit + '&offset=' + offset + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
-      const page = await r.json();
-      if (!Array.isArray(page)) {
-        if (withCategory) return null;
-        throw new Error('Could not read the Supplier Catalog.');
+      const base = 'id,title,price,image_url';
+      const variants = withCategory ? [base + ',category,stock,stock_status', base + ',category', base] : [base + ',stock,stock_status', base];
+      for (const cols of variants) {
+        const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=' + limit + '&offset=' + offset + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
+        const page = await r.json();
+        if (Array.isArray(page)) return page;
       }
-      return page;
+      if (withCategory) return null;
+      throw new Error('Could not read the Supplier Catalog.');
     }
 
     async function dkSupCatFetch(storeId, withCategory) {
-      const cols = withCategory ? 'id,title,price,image_url,category' : 'id,title,price,image_url';
       const fetchPage = async (off) => {
-        const r = await fetch(SUPABASE_URL + '/rest/v1/products?select=' + cols + '&store_id=eq.' + storeId + '&order=created_at.desc&limit=1000&offset=' + off + '&apikey=' + SUPABASE_KEY, { headers: { apikey: SUPABASE_KEY } });
-        return r.json();
+        let rows = await dkSupCatFetchPage(storeId, withCategory, 1000, off);
+        if (!rows && withCategory) rows = await dkSupCatFetchPage(storeId, false, 1000, off);
+        return rows;
       };
       const first = await fetchPage(0);
-      if (!Array.isArray(first)) {
-        if (withCategory) return null;
-        throw new Error('Could not read the Supplier Catalog.');
-      }
+      if (!Array.isArray(first)) throw new Error('Could not read the Supplier Catalog.');
       const out = [...first];
       if (first.length < 1000) return out;
       for (let off = 1000; ; off += 5000) {
@@ -4096,6 +4097,71 @@
       return 300;
     }
     try { window.dkSellerProfit = dkSellerProfit; } catch (_e) {}
+    function dkProductStock(p) {
+      const status = String((p && (p.stock_status || p.stockStatus || p.availability)) || '').toLowerCase();
+      const raw = p && p.stock !== undefined && p.stock !== null && p.stock !== '' ? Number(p.stock) : null;
+      const numeric = raw !== null && Number.isFinite(raw);
+      const out = /out[ _-]*of[ _-]*stock|unavailable|archived|inactive|stock[ _-]*out/.test(status) || (numeric && raw <= 0);
+      const known = out || numeric || /in[ _-]*stock|available|active/.test(status);
+      return { available: !out, known, label: out ? 'Out of stock' : known ? 'In stock' : 'Stock sync pending' };
+    }
+    function dkWithStockFields(payload, source) {
+      if (source && source.stock !== undefined && source.stock !== null) payload.stock = source.stock;
+      if (source && source.stock_status) payload.stock_status = source.stock_status;
+      return payload;
+    }
+    function dkStockBadge(p) {
+      const stock = dkProductStock(p);
+      const cls = !stock.available ? 'bg-rose-50 text-rose-700 border-rose-200' : stock.known ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+      return `<span class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${cls}">${stock.label}</span>`;
+    }
+    async function dkArchiveMatch(product) {
+      if (!product || typeof sb === 'undefined' || !sb) return false;
+      const title = String(product.title || '').trim();
+      const image = String(product.image_url || '').trim();
+      if (!title && !image) return false;
+      const { data: archive, error } = await sb.from('stores').select('id').eq('slug', 'catalog-archive').maybeSingle();
+      if (error || !archive) return false;
+      const matches = async (column, value) => {
+        const { data, error: matchError } = await sb.from('products').select('id').eq('store_id', archive.id).eq(column, value).limit(1);
+        return !matchError && Array.isArray(data) && data.length > 0;
+      };
+      return (title && await matches('title', title)) || (image && await matches('image_url', image)) || false;
+    }
+    async function dkProductAvailable(product) {
+      if (!dkProductStock(product).available) return false;
+      if (!product || typeof sb === 'undefined' || !sb || product._demo) return true;
+      let current = product;
+      if (product.id && !/^(?:SP|DEMO)-/i.test(String(product.id))) {
+        try {
+          let res = await sb.from('products').select('id,store_id,title,image_url,stock,stock_status').eq('id', product.id).maybeSingle();
+          if (res.error) res = await sb.from('products').select('id,store_id,title,image_url').eq('id', product.id).maybeSingle();
+          if (!res.error && res.data) current = res.data;
+        } catch (_) {}
+      }
+      if (!dkProductStock(current).available) return false;
+      try { return !(await dkArchiveMatch(current)); } catch (_) { return true; }
+    }
+    async function dkEnrichPublicStock(products) {
+      if (!Array.isArray(products) || !products.length || typeof sb === 'undefined' || !sb) return products;
+      if (products.every((p) => p && (p.stock !== undefined || p.stock_status))) return products;
+      const ids = [...new Set(products.map((p) => p && p.id).filter((id) => id && !/^(?:SP|DEMO)-/i.test(String(id))))];
+      if (!ids.length) return products;
+      const byId = new Map();
+      try {
+        for (let from = 0; from < ids.length; from += 500) {
+          const { data, error } = await sb.from('products').select('id,stock,stock_status').in('id', ids.slice(from, from + 500));
+          if (error || !Array.isArray(data)) continue;
+          data.forEach((row) => byId.set(String(row.id), row));
+        }
+      } catch (_) { return products; }
+      return products.map((p) => byId.has(String(p.id)) ? { ...p, stock: byId.get(String(p.id)).stock, stock_status: byId.get(String(p.id)).stock_status } : p);
+    }
+    if (typeof window !== 'undefined') {
+      window.dkProductStock = dkProductStock;
+      window.dkProductAvailable = dkProductAvailable;
+    }
+
     async function dkSupCatProductDescription(p) {
       if (p && p.description) return String(p.description).slice(0, 4000);
       if (!p || !p.id) return '';
@@ -4120,11 +4186,18 @@
           if (!prods) prods = await dkSupCatFetchPage(c.id, false, 24, 0);
           if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
           dkSupCatStoreId = c.id;
-          dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
+          dkSupCatProducts = prods.map(dkSupCatMapProduct).filter((p) => p.title);
+          dkSupCatTotal = prods.length;
+          try {
+            const countResponse = await fetch(SUPABASE_URL + '/rest/v1/products?select=id&store_id=eq.' + c.id + '&limit=1&apikey=' + SUPABASE_KEY, { headers: { ...h, Prefer: 'count=exact' } });
+            const range = countResponse.headers.get('content-range') || '';
+            const totalMatch = range.match(/\/(\d+)$/);
+            if (totalMatch) dkSupCatTotal = Number(totalMatch[1]);
+            else if (prods.length === 24) dkSupCatTotal = 25;
+          } catch (_) { if (prods.length === 24) dkSupCatTotal = 25; }
           dkSupCatErr = '';
           dkSupCatLoaded = true;
-          dkSupCatFullLoaded = prods.length < 24;
-          if (!dkSupCatFullLoaded) dkSupCatLoadRemaining(c.id);
+          dkSupCatFullLoaded = dkSupCatTotal <= 24;
         } catch (err) {
           dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.';
           dkSupCatLoaded = false;
@@ -4135,6 +4208,22 @@
       })();
       return dkSupCatLoadPromise;
     }
+    async function dkSupCatEnsureThrough(page) {
+      if (!dkSupCatStoreId || dkSupCatFullLoaded) return;
+      const target = Math.max(24, page * 24);
+      if (dkSupCatProducts.length >= target) return;
+      dkSupCatPageLoading = true;
+      try {
+        while (dkSupCatProducts.length < target && !dkSupCatFullLoaded) {
+          const offset = dkSupCatProducts.length;
+          let rows = await dkSupCatFetchPage(dkSupCatStoreId, true, 24, offset);
+          if (!rows) rows = await dkSupCatFetchPage(dkSupCatStoreId, false, 24, offset);
+          if (!Array.isArray(rows) || !rows.length) { dkSupCatFullLoaded = true; break; }
+          dkSupCatProducts.push(...rows.map(dkSupCatMapProduct).filter((p) => p.title));
+          if (rows.length < 24) dkSupCatFullLoaded = true;
+        }
+      } finally { dkSupCatPageLoading = false; }
+    }
     async function dkSupCatLoadRemaining(storeId) {
       if (!storeId || dkSupCatFullLoaded || dkSupCatFullLoading) return;
       dkSupCatFullLoading = true;
@@ -4142,7 +4231,8 @@
         let prods = await dkSupCatFetch(storeId, true);
         if (!prods) prods = await dkSupCatFetch(storeId, false);
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
-        dkSupCatProducts = prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: dkCleanCat(p.category, p.title) })).filter((p) => p.title);
+        dkSupCatProducts = prods.map(dkSupCatMapProduct).filter((p) => p.title);
+        dkSupCatTotal = prods.length;
         dkSupCatFullLoaded = true;
         dkSupCatErr = '';
         renderCatalog();
@@ -4153,10 +4243,10 @@
         dkSupCatFullLoading = false;
       }
     }
-    function dkSupCatCats() { /* r102: buttons with counts — easy category picking */
+    function dkSupCatCats() {
       const counts = {};
       dkSupCatProducts.forEach((p) => { const c = String(p.category || '').split('|')[0].trim(); if (c) counts[c] = (counts[c] || 0) + 1; });
-      return ['All'].concat(Object.keys(counts)).map((name) => ({ name, count: name === 'All' ? dkSupCatProducts.length : counts[name] }));
+      return ['All'].concat(DK_BROAD_CATS).map((name) => ({ name, count: name === 'All' ? (dkSupCatFullLoaded ? dkSupCatProducts.length : dkSupCatTotal) : (counts[name] || 0) }));
     }
     var dkSupCatSub = 'All'; /* r130: second dropdown — sub-categories inside the chosen broad category */
     function dkSupCatSubs() {
@@ -4169,7 +4259,7 @@
       });
       return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     }
-    function dkSupCatSetSub(s) { dkSupCatSub = s; dkSupCatPage = 1; renderCatalog(); renderDashCatalog(); }
+    async function dkSupCatSetSub(s) { dkSupCatSub = s; dkSupCatPage = 1; if (!dkSupCatFullLoaded) await dkSupCatLoadRemaining(dkSupCatStoreId); renderCatalog(); renderDashCatalog(); }
     function dkSupCatFiltered(q) {
       const s = (q || '').toLowerCase();
       return dkSupCatProducts.filter((p) => {
@@ -4182,6 +4272,7 @@
     }
     function dkSupCatCardHTML(p, inDash) {
       const cost = Math.round(Number(p.price) || 0); /* r183: real supplier price */
+      const stock = dkProductStock(p);
       const sell = Math.ceil((cost + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
       const sugg = sell + dkSellerProfit(cost); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
       let saved = false;
@@ -4195,6 +4286,7 @@
             <span class="absolute right-2 top-2 z-10 inline-flex items-center gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[70%] truncate"><i class="w-1.5 h-1.5 rounded-full grad"></i>${String(p.category || 'Supplier').split('|').join(' › ')}</span>
           </div>
           <div class="p-2.5 sm:p-3 flex flex-col gap-1.5 flex-1 border-t border-slate-100/80">
+            <div>${dkStockBadge(p)}</div>
             <h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${p.title}</h3>
             <dl class="text-[11px] sm:text-xs space-y-0.5">
               <div class="flex justify-between gap-1"><dt class="text-slate-500">Your price</dt><dd class="font-bold">${bdt(sell)}</dd></div>
@@ -4202,7 +4294,7 @@
               <div class="flex justify-between gap-1"><dt class="text-slate-500">Recommended profit</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
-              <button onclick="dkSupCatImport('${p.id}')" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? 'In your store ✓' : '1-Click Import'}</button>
+              <button onclick="dkSupCatImport('${p.id}')" ${stock.available ? '' : 'disabled'} class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock.available ? '' : 'opacity-50 cursor-not-allowed'}">${!stock.available ? 'Out of stock' : saved ? 'In your store ✓' : '1-Click Import'}</button>
             </div>
           </div>
         </article>`;
@@ -4213,10 +4305,10 @@
       if ($('grid')) dkSupCatRenderGrid('grid', 'search', false);
       if ($('dashGrid')) dkSupCatRenderGrid('dashGrid', 'dashSearch', true);
     }
-    function dkSupCatSetCat(c) { dkSupCat = c; dkSupCatSub = 'All'; dkSupCatPage = 1; renderCatalog(); renderDashCatalog(); }
+    async function dkSupCatSetCat(c) { dkSupCat = c; dkSupCatSub = 'All'; dkSupCatPage = 1; if (!dkSupCatFullLoaded) await dkSupCatLoadRemaining(dkSupCatStoreId); renderCatalog(); renderDashCatalog(); }
     var dkSupCatPage = 1; /* r130: pages — only a few products per page, pick more pages to see the rest */
     var DK_SUP_CAT_PAGE_SIZE = 24;
-    function dkSupCatSetPage(n) { dkSupCatPage = Math.max(1, Number(n) || 1); renderCatalog(); renderDashCatalog(); }
+    async function dkSupCatSetPage(n) { dkSupCatPage = Math.max(1, Number(n) || 1); await dkSupCatEnsureThrough(dkSupCatPage); renderCatalog(); renderDashCatalog(); }
     function dkSupCatPagerHTML(total) {
       const pages = Math.max(1, Math.ceil(total / DK_SUP_CAT_PAGE_SIZE));
       if (pages <= 1) return '';
@@ -4231,10 +4323,11 @@
       if (!$(gridId)) return;
       const q = ($(searchId) && $(searchId).value) || '';
       const list = dkSupCatFiltered(q);
-      const pages = Math.max(1, Math.ceil(list.length / DK_SUP_CAT_PAGE_SIZE));
+      const total = !dkSupCatFullLoaded && !q && dkSupCat === 'All' ? Math.max(dkSupCatTotal, list.length) : list.length;
+      const pages = Math.max(1, Math.ceil(total / DK_SUP_CAT_PAGE_SIZE));
       if (dkSupCatPage > pages) dkSupCatPage = pages;
       const slice = list.slice((dkSupCatPage - 1) * DK_SUP_CAT_PAGE_SIZE, dkSupCatPage * DK_SUP_CAT_PAGE_SIZE);
-      $(gridId).innerHTML = slice.length ? slice.map((p) => dkSupCatCardHTML(p, inDash)).join('') + dkSupCatPagerHTML(list.length) : `<p class="col-span-full text-slate-500">No products match.</p>`;
+      $(gridId).innerHTML = slice.length ? slice.map((p) => dkSupCatCardHTML(p, inDash)).join('') + dkSupCatPagerHTML(total) : `<p class="col-span-full text-slate-500">No products match.</p>`;
     }
     function dkSupCatRenderInto(filtersId, gridId, searchId, inDash) {
       if (!$(gridId)) return;
@@ -4404,8 +4497,9 @@
     var dkSupCatBusy = false;
     async function dkSupCatImportAll() { /* r102: one button imports the whole (filtered) supplier category */
       if (dkSupCatBusy) { toast('An import is already running…'); return; }
-      const list = dkSupCatFiltered('');
-      if (!list.length) { toast('Nothing to import.'); return; }
+      if (!dkSupCatFullLoaded && dkSupCatStoreId) await dkSupCatLoadRemaining(dkSupCatStoreId);
+      const list = dkSupCatFiltered('').filter((p) => dkProductStock(p).available);
+      if (!list.length) { toast('No in-stock products to import.'); return; }
       if (typeof isDemoMode !== 'undefined' && isDemoMode) { toast('Sign in first to import products into a real store.'); return; }
       if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports everything.'); return; }
       dkSupCatBusy = true;
@@ -4427,9 +4521,10 @@
           const sugg = sell + dkSellerProfit(p.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
           if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: descriptionById.get(String(p.id)) || String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
+          dkWithStockFields(payload, p);
           let ins = await sb.from('products').insert([payload]).select('id');
-          if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
-            delete payload.category; /* category column not added yet — import without it */
+          if (ins.error && /column/i.test(String(ins.error.message || '')) && /category|stock/i.test(String(ins.error.message || ''))) {
+            delete payload.category; delete payload.stock; delete payload.stock_status;
             ins = await sb.from('products').insert([payload]).select('id');
           }
           if (ins.error) { fails++; continue; }
@@ -4464,6 +4559,7 @@
     async function dkSupCatImport(id) {
       const p = dkSupCatProducts.find((x) => String(x.id) === String(id));
       if (!p) return;
+      if (!dkProductStock(p).available) { toast('This product is out of stock.'); return; }
       if (typeof isDemoMode !== 'undefined' && isDemoMode) { toast('Sign in first to import products into a real store.'); return; }
       if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports it.'); return; }
       toast('Importing "' + p.title.slice(0, 40) + '"…');
@@ -4474,9 +4570,10 @@
         const sugg = sell + dkSellerProfit(p.price);
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
         if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
+        dkWithStockFields(payload, p);
         let ins = await sb.from('products').insert([payload]).select('id');
-        if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
-          delete payload.category; /* category column not added yet — import without it */
+        if (ins.error && /column/i.test(String(ins.error.message || '')) && /category|stock/i.test(String(ins.error.message || ''))) {
+          delete payload.category; delete payload.stock; delete payload.stock_status;
           ins = await sb.from('products').insert([payload]).select('id');
         }
         if (ins.error) { toast('Import error: ' + (ins.error.message || 'failed')); return; }
@@ -4534,14 +4631,16 @@
       dkSupCatLoad().then(() => dkSupCatRenderInto('filters', 'grid', 'search', false));
       dkSupCatRenderInto('filters', 'grid', 'search', false);
     }
-    $("search").oninput = () => { dkSupCatPage = 1; renderCatalog(); };
+    var dkSupCatSearchTimer = null;
+    function dkSupCatSearch(dash) { dkSupCatPage = 1; clearTimeout(dkSupCatSearchTimer); dkSupCatSearchTimer = setTimeout(async () => { if (!dkSupCatFullLoaded && dkSupCatStoreId) await dkSupCatLoadRemaining(dkSupCatStoreId); if (dash) renderDashCatalog(); else renderCatalog(); }, 250); }
+    $("search").oninput = () => dkSupCatSearch(false);
 
     function renderDashCatalog() { /* r101: live supplier catalog replaced the demo catalog */
       if (!$("dashGrid")) return;
       dkSupCatLoad().then(() => dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true));
       dkSupCatRenderInto('dashFilters', 'dashGrid', 'dashSearch', true);
     }
-    $("dashSearch").oninput = () => { dkSupCatPage = 1; renderDashCatalog(); };
+    $("dashSearch").oninput = () => dkSupCatSearch(true);
 
     /* ---------- r85: SMART DROPSHOP BD LIVE API — real products from https://smartdropshopbdapi.rsmtechworld.com ---------- */
     var sdsProducts = [], sdsSource = 'dk', sdsLoading = false, sdsErr = ''; /* r87: back to two-source catalog (user's request) */
@@ -4625,6 +4724,7 @@
     window.dkSdsConnect = dkSdsConnect; window.dkSdsRefresh = dkSdsRefresh;
     function sdsCardHTML(p, inDash) {
       const pid = String(p.product_id || p.system_id || '');
+      const stock = Number(p.stock) || 0;
       const saved = storeProducts.some(sp => (storeMeta.studio && storeMeta.studio.productsMeta && storeMeta.studio.productsMeta[String(sp.id)] && storeMeta.studio.productsMeta[String(sp.id)].sds_id === pid) || sp.title === String(p.title || ''));
       const cardCls = inDash ? 'glass-card rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5' : 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition';
       const saveCls = saved ? 'border border-blue-400 bg-blue-50 text-blue-800' : (inDash ? 'dash-btn-soft' : 'border border-slate-300 text-slate-700');
@@ -4635,7 +4735,7 @@
         `<span class="absolute right-2 top-2 z-10 inline-flex gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold">🔗 Live API</span>` +
         `</div>` +
         `<div class="p-2.5 sm:p-3 flex flex-col gap-1 flex-1 border-t border-slate-100/80">` +
-        `<div class="flex justify-between text-[10px] sm:text-[11px]"><span class="font-bold text-slate-700 truncate">${escapeStoreHTML(String(p.product_id || ''))}</span><span class="text-slate-400 shrink-0">Stock: ${Number(p.stock) || 0}</span></div>` +
+        `<div class="flex justify-between text-[10px] sm:text-[11px]"><span class="font-bold text-slate-700 truncate">${escapeStoreHTML(String(p.product_id || ''))}</span><span class="text-slate-400 shrink-0">Stock: ${stock}</span></div>` +
         `<h3 class="font-bold text-[11px] sm:text-xs leading-snug line-clamp-2">${escapeStoreHTML(String(p.title || 'Product'))}</h3>` +
         `<dl class="text-[11px] sm:text-xs space-y-0.5">` +
         `<div class="flex justify-between gap-1"><dt class="text-slate-500">Wholesale</dt><dd class="font-bold">${bdt(Number(p.base_price) || 0)}</dd></div>` +
@@ -4643,19 +4743,26 @@
         `<div class="flex justify-between gap-1"><dt class="text-slate-500">Your profit</dt><dd class="font-bold text-emerald-600">${bdt(Number(p.partner_commission) || 0)}</dd></div>` +
         `</dl>` +
         `<div class="mt-auto pt-1.5">` +
-        `<button type="button" onclick="importSdsProduct('${escapeStoreHTML(pid)}')" class="${saveCls} w-full rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved ? '✓ In your store' : 'Import to my store'}</button>` +
+        `<button type="button" onclick="importSdsProduct('${escapeStoreHTML(pid)}')" ${stock > 0 ? '' : 'disabled'} class="${saveCls} w-full rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock > 0 ? '' : 'opacity-50 cursor-not-allowed'}">${stock > 0 ? saved ? '✓ In your store' : 'Import to my store' : 'Out of stock'}</button>` +
         `</div></div></article>`;
     }
     async function importSdsProduct(pid) {
       if (!user) { openModal('login'); toast('Login or try Seller Demo to import products'); return; }
       const p = sdsProducts.find(x => String(x.product_id || x.system_id || '') === String(pid));
       if (!p) return;
+      if ((Number(p.stock) || 0) <= 0) { toast('This product is out of stock.'); return; }
       if (storeProducts.some(sp => (storeMeta.studio && storeMeta.studio.productsMeta && storeMeta.studio.productsMeta[String(sp.id)] && storeMeta.studio.productsMeta[String(sp.id)].sds_id === String(pid)) || sp.title === String(p.title || ''))) { toast('Already in your store!'); return; }
       try { await ensureStoreRecord(); } catch (err) { toast('Store setup error: ' + (err.message || err)); return; }
       const thumb = safeStoreImage(p.thumbnail) || safeStoreImage((p.images && p.images[0]) || '');
       const newProd = { store_id: currentStore.id, title: String(p.title || 'Product'), price: Number(p.final_selling_price) || 0, image_url: thumb, is_bundle: false };
+      dkWithStockFields(newProd, p);
       if (!isDemoMode && currentStore.id) {
-        const { data, error } = await sb.from('products').insert([newProd]).select().single();
+        let insertResult = await sb.from('products').insert([newProd]).select().single();
+        if (insertResult.error && /column|stock/i.test(String(insertResult.error.message || ''))) {
+          delete newProd.stock; delete newProd.stock_status;
+          insertResult = await sb.from('products').insert([newProd]).select().single();
+        }
+        const { data, error } = insertResult;
         if (error) { toast('Import error: ' + error.message); return; }
         storeProducts.unshift(data);
       } else {
@@ -5868,7 +5975,7 @@
         return `<button type="button" class="dk-product-open dk-store-card text-left flex flex-col" data-product-id="${pid}" aria-label="View ${escapeStoreHTML(p.title)}">
           <span class="dk-product-image">${image ? `<img loading="lazy" src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(p.title)}" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-4xl">${p.is_bundle ? "🎁" : "✦"}</span>`}</span>
           <span class="p-3 sm:p-4 flex flex-col flex-1 w-full"><span class="text-[9px] font-extrabold uppercase tracking-widest opacity-60">${p.is_bundle ? "Bundle deal" : escapeStoreHTML(p.category || "Featured")}</span>
-            <span class="font-extrabold text-xs sm:text-sm leading-snug mt-1 line-clamp-2">${escapeStoreHTML(p.title || "Product")}</span><span class="font-black text-sm sm:text-base mt-2">${bdt(p.price)}</span>
+            <span class="font-extrabold text-xs sm:text-sm leading-snug mt-1 line-clamp-2">${escapeStoreHTML(p.title || "Product")}</span>${dkStockBadge(p)}<span class="font-black text-sm sm:text-base mt-2">${bdt(p.price)}</span>
             <span class="dk-store-button w-full mt-3">${ctaText}</span></span></button>`;
       };
       const categories = [];
@@ -5967,6 +6074,7 @@
       const store = context === "live" ? publicStore : currentStore;
       const product = products.find(p => String(p.id ?? p.title) === String(productId));
       if (!product) return;
+      const stock = dkProductStock(product);
       const image = safeStoreImage(product.image_url);
       const productMeta = context === "live" ? parseCustomCssWithMeta(store?.custom_css || "").meta : storeMeta;
       const themeName = STORE_THEMES[store?.theme] ? store.theme : "Default";
@@ -5980,7 +6088,7 @@
       const phone = phoneRaw.startsWith("880") ? phoneRaw : phoneRaw.startsWith("0") ? "88" + phoneRaw : phoneRaw;
       const msg = encodeURIComponent(`Assalamu Alaikum! I want to order ${product.title} from ${store?.store_name || "your store"}. Please share the order details.`);
       const orderAction = context === "live" ?
-        `<button type="button" data-add-to-cart="${escapeStoreHTML(String(product.id ?? product.title))}" class="inline-flex mt-6 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold w-full" style="background:${accentColor};color:${buttonText};border-radius:${theme.radius}">Add to bag</button>` : phone ?
+        `<button type="button" data-add-to-cart="${escapeStoreHTML(String(product.id ?? product.title))}" ${stock.available ? '' : 'disabled'} class="inline-flex mt-6 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold w-full ${stock.available ? '' : 'opacity-50 cursor-not-allowed'}" style="background:${accentColor};color:${buttonText};border-radius:${theme.radius}">${stock.available ? 'Add to bag' : 'Out of stock'}</button>` : phone ?
         `<a href="https://wa.me/${phone}?text=${msg}" target="_blank" rel="noopener noreferrer" class="inline-flex mt-6 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold w-full" style="background:${accentColor};color:${buttonText};border-radius:${theme.radius}">Continue on WhatsApp</a>` :
         `<div class="mt-6 rounded-xl px-4 py-3 text-xs font-bold text-center" style="background:${accentColor};color:${buttonText};border-radius:${theme.radius}">Seller WhatsApp contact is not configured yet</div>`;
       const dialog = $("storeProductModal").querySelector(".product-dialog");
@@ -5989,7 +6097,7 @@
       dialog.style.borderRadius = theme.radius;
       $("spmHeader").style.borderColor = themeName === "Cool Style" ? "rgba(255,255,255,.16)" : "rgba(15,23,42,.12)";
       $("spmStoreName").textContent = store?.store_name || "Store";
-      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span><h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p>${orderAction}</div></div>`;
+      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span>${dkStockBadge(product)}<h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p>${orderAction}</div></div>`;
       const addToCartButton = $("spmBody").querySelector("[data-add-to-cart]");
       addToCartButton?.addEventListener("click", () => addToPublicCart(product.id ?? product.title));
       $("storeProductModal").classList.remove("hidden");
@@ -6034,9 +6142,10 @@
       $("publicCheckoutButton").classList.toggle("cursor-not-allowed", !publicCart.length);
     }
 
-    function addToPublicCart(productId) {
+    async function addToPublicCart(productId) {
       const product = publicStoreProducts.find(item => String(item.id ?? item.title) === String(productId));
       if (!product || !Number.isFinite(Number(product.price)) || Number(product.price) < 0) return;
+      if (!await dkProductAvailable(product)) { if (typeof toast === 'function') toast('This product is out of stock.'); return; }
       const id = String(product.id ?? product.title);
       const existing = publicCart.find(item => String(item.product.id ?? item.product.title) === id);
       if (existing) existing.quantity = Math.min(existing.quantity + 1, 99);
@@ -6092,6 +6201,15 @@
         $("publicCustomerPhone").focus();
         return;
       }
+      try {
+        for (const item of publicCart) {
+          if (!await dkProductAvailable(item.product)) {
+            status.textContent = 'One of these products is out of stock. Remove it from your bag and try again.';
+            status.classList.add('bg-rose-50', 'text-rose-700');
+            return;
+          }
+        }
+      } catch (_) {}
       const order = {
         store_id: publicStore.id,
         product_title: publicCart.map(({
@@ -6204,6 +6322,7 @@
             if (firstError) throw firstError;
             products = firstProducts || [];
           }
+          products = await dkEnrichPublicStock(products);
           renderStorefront(featuredStore, products);
           return;
         } catch (_) {}
@@ -6251,6 +6370,7 @@
         $("publicStoreMount").innerHTML = `<div class="min-h-screen grid place-items-center p-6 text-center"><div class="max-w-md"><div class="text-5xl">🏬</div><h1 class="text-2xl font-extrabold mt-4">Store unavailable</h1><p class="text-sm text-slate-500 mt-2">We could not load this storefront. Check the link or try again later.</p><a href="/" class="inline-flex mt-5 bg-slate-900 text-white rounded-xl px-5 py-3 text-sm font-bold">Visit Dokkanio</a></div></div>`;
         return;
       }
+      products = await dkEnrichPublicStock(products);
       renderStorefront(store, products);
     }
 
@@ -6437,7 +6557,9 @@
               price: Number(p.price) || 0,
               category: p.category || p.brand || '',
               description: p.description || '',
-              image_url: img
+              image_url: img,
+              stock: p.stock,
+              stock_status: p.stock_status
             };
           }).filter(p => p.title);
         } catch (_e) { return []; }
@@ -6481,7 +6603,7 @@
               let prods = (typeof window !== 'undefined' && window.dkSupCatFetch) ? await window.dkSupCatFetch(cat.id, true) : null;
               if (!prods && typeof window !== 'undefined' && window.dkSupCatFetch) prods = await window.dkSupCatFetch(cat.id, false);
               if (!Array.isArray(prods)) { reply([], 'Could not read the Supplier Catalog.'); return; }
-              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: (typeof window !== 'undefined' && window.dkCleanCat ? window.dkCleanCat(p.category, p.title) : (p.category || '')) })).filter((p) => p.title));
+              reply(prods.map((p) => ({ id: p.id, title: p.title || '', price: Number(p.price) || 0, image_url: p.image_url || '', description: '', category: (typeof window !== 'undefined' && window.dkCleanCat ? window.dkCleanCat(p.category, p.title) : (p.category || '')), stock: p.stock, stock_status: p.stock_status })).filter((p) => p.title));
             } catch (err) { reply([], 'Could not load the Supplier Catalog.'); }
           })();
         }
@@ -6492,15 +6614,17 @@
               if (typeof isDemoMode !== 'undefined' && isDemoMode) { reply(false, { error: 'Sign in first to import products into a real store.' }); return; }
               if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { reply(false, { error: 'No store found — create your store first.' }); return; }
               const title = String(d.title).trim().slice(0, 300);
+              if (!dkProductStock(d).available) { reply(false, { error: 'This product is out of stock.' }); return; }
               const sell = Math.ceil(((Number(d.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
               const sugg = sell + dkSellerProfit(d.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
               if (dup) { reply(true, { duplicate: true }); return; }
               const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(d.image_url || ''), description: await dkSupCatProductDescription({ id: d.id, description: d.description }), category: String(d.category || '').split('|')[0].trim().slice(0, 60) };
+              dkWithStockFields(payload, d);
               let ins = await sb.from('products').insert([payload]).select('id');
-              if (ins.error && /column/i.test(String(ins.error.message || '')) && /category/i.test(String(ins.error.message || ''))) {
-                delete payload.category; // category column not added yet — import without it
+              if (ins.error && /column/i.test(String(ins.error.message || '')) && /category|stock/i.test(String(ins.error.message || ''))) {
+                delete payload.category; delete payload.stock; delete payload.stock_status;
                 ins = await sb.from('products').insert([payload]).select('id');
               }
               if (ins.error) { reply(false, { error: ins.error.message || 'import failed' }); return; }
@@ -7049,7 +7173,7 @@
           const pid = dkEsc(String(p.id ?? title));
           return '<article class="product-config-card dk-mirror-card" data-product-id="' + pid + '" data-card-base="' + base + '">' +
             (img ? '<div class="dk-card-photo-real"><img src="' + dkEsc(img) + '" alt="' + dkEsc(title) + '" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'dk-photo-broken\')" /></div>' : '') +
-            '<span class="sync-tag">' + dkEsc(seq3(ci + 1)) + ' \u2022 In Stock</span>' +
+            '<span class="sync-tag">' + dkEsc(seq3(ci + 1)) + ' \u2022 ' + dkEsc(dkProductStock(p).label) + '</span>' +
             '<h3 class="product-title" style="font-size: 24px;">' + dkEsc(title) + '</h3>' +
             priceRow('<div class="product-price-display" data-base="' + base + '" style="margin-bottom:0;">' + priceNow(effBase(poptFor(poptPidOf(p)), base)) + '</div>' + discTag(poptFor(poptPidOf(p)), base), 14) +
             (cardVars(p) ? '<div class="option-group"><span class="option-label">Finish Variation</span><div class="variation-pills">' + cardPills(cardVars(p)) + '</div></div>' : '') +
@@ -7095,7 +7219,7 @@
                 '<div class="dk-prod-desc" id="dkFeaturedDesc" style="display:none;"></div>' +
               '</div>' +
               '<div class="product-config-card" style="display:flex;flex-direction:column;min-height:520px;">' +
-                '<div class="hero-eyebrow" style="margin-bottom:8px;">FEATURED \u2022 IN STOCK</div>' +
+                '<div class="hero-eyebrow" style="margin-bottom:8px;">FEATURED \u2022 ' + dkEsc(dkProductStock(featProd).label) + '</div>' +
                 '<h2 class="product-title" id="prodTitleDisplay">' + dkEsc(fTitle) + '</h2>' +
                 priceRow('<div class="product-price-display" id="prodPriceDisplay" data-base="' + fBase + '" style="margin-bottom:0;">' + priceNow(effBase(fOpt, fBase)) + '</div>' + discBadge(fOpt, fBase)) +
                 (fHideVars ? '' :
@@ -7758,6 +7882,7 @@
           complete.textContent = 'Placing\u2026';
           if (msg) msg.style.display = 'none';
           try {
+            if (st.product && !await dkProductAvailable(st.product)) { err('This product is out of stock. Please choose another product.'); return; }
             if (typeof publicStore !== 'undefined' && publicStore && publicStore._demo) {
               let saved = [];
               try { saved = JSON.parse(localStorage.getItem('dk_demo_orders_' + publicStore.slug) || '[]'); } catch (_e) {}
@@ -8193,6 +8318,8 @@
         toast("Enter a valid customer mobile number (e.g. 01712345678).");
         return;
       }
+      const manualProduct = (typeof storeProducts !== 'undefined' ? storeProducts : []).find((item) => item.title === `${p.brand} ${p.name}`);
+      if (manualProduct && !await dkProductAvailable(manualProduct)) { toast("This product is out of stock."); return; }
       const payMethod = "COD";
       const orderPayload = {
         store_id: currentStore.id,
