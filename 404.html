@@ -152,17 +152,6 @@
       text-shadow: 0 0 28px rgba(165, 243, 252, .28)
     }
 
-    .hero-kw-pill {
-      display: inline;
-      font-size: .72em;
-      padding: .04em .18em .08em;
-      margin: 0;
-      border-radius: .35em;
-      background: linear-gradient(100deg, rgba(103, 232, 249, .32) 0%, rgba(165, 243, 252, .24) 45%, rgba(253, 230, 138, .36) 100%);
-      -webkit-box-decoration-break: clone;
-      box-decoration-break: clone
-    }
-
     .view {
       display: none;
       width: 100%;
@@ -704,9 +693,13 @@
       padding: 0 0 14px
     }
 
+    .dk-product-accordion.dk-product-details-accordion summary {
+      font-weight: 400
+    }
+
     .dk-product-accordion .dk-accordion-content.dk-product-details-content {
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 400;
       line-height: 1.5;
       opacity: 1
     }
@@ -738,37 +731,60 @@
       height: 110px;
       min-width: 0;
       padding: 14px 12px;
-      border: 1px solid #e7b29a;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
-      background: #fff1e8;
-      color: #3f2d27;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
+      gap: 10px;
+      text-align: left
+    }
+
+    .dk-rating-head {
+      display: flex;
+      align-items: center;
       gap: 8px;
-      text-align: center
+      min-width: 0
+    }
+
+    .dk-rating-avatar {
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #64748b;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700
     }
 
     .dk-rating-name {
-      color: #3f2d27;
+      color: #0f172a;
       font-size: 14px;
-      font-weight: 800;
-      line-height: 1.25
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap
     }
 
     .dk-rating-saying {
-      color: #5b463d;
+      color: #64748b;
       font-size: 12px;
       line-height: 1.45;
       margin: 0;
-      opacity: 1
+      opacity: 1;
+      text-align: left
     }
 
     .dk-rating-stars {
       color: #f59e0b;
-      font-size: 18px;
-      letter-spacing: 2px;
+      font-size: 14px;
+      letter-spacing: 1px;
       white-space: nowrap
     }
 
@@ -2244,7 +2260,7 @@
                 <span data-i18n="heroBadgeTop">Shopify for Bangladesh • yourstore.dokkanio.com</span>
               </div>
               <h1 id="heroTitleEl" class="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight break-words">
-                Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw-pill"><span class="hero-kw">Sourcing &amp; 64-District COD</span></span>
+                Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw">Sourcing &amp; 64-District COD</span>
               </h1>
               <p data-i18n="heroSub" class="mt-6 sm:mt-8 text-white/90 text-sm sm:text-lg max-w-lg leading-relaxed">Build your own branded store with free hosting at dokkanio.com, zero coding, local product sourcing, and automated Cash on Delivery across all 64 districts.</p>
               <div class="mt-9 sm:mt-12 flex flex-wrap gap-3">
@@ -3446,7 +3462,7 @@
         loginJoinShort: "Join / Login",
         logoutBtn: "Log Out",
         heroBadgeTop: "Shopify for Bangladesh • yourstore.dokkanio.com",
-        heroTitleHTML: 'Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw-pill"><span class="hero-kw">Sourcing &amp; 64-District COD</span></span>',
+        heroTitleHTML: 'Launch Your <span class="hero-kw">Online Store</span> in 60 Seconds With <span class="hero-kw">Sourcing &amp; 64-District COD</span>',
         heroSub: "Build your own branded store with free hosting at dokkanio.com, zero coding, local product sourcing, and automated Cash on Delivery across all 64 districts.",
         heroCta1: "Create Your Free Store",
         heroCta2: "Try Seller Demo",
@@ -3584,7 +3600,7 @@
         loginJoinShort: "যোগ দিন",
         logoutBtn: "লগ আউট",
         heroBadgeTop: "বাংলাদেশের শপিফাই • yourstore.dokkanio.com",
-        heroTitleHTML: '<span class="hero-kw">৬০ সেকেন্ডে</span> আপনার <span class="hero-kw">অনলাইন স্টোর</span> চালু করুন সাথে <span class="hero-kw-pill"><span class="hero-kw">সোর্সিং ও ৬৪ জেলায় COD</span></span>',
+        heroTitleHTML: '<span class="hero-kw">৬০ সেকেন্ডে</span> আপনার <span class="hero-kw">অনলাইন স্টোর</span> চালু করুন সাথে <span class="hero-kw">সোর্সিং ও ৬৪ জেলায় COD</span>',
         heroSub: "dokkanio.com-এ ফ্রি হোস্টিং, জিরো কোডিং, লোকাল প্রোডাক্ট সোর্সিং এবং সারা বাংলাদেশের ৬৪ জেলায় স্বয়ংক্রিয় ক্যাশ অন ডেলিভারি সহ নিজের ব্র্যান্ডেড স্টোর তৈরি করুন।",
         heroCta1: "ফ্রি স্টোর তৈরি করুন",
         heroCta2: "সেলার ডেমো দেখুন",
@@ -4205,7 +4221,7 @@
       return sections;
     }
     function dkProductAccordionsHTML(product, options) {
-      return dkProductDetailSections(product, options).map((section, index) => `<details class="dk-product-accordion"${index === 0 ? ' open' : ''}><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content${section.title === 'Details' ? ' dk-product-details-content' : ''}">${dkDetailText(section.body)}</div></details>`).join('');
+      return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion${section.title === 'Details' ? ' dk-product-details-accordion' : ''}"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content${section.title === 'Details' ? ' dk-product-details-content' : ''}">${dkDetailText(section.body)}</div></details>`).join('');
     }
     function dkProductRatingsHTML() {
       const ratings = [
@@ -4213,7 +4229,7 @@
         { name: 'Rahman', saying: 'good looking store' },
         { name: 'Tahmid', saying: 'nationwide delivery!' }
       ];
-      const cards = ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-name">${dkDetailEscape(rating.name)}</div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p><div class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div></div>`).join('');
+      const cards = ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-head"><span class="dk-rating-avatar" aria-hidden="true">${dkDetailEscape(rating.name.charAt(0))}</span><span class="dk-rating-name">${dkDetailEscape(rating.name)}</span><span class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span></div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p></div>`).join('');
       return `<div class="dk-rating-viewport" aria-label="Store highlights"><div class="dk-rating-track"><div class="dk-rating-set">${cards}</div><div class="dk-rating-set" aria-hidden="true">${cards}</div></div></div>`;
     }
     function dkStockBadge(p) {
