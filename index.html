@@ -704,6 +704,13 @@
       padding: 0 0 14px
     }
 
+    .dk-product-accordion .dk-accordion-content.dk-product-details-content {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.5;
+      opacity: 1
+    }
+
     .dk-product-accordions {
       margin-top: 12px
     }
@@ -716,7 +723,7 @@
     .dk-rating-track {
       display: flex;
       width: max-content;
-      animation: dkRatingsLoop 18s linear infinite;
+      animation: dkRatingsLoop 36s linear infinite;
       will-change: transform
     }
 
@@ -727,8 +734,8 @@
     }
 
     .dk-rating-card {
-      flex: 0 0 170px;
-      height: 120px;
+      flex: 0 0 220px;
+      height: 110px;
       min-width: 0;
       padding: 14px 12px;
       border: 1px solid #e7b29a;
@@ -4228,38 +4235,33 @@
       const o = options || {};
       const raw = String(o.description || p.description || '').replace(/<[^>]*>/g, ' ').replace(/\r/g, '').trim();
       const labeled = {};
-      const blocks = [];
       for (const block of raw.split(/\n{2,}/)) {
         const match = block.match(/^\s*(Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Shipping(?:\s*&?\s*Returns)?|Instructions?|Performance|Care(?:\s+Instructions?)?)\s*:\s*([\s\S]+)$/i);
         if (match) {
           const key = match[1].toLowerCase();
-          const normalized = key.startsWith('detail') ? 'details' : key.startsWith('ingredient') || key.startsWith('material') ? 'ingredients' : key.startsWith('shipping') ? 'shipping' : key.startsWith('instruction') ? 'instructions' : '';
+          const normalized = key.startsWith('ingredient') || key.startsWith('material') ? 'ingredients' : key.startsWith('shipping') ? 'shipping' : key.startsWith('instruction') ? 'instructions' : '';
           if (normalized) labeled[normalized] = match[2].trim();
         }
-        else if (block.trim()) blocks.push(block.trim());
       }
-      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n') || String(p.title || p.name || '').trim();
+      const name = String(p.title || p.name || '').trim();
+      const price = p.price !== undefined && p.price !== null && p.price !== '' ? `Price: ${bdt(p.price)}` : '';
       let ingredients = o.ingredients || p.ingredients || o.materials || p.materials || labeled.ingredients || '';
       if (!ingredients) {
         const sentence = raw.split(/[.!?]\s+/).find((part) => /ingredients?|materials?|composition|fabric|contains?|containing/i.test(part));
         if (sentence) ingredients = sentence.trim().slice(0, 700);
       }
       const instructions = o.instructions || p.instructions || labeled.instructions || '';
-      const shipping = o.shipping || p.shipping || labeled.shipping || '';
-      const facts = [];
-      if (p.brand) facts.push(`Brand: ${p.brand}`);
-      if (p.category) facts.push(`Category: ${p.category}`);
-      if (p.sku) facts.push(`SKU: ${p.sku}`);
+      const shipping = o.shipping || p.shipping || labeled.shipping || 'Nationwide delivery to all 64 districts. Cash on Delivery.';
       const sections = [];
-      const details = [description, ...facts].filter(Boolean).join('\n\n');
+      const details = [name, price].filter(Boolean).join('\n');
       if (details) sections.push({ title: 'Details', body: details });
       if (ingredients) sections.push({ title: 'Ingredients & materials', body: ingredients });
       if (instructions) sections.push({ title: 'Instructions', body: instructions });
-      if (shipping) sections.push({ title: 'Shipping', body: shipping });
+      sections.push({ title: 'Shipping', body: shipping });
       return sections;
     }
     function dkProductAccordionsHTML(product, options) {
-      return dkProductDetailSections(product, options).map((section, index) => `<details class="dk-product-accordion"${index === 0 ? ' open' : ''}><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content">${dkDetailText(section.body)}</div></details>`).join('');
+      return dkProductDetailSections(product, options).map((section, index) => `<details class="dk-product-accordion"${index === 0 ? ' open' : ''}><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content${section.title === 'Details' ? ' dk-product-details-content' : ''}">${dkDetailText(section.body)}</div></details>`).join('');
     }
     function dkProductRatingsHTML() {
       const ratings = [
