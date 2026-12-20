@@ -133,7 +133,7 @@ That's it:
   After that every imported product remembers which supplier category page it came from (e.g. "Electronics"), and the Dokkanio editor's Supplier Catalog can filter by it. Without the SQL the import still works — it just skips categories with a warning.
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
 - Catalog quality review: `npm run catalog:quality` checks every product in the supplier catalog for messy titles, missing broad categories, and archive/stock mismatches. It is read-only by default and prints aggregate results only.
-- Apply quality fixes explicitly: `npm run catalog:quality:apply` saves the reviewed title/category changes. Set `CATALOG_QUALITY_ALL_STORES=true` to also propagate archive availability to seller stores. No workflow is changed by this command.
+- Apply quality fixes explicitly: `npm run catalog:quality:apply` saves the reviewed title/category changes. Set `CATALOG_QUALITY_ALL_STORES=true` to also propagate archive availability to seller stores without changing their custom titles/categories. The daily `supplier-crawl` workflow runs `node catalog-quality.js --apply` after the supplier crawl.
 - Optional stock fields: run this one-time SQL in Supabase if you want numeric quantities and explicit labels in addition to archive-based availability:
   ```sql
   alter table products add column if not exists stock integer;
@@ -170,7 +170,9 @@ The fast sync imports the FULL BanglaShoppers catalog CSV
 (`data/mohasagor-portal.csv`). It skips stock archiving (`SYNC_STOCK=false`)
 so frequent runs finish quickly and cannot hide products because of a partial
 export. The daily `supplier-crawl` workflow performs the full crawl and stock
-sync. Catalog counts are logged before/after; imports upsert inside the catalog
+sync, then runs the catalog-quality bot with `--apply`. Catalog titles and
+categories are normalized there; seller stores receive stock-only updates.
+Catalog counts are logged before/after; imports upsert inside the catalog
 store only, and the daily stock sync reversibly moves unavailable items to
 `catalog-archive`.
 

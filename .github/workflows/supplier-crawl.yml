@@ -42,3 +42,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Crawl all suppliers
         run: xvfb-run -a node sync-run.js
+      - name: Clean catalog quality and stock
+        run: node catalog-quality.js --apply
+        env:
+          CATALOG_QUALITY_ALL_STORES: 'true'

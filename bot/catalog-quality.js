@@ -84,8 +84,11 @@ function undergarmentSubOf(value) {
 
 function categoryFor(row, title) {
   const rawParts = String(row.category || '').split('|');
-  let broad = broadCat(rawParts[0]) || broadCat(title) || 'Other';
-  let sub = String(rawParts[1] || '').trim();
+  const rawBroad = broadCat(rawParts[0]);
+  const titleBroad = broadCat(title);
+  const titleWins = titleBroad && titleBroad !== 'Other' && titleBroad !== rawBroad;
+  let broad = titleWins ? titleBroad : rawBroad || titleBroad || 'Other';
+  let sub = titleWins ? '' : String(rawParts[1] || '').trim();
   if (broad === 'Women') sub = womenSubOf(title) || (undergarmentSubOf(title) ? 'Undergarments' : '');
   else if (undergarmentSubOf(title)) sub = 'Undergarments';
   else if (!sub || sub.length > 40 || sub.toLowerCase() === broad.toLowerCase()) sub = '';
@@ -100,6 +103,7 @@ function stockFor(row, archived, active, isCatalog) {
   const isArchived = archived.has(titleKey) || (image && archived.has(image));
   const isActive = active.has(titleKey) || (image && active.has(image));
   if (isArchived) return { stock: 0, stock_status: 'out_of_stock' };
+  if (!isCatalog && row.stock_status && /out[ _-]*of[ _-]*stock|unavailable|archived|inactive|stock[ _-]*out/i.test(String(row.stock_status))) return {};
   if (isCatalog || isActive) {
     if (row.stock !== undefined && row.stock !== null && Number(row.stock) <= 0) return { stock: 0, stock_status: 'out_of_stock' };
     return { stock: row.stock === undefined || row.stock === null ? undefined : Number(row.stock), stock_status: 'in_stock' };
@@ -125,13 +129,16 @@ async function fetchStore(sb, storeId, archive = false) {
   throw lastError || new Error(`Could not read products for store ${storeId}`);
 }
 
-async function main() {
-  require('dotenv').config();
-  const { makeClient } = require('./lib/supabase');
-  const apply = process.argv.includes('--apply') || String(process.env.CATALOG_QUALITY_APPLY || '').toLowerCase() === 'true';
-  const storeSlug = process.env.CATALOG_QUALITY_STORE || 'catalog';
-  const allStores = String(process.env.CATALOG_QUALITY_ALL_STORES || '').toLowerCase() === 'true';
-  const sb = makeClient();
+async function main(options = {}) {
+  let sb = options.sb;
+  if (!sb) {
+    require('dotenv').config();
+    const { makeClient } = require('./lib/supabase');
+    sb = makeClient();
+  }
+  const apply = options.apply === undefined ? process.argv.includes('--apply') || String(process.env.CATALOG_QUALITY_APPLY || '').toLowerCase() === 'true' : options.apply;
+  const storeSlug = options.storeSlug || process.env.CATALOG_QUALITY_STORE || 'catalog';
+  const allStores = options.allStores === undefined ? String(process.env.CATALOG_QUALITY_ALL_STORES || '').toLowerCase() === 'true' : options.allStores;
   const { data: catalog, error: catalogError } = await sb.from('stores').select('id,slug').eq('slug', storeSlug).maybeSingle();
   if (catalogError || !catalog) throw new Error(`Catalog store ${storeSlug} was not found`);
   const { data: archive } = await sb.from('stores').select('id,slug').eq('slug', `${storeSlug}-archive`).maybeSingle();
@@ -159,34 +166,51 @@ async function main() {
   let reviewed = 0;
   let changed = 0;
   let failed = 0;
+  const updates = [];
   for (const store of stores) {
-    const data = store.id === catalog.id ? catalogData : await fetchStore(sb, store.id);
+    const isCatalog = store.id === catalog.id;
+    const data = isCatalog ? catalogData : await fetchStore(sb, store.id);
     for (const row of data.rows) {
       reviewed += 1;
-      const title = cleanTitle(row.title);
+      const title = isCatalog ? cleanTitle(row.title) : String(row.title || '').trim();
       if (!title) continue;
       const patch = {};
-      if (title !== String(row.title || '')) patch.title = title;
-      if (hasCategoryColumn) {
-        const category = categoryFor(row, title);
-        if (category !== String(row.category || '')) patch.category = category;
+      if (isCatalog) {
+        if (title !== String(row.title || '')) patch.title = title;
+        if (hasCategoryColumn) {
+          const category = categoryFor(row, title);
+          if (category !== String(row.category || '')) patch.category = category;
+        }
       }
       if (hasStockColumns) {
-        const stock = stockFor(row, archived, active, store.id === catalog.id);
+        const stock = stockFor(row, archived, active, isCatalog);
         for (const key of ['stock', 'stock_status']) {
           if (stock[key] !== undefined && stock[key] !== row[key]) patch[key] = stock[key];
         }
       }
       if (!Object.keys(patch).length) continue;
       changed += 1;
-      if (!apply) continue;
-      const { error } = await sb.from('products').update(patch).eq('id', row.id);
-      if (error) { failed += 1; log.warn(`Could not update product ${row.id}: ${error.message}`); }
+      if (apply) updates.push({ id: row.id, patch });
     }
+  }
+  for (let from = 0; apply && from < updates.length; from += 20) {
+    const batch = updates.slice(from, from + 20);
+    const results = await Promise.all(batch.map(async (item) => {
+      try { return await sb.from('products').update(item.patch).eq('id', item.id); }
+      catch (error) { return { error }; }
+    }));
+    results.forEach((result, index) => {
+      if (result && result.error) {
+        failed += 1;
+        log.warn(`Could not update product ${batch[index].id}: ${result.error.message}`);
+      }
+    });
+    if (from % 1000 === 0) log.info(`Catalog quality: attempted ${Math.min(from + batch.length, updates.length)} / ${updates.length} update(s)`);
   }
   log.info(`Catalog quality ${apply ? 'apply' : 'review'}: ${reviewed} product(s) reviewed, ${changed} change(s) ${apply ? 'attempted' : 'recommended'}, ${failed} failure(s).`);
   if (!hasStockColumns) log.warn('Optional stock/stock_status columns are not present; archive matching still runs, but stock fields were not written.');
   if (!apply) log.info('Dry run only. Re-run with --apply to save the recommended changes.');
+  if (failed) throw new Error(`${failed} catalog quality update(s) failed`);
 }
 
 if (require.main === module) {
@@ -196,4 +220,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { cleanTitle, normalizeFancy, titleJunk, broadCat, categoryFor, stockFor, fetchStore, norm };
+module.exports = { cleanTitle, normalizeFancy, titleJunk, broadCat, categoryFor, stockFor, fetchStore, main, norm };
