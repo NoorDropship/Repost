@@ -713,7 +713,16 @@
     }
 
     .dk-product-accordions {
-      margin-top: 32px
+      margin-top: 32px;
+      font-family: var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif) !important;
+    }
+
+    .dk-product-accordion,
+    .dk-product-accordion summary,
+    .dk-product-accordion summary *,
+    .dk-product-accordion .dk-accordion-content,
+    .dk-product-accordion .dk-accordion-content * {
+      font-family: inherit !important;
     }
 
     .dk-rating-viewport {
@@ -2095,40 +2104,70 @@
       }
       #view-product .dk-trust-pill::before, .dk-feat-detail .dk-trust-pill::before { content: '\2713\0020'; opacity: 0.75; }
       /* r147: conversion info block — theme-driven product info that sells */
-      #view-product .dk-convert, .dk-feat-detail .dk-convert {
-        margin-top: 48px;
-        padding-top: 32px;
-        border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+      .dk-convert {
+        margin-top: 36px;
+        padding: 24px;
+        border: 1px solid var(--glass-border, rgba(255,255,255,0.14));
+        border-radius: 16px;
+        background: var(--glass-bg, rgba(255,255,255,0.04));
       }
-      #view-product .dk-convert-title, .dk-feat-detail .dk-convert-title {
-        font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-        color: var(--ink-muted, rgba(255,255,255,0.78)); margin-bottom: 24px;
+      .dk-convert-title {
+        font-family: var(--font-body, 'Inter', sans-serif);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink, #ffffff);
+        margin-bottom: 20px;
       }
-      #view-product .dk-convert-grid, .dk-feat-detail .dk-convert-grid {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 24px 28px; margin-bottom: 32px;
+      .dk-convert-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 24px;
+        margin-bottom: 22px;
       }
-      #view-product .dk-convert-grid span, .dk-feat-detail .dk-convert-grid span {
-        font-size: 14.5px; line-height: 1.5; color: var(--ink, #ffffff);
-        font-family: var(--font-body, inherit);
+      .dk-convert-grid span {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--ink, #ffffff);
+        font-family: var(--font-body, 'Inter', sans-serif);
       }
-      #view-product .dk-convert-grid span::before, .dk-feat-detail .dk-convert-grid span::before {
-        content: '\2713\0020'; color: var(--accent, #ffffff); font-weight: 800;
+      .dk-convert-grid span::before {
+        content: '✓';
+        color: var(--accent, #ffffff);
+        font-weight: 800;
+        flex-shrink: 0;
       }
-      #view-product .dk-convert-steps, .dk-feat-detail .dk-convert-steps { display: flex; gap: 16px; }
-      #view-product .dk-convert-steps span, .dk-feat-detail .dk-convert-steps span {
-        flex: 1; text-align: center; font-size: 12px; letter-spacing: 0.02em;
+      .dk-convert-steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .dk-convert-steps span {
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.4;
+        letter-spacing: 0.02em;
         color: var(--ink-muted, rgba(255,255,255,0.78));
         border: 1px solid var(--glass-border, rgba(255,255,255,0.30));
-        border-radius: 999px; padding: 14px 12px; white-space: nowrap;
-        font-family: var(--font-body, inherit);
+        border-radius: 12px;
+        padding: 12px 8px;
+        font-family: var(--font-body, 'Inter', sans-serif);
       }
-      #view-product .dk-convert-steps b, .dk-feat-detail .dk-convert-steps b {
-        color: var(--accent, #ffffff); margin-right: 4px;
+      .dk-convert-steps b {
+        color: var(--accent, #ffffff);
+        margin-right: 4px;
       }
       @media (max-width: 640px) {
-        #view-product .dk-convert-grid, .dk-feat-detail .dk-convert-grid { grid-template-columns: 1fr !important; }
-        #view-product .dk-convert-steps span, .dk-feat-detail .dk-convert-steps span { font-size: 11px !important; padding: 5px 4px !important; }
+        .dk-convert { padding: 18px; }
+        .dk-convert-grid { grid-template-columns: 1fr; }
+        .dk-convert-steps { grid-template-columns: 1fr; }
+        .dk-convert-steps span { font-size: 12px; padding: 10px; }
       }
+
       @media (max-width: 960px) {
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { grid-template-columns: 1fr !important; }
         #view-product .product-studio-grid, .dk-feat-detail .product-studio-grid { gap: 14px !important; }
@@ -2329,7 +2368,7 @@
         <section id="catalog" class="bg-white">
           <div class="max-w-6xl mx-auto px-3 sm:px-4 py-16 sm:py-20 md:py-24">
             <div class="text-center max-w-xl mx-auto">
-              <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Everything you need,</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">all in one store.</span></h2>
+              <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Everything you need,</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">in one store.</span></h2>
               <p data-i18n="catSub" class="mt-5 text-sm sm:text-base text-slate-600">Products from every category, with live stock and easy Cash on Delivery across Bangladesh.</p>
             </div>
             <div id="sdsBar" class="mt-8"></div> <!-- r85: Smart DropShop BD live API source -->
@@ -2972,13 +3011,13 @@
     <script>
   /* --- ADDITIVE: AI AUTO-INFO (r65) — niche detection + category-aware store copy for EVERY store --- */
   window.DK_AI_NICHES = {
-    electronics: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Genuine & Warranty-Backed', 'Every device and accessory is quality-checked before listing, with warranty support on covered items \u2014 no grey-market surprises.'], ['Specs You Can Trust', 'Clear, honest details on every product: what is in the box, compatibility, and real performance \u2014 before you order.'], ['Safe, Fast Delivery', 'Securely packaged and shipped to all 64 districts \u2014 pay with Cash on Delivery.']], prodLine: t => 'Genuine ' + t + ' \u2014 quality-checked and ready to ship, with warranty-backed support. Pay with Cash on Delivery, delivered anywhere in Bangladesh.' },
-    furniture: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Built to Last', 'Solid materials and sturdy craftsmanship on every piece \u2014 made for daily life, not just for show.'], ['Room-Ready Sizes', 'Clear dimensions and honest photos for every item, so you know exactly how it fits your space before you order.'], ['Delivery You Can Count On', 'Careful, secure delivery to all 64 districts \u2014 pay with Cash on Delivery.']], prodLine: t => t + ' \u2014 solid, comfortable and built to last. Clear dimensions, careful packaging, and delivery to your door anywhere in Bangladesh.' },
-    fashion: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Honest Fabrics', 'Real material details and true-to-photo colors on every piece \u2014 what you see is what you wear.'], ['Styles for Bangladesh', 'Cuts and fits picked for local taste and weather, from everyday basics to occasion-ready pieces.'], ['Easy Exchanges', 'Size issue? Exchange support on every order \u2014 Cash on Delivery accepted.']], prodLine: t => t + ' \u2014 honest fabrics, true-to-photo colors and a comfortable fit. Delivered across Bangladesh with Cash on Delivery.' },
-    beauty: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['100% Authentic', 'Every cream, serum and essential is sourced with care \u2014 authentic products, fresh stock, no imitations.'], ['Routine-Friendly', 'Clear ingredients and usage notes on every listing, so your routine works the way it should.'], ['Fast, Careful Shipping', 'Sealed and protected in transit \u2014 delivered to all 64 districts with Cash on Delivery.']], prodLine: t => t + ' \u2014 100% authentic and sealed for freshness. Clear ingredients, simple usage, and fast delivery across Bangladesh.' },
-    food: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Made to Order', 'Everything is prepared fresh in small batches \u2014 never sitting on a shelf, always packed with care.'], ['Safe & Hygienic', 'Clean prep, food-safe packaging, and careful handling from our kitchen to your door.'], ['On-Time Delivery', 'Freshness matters \u2014 quick delivery across Bangladesh with Cash on Delivery.']], prodLine: t => t + ' \u2014 made to order in small batches and packed with care. Fresh to your door across Bangladesh.' },
-    home: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Practical & Warm', 'Pieces chosen for daily living \u2014 useful first, beautiful always.'], ['Quality You Can Feel', 'Sturdy materials and finished details, checked before every dispatch.'], ['Nationwide Delivery', 'Carefully packed and delivered to all 64 districts \u2014 Cash on Delivery.']], prodLine: t => t + ' \u2014 warm, practical and quality-checked, ready to make your space feel like home. Delivered across Bangladesh.' },
-    generic: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, all in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Live Catalog Sync', 'Product titles, photos, variations and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations carry straight into a frictionless checkout.'], ['Nationwide COD', 'Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: t => t + ' \u2014 quality-checked and ready to ship. Pay with Cash on Delivery, delivered anywhere in Bangladesh.' }
+    electronics: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Genuine & Warranty-Backed', 'Every device and accessory is quality-checked before listing, with warranty support on covered items \u2014 no grey-market surprises.'], ['Specs You Can Trust', 'Clear, honest details on every product: what is in the box, compatibility, and real performance \u2014 before you order.'], ['Safe, Fast Delivery', 'Securely packaged and shipped to all 64 districts \u2014 pay with Cash on Delivery.']], prodLine: t => 'Genuine ' + t + ' \u2014 quality-checked and ready to ship, with warranty-backed support. Pay with Cash on Delivery, delivered anywhere in Bangladesh.' },
+    furniture: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Built to Last', 'Solid materials and sturdy craftsmanship on every piece \u2014 made for daily life, not just for show.'], ['Room-Ready Sizes', 'Clear dimensions and honest photos for every item, so you know exactly how it fits your space before you order.'], ['Delivery You Can Count On', 'Careful, secure delivery to all 64 districts \u2014 pay with Cash on Delivery.']], prodLine: t => t + ' \u2014 solid, comfortable and built to last. Clear dimensions, careful packaging, and delivery to your door anywhere in Bangladesh.' },
+    fashion: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Honest Fabrics', 'Real material details and true-to-photo colors on every piece \u2014 what you see is what you wear.'], ['Styles for Bangladesh', 'Cuts and fits picked for local taste and weather, from everyday basics to occasion-ready pieces.'], ['Easy Exchanges', 'Size issue? Exchange support on every order \u2014 Cash on Delivery accepted.']], prodLine: t => t + ' \u2014 honest fabrics, true-to-photo colors and a comfortable fit. Delivered across Bangladesh with Cash on Delivery.' },
+    beauty: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['100% Authentic', 'Every cream, serum and essential is sourced with care \u2014 authentic products, fresh stock, no imitations.'], ['Routine-Friendly', 'Clear ingredients and usage notes on every listing, so your routine works the way it should.'], ['Fast, Careful Shipping', 'Sealed and protected in transit \u2014 delivered to all 64 districts with Cash on Delivery.']], prodLine: t => t + ' \u2014 100% authentic and sealed for freshness. Clear ingredients, simple usage, and fast delivery across Bangladesh.' },
+    food: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Made to Order', 'Everything is prepared fresh in small batches \u2014 never sitting on a shelf, always packed with care.'], ['Safe & Hygienic', 'Clean prep, food-safe packaging, and careful handling from our kitchen to your door.'], ['On-Time Delivery', 'Freshness matters \u2014 quick delivery across Bangladesh with Cash on Delivery.']], prodLine: t => t + ' \u2014 made to order in small batches and packed with care. Fresh to your door across Bangladesh.' },
+    home: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Practical & Warm', 'Pieces chosen for daily living \u2014 useful first, beautiful always.'], ['Quality You Can Feel', 'Sturdy materials and finished details, checked before every dispatch.'], ['Nationwide Delivery', 'Carefully packed and delivered to all 64 districts \u2014 Cash on Delivery.']], prodLine: t => t + ' \u2014 warm, practical and quality-checked, ready to make your space feel like home. Delivered across Bangladesh.' },
+    generic: { eyebrow: "HAND-PICKED FOR BANGLADESH.", headline: "Everything you need, in one store.", sub: "Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.", cta: "Shop Now", collEyebrow: "THE COLLECTION • LIVE CATALOG", collTitle: "Featured Products", proof: [['Live Catalog Sync', 'Product titles, photos, variations and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations carry straight into a frictionless checkout.'], ['Nationwide COD', 'Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: t => t + ' \u2014 quality-checked and ready to ship. Pay with Cash on Delivery, delivered anywhere in Bangladesh.' }
   };
   window.dkDetectNiche = function (text) {
     const KEYWORDS = {
@@ -2998,7 +3037,7 @@
     });
     return best;
   };
-  const DK_UNIVERSAL_HEADLINE = 'Everything you need, all in one store.';
+  const DK_UNIVERSAL_HEADLINE = 'Everything you need, in one store.';
   const DK_UNIVERSAL_SUB = 'Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.';
   window.dkAiStoreCopy = function (storeName, products, category) {
     const prods = Array.isArray(products) ? products : [];
@@ -3495,7 +3534,7 @@
         step3D: "Customers pay with Cash on Delivery—Dokkanio Hub automates supplier ordering and delivers to 64 districts.",
         getStartedFree: "Create Your Free Store",
         catPre: "Everything you need,",
-        catPost: "all in one store.",
+        catPost: "in one store.",
         catSub: "Products from every category, with live stock and easy Cash on Delivery across Bangladesh.",
         searchPh: "Search products or brands",
         wholesaleLbl: "Wholesale",
@@ -3633,7 +3672,7 @@
         step3D: "কাস্টমার শুধু ক্যাশ অন ডেলিভারিতে অর্ডার করবে—দোকানিও হাব স্বয়ংক্রিয়ভাবে সরবরাহকারীকে অর্ডার পাঠাবে এবং ৬৪ জেলায় ডেলিভারি দেবে।",
         getStartedFree: "ফ্রি স্টোর তৈরি করুন",
         catPre: "আপনার যা যা লাগে,",
-        catPost: "সব এক দোকানে।",
+        catPost: "এক দোকানে।",
         catSub: "সব ক্যাটাগরির পণ্য, লাইভ স্টক এবং বাংলাদেশের সব জেলায় সহজে ক্যাশ অন ডেলিভারি।",
         searchPh: "পণ্য বা ব্র্যান্ড খুঁজুন",
         wholesaleLbl: "পাইকারি দাম",
@@ -5152,7 +5191,7 @@
         logo_url: "",
         banner_url: "",
         announcement: "✨ Authentic Products • 64-District COD",
-        hero_headline: "Everything you need, all in one store.",
+        hero_headline: "Everything you need, in one store.",
         hero_sub: "Shop every category with Cash on Delivery across Bangladesh.",
         cta_text: "Order Now",
         layout_cols: null
@@ -7348,7 +7387,7 @@
         const prods = Array.isArray(products) ? products : [];
         const storeName = (store && store.store_name) || (meta && meta.hero_headline) || 'My Store';
         const banner = meta && meta.banner_url || '';
-        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, meta && meta.store_category) : { key: 'generic', eyebrow: 'HAND-PICKED FOR BANGLADESH.', headline: 'Everything you need, all in one store.', sub: 'Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.', cta: 'Shop Now', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
+        const ai = (window.dkAiStoreCopy ? window.dkAiStoreCopy(storeName, prods, meta && meta.store_category) : { key: 'generic', eyebrow: 'HAND-PICKED FOR BANGLADESH.', headline: 'Everything you need, in one store.', sub: 'Shop products from every category with easy ordering and Cash on Delivery across Bangladesh.', cta: 'Shop Now', collEyebrow: 'THE COLLECTION \u2022 LIVE CATALOG', collTitle: 'Featured Products', proof: [['Live Catalog Sync', 'Product titles, SKUs, variations, and pricing bind automatically to your live inventory feed.'], ['Curated Bundles', 'Built-in volume tiers and multi-attribute variations seamlessly carry straight into a frictionless checkout.'], ['Nationwide COD', 'Cash on Delivery \u2014 delivered to all 64 districts.']], prodLine: function (t) { return t + ' \u2014 quality-checked and ready to ship across Bangladesh.'; } });
         /* r74: if the saved hero/sub/cta is a stock AI string from a DIFFERENT niche, refresh it to the chosen niche */
         const catKey = ai.key || 'generic';
         const isStockDiff = (val, field) => !!(val && window.DK_AI_NICHES && Object.keys(window.DK_AI_NICHES).some(k => k !== catKey && window.DK_AI_NICHES[k] && window.DK_AI_NICHES[k][field] === val));
