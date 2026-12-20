@@ -8,6 +8,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <meta name="google-site-verification" content="19iof0q0-0seymjdcZslO405auEyVqnsS6rH_bZ9Kgw" />
+    <script>
+      (function () {
+        try {
+          const params = new URLSearchParams(location.search);
+          const host = location.hostname.toLowerCase();
+          const path = location.pathname.replace(/^\/+|\/+$/g, "");
+          const reserved = ["index.html", "admin", "dashboard", "login", "signup", "catalog", "checkout", "api", "favicon.ico", "robots.txt", "sitemap.xml"];
+          const queryStore = (params.get("store") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+          const hostStore = host.endsWith(".dokkanio.com") && host !== "www.dokkanio.com";
+          const pathStore = path && !reserved.includes(path.toLowerCase()) && !path.includes(".");
+          if (queryStore || hostStore || pathStore) document.documentElement.classList.add("dk-storefront-request");
+        } catch (_) {}
+      })();
+    </script>
     <title>Dokkanio – Launch Your Online Store in 60 Seconds | Shopify for Bangladesh</title>
     <meta name="description" content="Dokkanio is Bangladesh's easiest way to launch your own online store. Build your own branded store website in 60 seconds, sell with Cash on Delivery, and get delivery across all 64 districts.">
     <meta name="keywords" content="dokkanio, online store bangladesh, ecommerce bangladesh, create online store bd, start selling bd, bikroy alternative, shopify for bangladesh, cash on delivery checkout">
@@ -162,6 +176,18 @@
     .view.active {
       display: block;
       animation: fadeSmooth .28s cubic-bezier(.22, 1, .36, 1)
+    }
+
+    .dk-storefront-request #view-landing,
+    .dk-storefront-request body > header,
+    .dk-storefront-request body > footer,
+    .dk-storefront-request #aiBox,
+    .dk-storefront-request #aiFab {
+      display: none !important;
+    }
+
+    .dk-storefront-request #view-storefront {
+      display: block !important;
     }
 
     @keyframes fadeSmooth {
@@ -688,11 +714,11 @@
     }
 
     .dk-product-accordion .dk-accordion-content {
-      font-size: 13px;
+      font-size: 20px;
       font-family: var(--font-body, inherit);
       font-weight: 400;
-      line-height: 1.65;
-      opacity: .78;
+      line-height: 1.5;
+      opacity: 1;
       padding: 0 0 28px;
       text-shadow: none
     }
@@ -2161,6 +2187,15 @@
         color: var(--accent, #ffffff);
         margin-right: 4px;
       }
+      #view-product .btn-primary,
+      .dk-feat-detail .btn-primary,
+      #view-product .dk-real-checkout,
+      .dk-feat-detail .dk-real-checkout,
+      .dk-convert-steps span {
+        background: #18181b !important;
+        color: #ffffff !important;
+        border-color: #3f3f46 !important;
+      }
       @media (max-width: 640px) {
         .dk-convert { padding: 18px; }
         .dk-convert-grid { grid-template-columns: 1fr; }
@@ -2765,7 +2800,7 @@
       <!-- ============ SELLER STOREFRONT VIEW (separate from Dokkanio homepage) ============ -->
       <div id="view-storefront" class="view">
         <div id="publicStoreMount">
-          <div class="min-h-screen grid place-items-center p-8 text-center text-slate-500">Loading store…</div>
+          <div class="min-h-screen grid place-items-center p-8 text-center"><div><div class="animate-spin rounded-full h-8 w-8 border-4 border-slate-200 border-t-slate-700 mx-auto"></div><p class="mt-4 text-sm text-slate-500">Loading storefront…</p></div></div>
         </div>
         <style id="publicStoreDynamicStyle"></style>
       </div>
@@ -4096,6 +4131,7 @@
     }
 
     function showView(v) {
+      document.documentElement.classList.toggle("dk-storefront-request", v === "storefront");
       document.querySelectorAll(".view").forEach(e => e.classList.remove("active"));
       $("view-" + v).classList.add("active");
       document.querySelector("header").classList.toggle("hidden", v === "dash" || v === "storefront");
