@@ -105,14 +105,14 @@ function run(cmd, args, extraEnv) {
        browser — so the complete, current list lands in the catalog every run:
        new rows are added, existing titles get price/image refreshed, and the
        supplier stock sync hides banglashoppers items that are no longer listed.
-       PRICE_MARKUP_PERCENT=0 because this CSV's price column already holds the
-       supplier's own price; the storefront applies its pricing rule during import. */
+       The CSV price column already holds the supplier's own price; the configured
+       platform markup is applied during import. */
     const bhCsv = path.join(__dirname, 'data', 'banglashoppers-products.csv');
     if (fs.existsSync(bhCsv)) {
       if (remainingMin() >= 10) {
         const bBh = await catalogCount(sb);
         log.info('[banglashoppers-csv] full catalog CSV found — importing/updating banglashoppers products (no browser needed)…');
-        const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, PRICE_MARKUP_PERCENT: '0', SYNC_STOCK });
+        const okBh = run('node', ['import-csv.js', 'data/banglashoppers-products.csv'], { STORE_SLUG, SYNC_STOCK });
         const aBh = await catalogCount(sb);
         log.info(`banglashoppers-csv: catalog ${bBh} -> ${aBh}${okBh ? '' : ' (import-csv exited non-zero)'}`);
       } else {
