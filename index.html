@@ -670,6 +670,40 @@
       }
     }
 
+    .dk-product-accordion {
+      border-bottom: 1px solid rgba(148, 163, 184, .28)
+    }
+
+    .dk-product-accordion summary {
+      align-items: center;
+      cursor: pointer;
+      display: flex;
+      font-size: 14px;
+      font-weight: 700;
+      justify-content: space-between;
+      list-style: none;
+      padding: 12px 0;
+    }
+
+    .dk-product-accordion summary::-webkit-details-marker {
+      display: none
+    }
+
+    .dk-product-accordion .dk-accordion-icon {
+      transition: transform .2s ease
+    }
+
+    .dk-product-accordion[open] .dk-accordion-icon {
+      transform: rotate(45deg)
+    }
+
+    .dk-product-accordion .dk-accordion-content {
+      font-size: 13px;
+      line-height: 1.65;
+      opacity: .78;
+      padding: 0 0 14px
+    }
+
     #storeProductModal .product-dialog {
       max-height: 92dvh;
       overflow-y: auto
@@ -4110,6 +4144,46 @@
       if (source && source.stock_status) payload.stock_status = source.stock_status;
       return payload;
     }
+    function dkDetailEscape(value) {
+      return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    function dkDetailText(value) {
+      const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\r/g, '').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).join('\n').trim();
+      return dkDetailEscape(text).replace(/\n/g, '<br>');
+    }
+    function dkProductDetailSections(product, options) {
+      const p = product || {};
+      const o = options || {};
+      const raw = String(o.description || p.description || '').replace(/<[^>]*>/g, ' ').replace(/\r/g, '').trim();
+      const labeled = {};
+      const blocks = [];
+      for (const block of raw.split(/\n{2,}/)) {
+        const match = block.match(/^\s*(Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Performance|Shipping(?:\s*&?\s*Returns)?|Care(?:\s+Instructions?)?)\s*:\s*([\s\S]+)$/i);
+        if (match) {
+          const key = match[1].toLowerCase();
+          const normalized = key.startsWith('detail') ? 'details' : key.startsWith('ingredient') || key.startsWith('material') ? 'ingredients' : key.startsWith('performance') ? 'performance' : key.startsWith('shipping') ? 'shipping' : 'care';
+          labeled[normalized] = match[2].trim();
+        }
+        else if (block.trim()) blocks.push(block.trim());
+      }
+      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n') || (blocks.length ? raw : '');
+      let ingredients = o.ingredients || p.ingredients || o.materials || p.materials || labeled.ingredients || labeled.ingredient || labeled.materials || '';
+      if (!ingredients) {
+        const sentence = raw.split(/[.!?]\s+/).find((part) => /ingredients?|materials?|composition|fabric|contains?/i.test(part));
+        if (sentence) ingredients = sentence.trim().slice(0, 700);
+      }
+      const care = o.care || p.care || p.care_instructions || labeled.care || 'Care instructions are not listed by the supplier.';
+      return [
+        { title: 'Details', body: description || 'Product details are not listed by the supplier.' },
+        { title: 'Ingredients & materials', body: ingredients || 'Not listed by the supplier.' },
+        { title: 'Performance', body: o.performance || p.performance || labeled.performance || 'Performance details are not listed by the supplier.' },
+        { title: 'Shipping & Returns', body: o.shipping || p.shipping || labeled.shipping || 'Shipping and return details are not listed by the supplier.' },
+        { title: 'Care instructions', body: care }
+      ];
+    }
+    function dkProductAccordionsHTML(product, options) {
+      return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content">${dkDetailText(section.body)}</div></details>`).join('');
+    }
     function dkStockBadge(p) {
       const stock = dkProductStock(p);
       const cls = !stock.available ? 'bg-rose-50 text-rose-700 border-rose-200' : stock.known ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
@@ -6097,7 +6171,7 @@
       dialog.style.borderRadius = theme.radius;
       $("spmHeader").style.borderColor = themeName === "Cool Style" ? "rgba(255,255,255,.16)" : "rgba(15,23,42,.12)";
       $("spmStoreName").textContent = store?.store_name || "Store";
-      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span>${dkStockBadge(product)}<h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p>${orderAction}</div></div>`;
+      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span>${dkStockBadge(product)}<h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p><div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(product)}</div>${orderAction}</div></div>`;
       const addToCartButton = $("spmBody").querySelector("[data-add-to-cart]");
       addToCartButton?.addEventListener("click", () => addToPublicCart(product.id ?? product.title));
       $("storeProductModal").classList.remove("hidden");
@@ -7233,6 +7307,7 @@
                   '<span class="option-label">Curated Volume Bundles</span>' +
                   '<div class="bundle-cards">' + featTierHtml + '</div>' +
                 '</div>') +
+                '<div id="dkFeaturedAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(featProd, fOpt) + '</div>' +
                 '<div class="dk-trust-row">' +
                   '<span class="dk-trust-pill">Nationwide Delivery</span>' +
                   '<span class="dk-trust-pill">Cash on Delivery</span>' +
@@ -7319,6 +7394,7 @@
                       '<span class="option-label">Curated Volume Bundles</span>' +
                       '<div class="bundle-cards">' + normTierHtml + '</div>' +
                     '</div>') +
+                    '<div id="dkProductAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(first, nOpt) + '</div>' +
                     '<div class="dk-trust-row">' +
                       '<span class="dk-trust-pill">Nationwide Delivery</span>' +
                       '<span class="dk-trust-pill">Cash on Delivery</span>' +
@@ -7686,6 +7762,8 @@
             desc.textContent = dtxt || 'Genuine product, quality-checked and ready to ship to all 64 districts. Pay with Cash on Delivery.';
             desc.style.display = 'block';
           });
+          const accordionList = [pshow('#dkProductAccordions'), ...canvas.querySelectorAll('#dkFeaturedAccordions')].filter(Boolean);
+          accordionList.forEach(target => { target.innerHTML = dkProductAccordionsHTML(p, popt); });
           /* r78+r79+r80: apply this product's display options (hide variations/colors or bundles; custom labels; owner-built lists; discount + description) */
           const dbe = pshow('#dkProdDiscount');
           if (dbe) {
