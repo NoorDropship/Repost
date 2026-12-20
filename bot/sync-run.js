@@ -106,7 +106,7 @@ function run(cmd, args, extraEnv) {
        new rows are added, existing titles get price/image refreshed, and the
        supplier stock sync hides banglashoppers items that are no longer listed.
        PRICE_MARKUP_PERCENT=0 because this CSV's price column already holds the
-       supplier's own price (the app adds the flat 100 BDT fee on top). */
+       supplier's own price; the storefront applies its pricing rule during import. */
     const bhCsv = path.join(__dirname, 'data', 'banglashoppers-products.csv');
     if (fs.existsSync(bhCsv)) {
       if (remainingMin() >= 10) {
