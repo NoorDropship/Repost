@@ -2187,10 +2187,6 @@
         color: var(--accent, #ffffff);
         margin-right: 4px;
       }
-      #view-product .btn-primary,
-      .dk-feat-detail .btn-primary,
-      #view-product .dk-real-checkout,
-      .dk-feat-detail .dk-real-checkout,
       .dk-convert-steps span {
         background: #18181b !important;
         color: #ffffff !important;
@@ -2199,8 +2195,23 @@
       @media (max-width: 640px) {
         .dk-convert { padding: 18px; }
         .dk-convert-grid { grid-template-columns: 1fr; }
-        .dk-convert-steps { grid-template-columns: 1fr; }
-        .dk-convert-steps span { font-size: 12px; padding: 10px; }
+        .dk-convert-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        .dk-convert-steps span { min-width: 0; font-size: 10px; padding: 9px 4px; white-space: normal; }
+        .dk-trust-row {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+          width: 100%;
+        }
+        .dk-trust-pill {
+          min-width: 0;
+          padding: 5px 3px !important;
+          font-size: 9px !important;
+          letter-spacing: 0.02em !important;
+          line-height: 1.25;
+          text-align: center;
+          white-space: normal !important;
+        }
       }
 
       @media (max-width: 960px) {
