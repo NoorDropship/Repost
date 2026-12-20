@@ -12,7 +12,7 @@
  * Their notice also says the API address moved to mohasagor.com (Nov 17, 2026),
  * so the base URL defaults to mohasagor.com and falls back to dropshipping.com.bd.
  *
- * Same safety rules as the scraper: +30% markup (PRICE_MARKUP_PERCENT) rounded
+ * Same safety rules as the scraper: +10% markup (PRICE_MARKUP_PERCENT) rounded
  * up to a clean ৳10 step, broad simple categories, upsert by title INSIDE the
  * STORE_SLUG store only, image required, hidden/zero price skipped, NOTHING is
  * ever deleted and user stores are never touched.
@@ -25,7 +25,7 @@ const log = require('./lib/log');
 
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const STORE_SLUG = process.env.STORE_SLUG || 'catalog';
-const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 30 : process.env.PRICE_MARKUP_PERCENT);
+const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_TOTAL = Number(process.env.MAX_PRODUCTS_TOTAL || 5000);
 const MAX_PAGES = Number(process.env.MAX_API_PAGES || 250);
 

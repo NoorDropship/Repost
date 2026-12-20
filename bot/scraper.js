@@ -10,8 +10,8 @@
  *       a) recorded selectors: scraping.cards / title / price / image / link
  *       b) SMART mode (no recording needed): finds product links, titles,
  *          prices (৳ / Tk, English or Bengali digits) and images automatically.
- *  4. Adds your markup: PRICE_MARKUP_PERCENT (default 30) — supplier price ৳950
- *     becomes ৳1,240 (rounded up to a clean ৳10 step).
+ *  4. Adds your markup: PRICE_MARKUP_PERCENT (default 10) — supplier price ৳950
+ *     becomes ৳1,050 (rounded up to a clean ৳10 step).
  *  5. Upserts into the products table of the store STORE_SLUG — matching an
  *     existing product by title (updates price/image instead of duplicating).
  *
@@ -29,7 +29,7 @@ const path = require('path');
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const STORE_SLUG = process.env.STORE_SLUG || '';
 const URLS = String(process.env.SCRAPE_URLS || '').split(',').map((s) => s.trim()).filter(Boolean);
-const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 30 : process.env.PRICE_MARKUP_PERCENT);
+const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
 const MAX_PER_URL = Number(process.env.MAX_PRODUCTS_PER_URL || 200);
 const SCRAPE_CATEGORIES = String(process.env.SCRAPE_CATEGORIES || 'true').toLowerCase() !== 'false';
 const MAX_CATEGORIES = Number(process.env.MAX_CATEGORIES || 400);
@@ -105,7 +105,7 @@ function parsePrice(txt) {
   return Math.round(Number(s) || 0);
 }
 
-/** supplier price + markup%, rounded UP to a clean ৳10 step (950 -> 1240) */
+/** supplier price + markup%, rounded UP to a clean ৳10 step (950 -> 1050) */
 function sellPrice(supplierPrice) {
   if (!supplierPrice) return 0;
   const raw = supplierPrice * (1 + MARKUP / 100);
