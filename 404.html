@@ -711,41 +711,46 @@
     .dk-rating-cards {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 10px;
       margin: 14px 0
     }
 
     .dk-rating-card {
-      aspect-ratio: 1 / 1;
+      min-height: 150px;
       min-width: 0;
-      padding: 12px;
-      border: 1px solid rgba(148, 163, 184, .28);
-      border-radius: 14px;
-      background: rgba(148, 163, 184, .08);
+      padding: 16px 12px;
+      border: 1px solid #e7b29a;
+      border-radius: 12px;
+      background: #fff1e8;
+      color: #3f2d27;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 6px
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center
     }
 
     .dk-rating-name {
-      font-size: 12px;
+      color: #3f2d27;
+      font-size: 14px;
       font-weight: 800;
       line-height: 1.25
     }
 
-    .dk-rating-stars {
-      color: #f59e0b;
-      font-size: 16px;
-      letter-spacing: 1px;
-      white-space: nowrap
+    .dk-rating-saying {
+      color: #5b463d;
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 0;
+      opacity: 1
     }
 
-    .dk-rating-saying {
-      font-size: 11px;
-      line-height: 1.35;
-      margin: 0;
-      opacity: .75
+    .dk-rating-stars {
+      color: #f59e0b;
+      font-size: 18px;
+      letter-spacing: 2px;
+      white-space: nowrap
     }
 
     @media (max-width: 640px) {
@@ -758,7 +763,7 @@
       }
 
       .dk-rating-card {
-        flex: 0 0 142px;
+        flex: 0 0 170px;
         scroll-snap-align: start
       }
     }
@@ -4169,7 +4174,7 @@
         }
         else if (block.trim()) blocks.push(block.trim());
       }
-      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n');
+      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n') || String(p.title || p.name || '').trim();
       let ingredients = o.ingredients || p.ingredients || o.materials || p.materials || labeled.ingredients || '';
       if (!ingredients) {
         const sentence = raw.split(/[.!?]\s+/).find((part) => /ingredients?|materials?|composition|fabric|contains?|containing/i.test(part));
@@ -4177,23 +4182,23 @@
       }
       const instructions = o.instructions || p.instructions || labeled.instructions || '';
       const shipping = o.shipping || p.shipping || labeled.shipping || '';
-      const sections = [];
-      if (description) sections.push({ title: 'Details', body: description });
-      if (ingredients) sections.push({ title: 'Ingredients & materials', body: ingredients });
-      if (instructions) sections.push({ title: 'Instructions', body: instructions });
-      if (shipping) sections.push({ title: 'Shipping', body: shipping });
-      return sections;
+      const facts = [];
+      if (p.brand) facts.push(`Brand: ${p.brand}`);
+      if (p.category) facts.push(`Category: ${p.category}`);
+      if (p.sku) facts.push(`SKU: ${p.sku}`);
+      const body = [description, ...facts, ingredients ? `Ingredients & Materials: ${ingredients}` : '', instructions ? `Instructions: ${instructions}` : '', shipping ? `Shipping: ${shipping}` : ''].filter(Boolean).join('\n\n');
+      return body ? [{ title: 'Details', body }] : [];
     }
     function dkProductAccordionsHTML(product, options) {
       return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content">${dkDetailText(section.body)}</div></details>`).join('');
     }
     function dkProductRatingsHTML() {
       const ratings = [
-        { name: 'Nice', saying: 'Nice product!' },
-        { name: 'Good looking store', saying: 'Good looking store!' },
-        { name: 'Nationwide delivery', saying: 'Nationwide delivery available!' }
+        { name: 'Nishat', saying: 'Super comfy and stylish!' },
+        { name: 'Rahman', saying: 'Good looking store!' },
+        { name: 'Tahmid', saying: 'Nationwide delivery available!' }
       ];
-      return `<div class="dk-rating-cards" aria-label="Store highlights">${ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-name">${dkDetailEscape(rating.name)}</div><div class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p></div>`).join('')}</div>`;
+      return `<div class="dk-rating-cards" aria-label="Store highlights">${ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-name">${dkDetailEscape(rating.name)}</div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p><div class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div></div>`).join('')}</div>`;
     }
     function dkStockBadge(p) {
       const stock = dkProductStock(p);
