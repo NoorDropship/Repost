@@ -22,7 +22,9 @@
     "sync:ci": "node sync-run.js",
     "catalog:quality": "node catalog-quality.js",
     "catalog:quality:apply": "node catalog-quality.js --apply",
-    "login-auto": "node login-auto.js"
+    "login-auto": "node login-auto.js",
+    "product:details": "node product-details.js",
+    "product:details:apply": "node product-details.js --apply"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

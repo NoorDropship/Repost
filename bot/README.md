@@ -134,6 +134,8 @@ That's it:
 - Catalog cleanup: `npm run cleanup` removes junk rows from earlier runs (button texts like "Order Now", rows with no image, duplicate titles, truncated copies). Dry-runs first; deletes when `DRY_RUN=false`.
 - Catalog quality review: `npm run catalog:quality` checks every product in the supplier catalog for messy titles, missing broad categories, and archive/stock mismatches. It is read-only by default and prints aggregate results only.
 - Apply quality fixes explicitly: `npm run catalog:quality:apply` saves the reviewed title/category changes. Set `CATALOG_QUALITY_ALL_STORES=true` to also propagate archive availability to seller stores without changing their custom titles/categories. The daily `supplier-crawl` workflow runs `node catalog-quality.js --apply` after the supplier crawl.
+- Product detail review: `npm run product:details` reads the committed supplier CSVs, uses Banglashoppers descriptions, and fetches supplier pages when a description is missing (including Mohasagor shipping/specification data). It is read-only by default, checks 50 rows, and prints aggregate results only. Set `DETAILS_LIMIT=0` for every row or `DETAILS_ALL_STORES=true` to include seller stores; nonempty seller descriptions are preserved.
+- Apply product details explicitly after reviewing the dry run: `npm run product:details:apply`. This writes supplier descriptions only; it does not change titles, categories, prices, stock, or orders. No workflow runs this command automatically.
 - Optional stock fields: run this one-time SQL in Supabase if you want numeric quantities and explicit labels in addition to archive-based availability:
   ```sql
   alter table products add column if not exists stock integer;
@@ -182,6 +184,7 @@ bot.js            main loop (watch orders → place → write back → status sy
 scraper.js        product import from supplier catalogs
 cleanup.js        removes junk/no-image/duplicate rows from the catalog
 catalog-quality.js reviews/applies title, category, and stock cleanup
+product-details.js reviews/applies supplier description and shipping details
 azan-api.js       official Azan reseller API (import + order placement, no browser)
 check-db.js       read-only database self-test
 login.js          one-time supplier login window
