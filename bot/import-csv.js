@@ -15,7 +15,7 @@
  *       You downloaded the CSV yourself (portal -> Export) — imports that file
  *       directly, no browser at all.
  *
- *  Import rules (same as the scraper): +PRICE_MARKUP_PERCENT (default 10)
+ *  Import rules (same as the scraper): +PRICE_MARKUP_PERCENT (default 30)
  *  rounded up to a clean 10 step, broad category names (r104), matching by
  *  title so re-runs update instead of duplicating, no variations/bundles.
  *
@@ -51,7 +51,7 @@ const { launch } = require('./lib/browser');
 const DRY_RUN = String(process.env.DRY_RUN || 'true').toLowerCase() !== 'false';
 const SYNC_STOCK = String(process.env.SYNC_STOCK || 'true').toLowerCase() !== 'false';
 const STORE_SLUG = process.env.CATALOG_STORE_SLUG || 'catalog';
-const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 10 : process.env.PRICE_MARKUP_PERCENT);
+const MARKUP = Number(process.env.PRICE_MARKUP_PERCENT === undefined ? 30 : process.env.PRICE_MARKUP_PERCENT);
 const PORTAL_URL = process.env.PORTAL_URL || 'https://mohasagor.com/dropshipper/products/show/all';
 const AUTO_CSV = path.join(__dirname, 'mohasagor-products.csv');
 
@@ -61,7 +61,7 @@ const withTimeout = (promise, ms, label) => {
   return Promise.race([Promise.resolve(promise), deadline]).finally(() => clearTimeout(timer));
 };
 
-/** supplier price + markup%, rounded UP to a clean ৳10 step (950 -> 1050) */
+/** supplier price + markup%, rounded UP to a clean ৳10 step (950 -> 1240) */
 function sellPrice(supplierPrice) {
   if (!supplierPrice) return 0;
   return Math.ceil((supplierPrice * (1 + MARKUP / 100)) / 10) * 10;

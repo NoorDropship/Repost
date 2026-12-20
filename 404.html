@@ -4304,15 +4304,6 @@
       return dkBroadCat(cat || '') || dkBroadCat(title || '') || 'Other'; /* r136: Other = mystery boxes + random/unmapped titles */
     }
     try { window.dkBroadCat = dkBroadCat; window.dkCleanCat404 = dkCleanCat404; } catch (_e) {}
-    function dkSupCatMarkup() {
-      let m = 10;
-      try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
-      return m;
-    }
-    function dkPlatformPrice(sourcePrice) {
-      const cost = Math.max(0, Number(sourcePrice) || 0);
-      return Math.ceil((cost * 1.10) / 10) * 10;
-    }
     function dkSellerProfit() {
       return 400;
     }
@@ -4506,22 +4497,15 @@
           const cs = await r0.json();
           const c = Array.isArray(cs) && cs[0];
           if (!c || !c.id) throw new Error('Supplier Catalog is empty — run the supplier bot first.');
-          let prods = await dkSupCatFetchPage(c.id, true, 24, 0);
-          if (!prods) prods = await dkSupCatFetchPage(c.id, false, 24, 0);
+          let prods = await dkSupCatFetch(c.id, true);
+          if (!prods) prods = await dkSupCatFetch(c.id, false);
           if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
           dkSupCatStoreId = c.id;
           dkSupCatProducts = prods.map(dkSupCatMapProduct).filter((p) => p.title);
-          dkSupCatTotal = prods.length;
-          try {
-            const countResponse = await fetch(SUPABASE_URL + '/rest/v1/products?select=id&store_id=eq.' + c.id + '&limit=1&apikey=' + SUPABASE_KEY, { headers: { ...h, Prefer: 'count=exact' } });
-            const range = countResponse.headers.get('content-range') || '';
-            const totalMatch = range.match(/\/(\d+)$/);
-            if (totalMatch) dkSupCatTotal = Number(totalMatch[1]);
-            else if (prods.length === 24) dkSupCatTotal = 25;
-          } catch (_) { if (prods.length === 24) dkSupCatTotal = 25; }
+          dkSupCatTotal = dkSupCatProducts.length;
           dkSupCatErr = '';
           dkSupCatLoaded = true;
-          dkSupCatFullLoaded = dkSupCatTotal <= 24;
+          dkSupCatFullLoaded = true;
         } catch (err) {
           dkSupCatErr = (err && err.message) || 'Could not load the Supplier Catalog.';
           dkSupCatLoaded = false;
@@ -4556,7 +4540,7 @@
         if (!prods) prods = await dkSupCatFetch(storeId, false);
         if (!Array.isArray(prods)) throw new Error('Could not read the Supplier Catalog.');
         dkSupCatProducts = prods.map(dkSupCatMapProduct).filter((p) => p.title);
-        dkSupCatTotal = prods.length;
+        dkSupCatTotal = dkSupCatProducts.length;
         dkSupCatFullLoaded = true;
         dkSupCatErr = '';
         renderCatalog();
@@ -4579,7 +4563,7 @@
     function dkSupCatCardHTML(p, inDash) {
       const cost = Math.round(Number(p.price) || 0); /* r183: real supplier price */
       const stock = dkProductStock(p);
-      const sell = dkPlatformPrice(cost);
+      const sell = cost;
       const sugg = sell + dkSellerProfit(cost);
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
@@ -4604,12 +4588,6 @@
             </div>
           </div>
         </article>`;
-    }
-    function dkSupCatSetMarkup(v) {
-      const m = Math.max(0, Math.min(90, parseInt(v, 10) || 0));
-      try { localStorage.setItem('dk_cat_markup', String(m)); } catch (_e) {}
-      if ($('grid')) dkSupCatRenderGrid('grid', 'search', false);
-      if ($('dashGrid')) dkSupCatRenderGrid('dashGrid', 'dashSearch', true);
     }
     async function dkSupCatSetCat(c) { dkSupCat = c; dkSupCatPage = 1; if (!dkSupCatFullLoaded) await dkSupCatLoadRemaining(dkSupCatStoreId); renderCatalog(); renderDashCatalog(); }
     var dkSupCatPage = 1;
@@ -4815,7 +4793,7 @@
       for (const p of list) {
         try {
           const title = p.title.trim().slice(0, 300);
-          const sell = dkPlatformPrice(p.price);
+          const sell = Math.max(0, Number(p.price) || 0);
           const sugg = sell + dkSellerProfit(p.price);
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
           if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: descriptionById.get(String(p.id)) || String(p.description || '').slice(0, 4000), category: String(p.category || '').slice(0, 60) };
@@ -4863,7 +4841,7 @@
       toast('Importing "' + p.title.slice(0, 40) + '"…');
       try {
         const title = p.title.trim().slice(0, 300);
-        const sell = dkPlatformPrice(p.price);
+        const sell = Math.max(0, Number(p.price) || 0);
         const sugg = sell + dkSellerProfit(p.price);
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
         if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
@@ -6916,7 +6894,7 @@
               if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { reply(false, { error: 'No store found — create your store first.' }); return; }
               const title = String(d.title).trim().slice(0, 300);
               if (!dkProductStock(d).available) { reply(false, { error: 'This product is out of stock.' }); return; }
-              const sell = dkPlatformPrice(d.price);
+              const sell = Math.max(0, Number(d.price) || 0);
               const sugg = sell + dkSellerProfit(d.price);
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();

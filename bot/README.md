@@ -118,7 +118,7 @@ Azan **blocks automated browsers**, but they give resellers a real **API** — s
 3. Put `https://azanwholesale.com` in `SCRAPE_URLS` and run `npm run scrape`.
 
 That's it:
-- **Import:** ALL Azan products (every category, every page) come straight from the API in one go — no browser, no clicking, and your +10% markup is applied exactly like with Mohasagor.
+- **Import:** ALL Azan products (every category, every page) come straight from the API in one go — no browser, no clicking, and your +30% markup is applied exactly like with Mohasagor.
 - **Orders:** when an Azan order arrives, the bot places it with a single API POST (customer name/phone/address, quantities, cash on delivery) — no browser either. It checks live stock, uses Azan's current wholesale price, and duplicate sends are detected safely (order ids are deterministic per Dokkanio order).
 - If a product title no longer matches Azan's catalog (renamed/removed), the bot tells you clearly and re-running `npm run scrape` fixes it.
 

@@ -30,7 +30,7 @@ jobs:
       SYNC_STOCK: 'true'
       DRY_RUN: 'false'
       STORE_SLUG: catalog
-      PRICE_MARKUP_PERCENT: '10'
+      PRICE_MARKUP_PERCENT: '30'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
