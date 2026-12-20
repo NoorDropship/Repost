@@ -668,6 +668,7 @@
       cursor: pointer;
       display: flex;
       font-size: 14px;
+      font-family: var(--font-body, inherit);
       font-weight: 700;
       justify-content: space-between;
       list-style: none;
@@ -688,6 +689,7 @@
 
     .dk-product-accordion .dk-accordion-content {
       font-size: 13px;
+      font-family: var(--font-body, inherit);
       font-weight: 400;
       line-height: 1.65;
       opacity: .78;
@@ -696,7 +698,8 @@
     }
 
     .dk-product-accordion.dk-product-details-accordion summary,
-    .dk-product-accordion.dk-product-shipping-accordion summary {
+    .dk-product-accordion.dk-product-shipping-accordion summary,
+    .dk-product-accordion.dk-product-payments-accordion summary {
       color: inherit;
       font-weight: 700;
       text-shadow: none
@@ -2748,6 +2751,7 @@
           <div class="glass-card rounded-2xl overflow-x-auto">
             <div class="p-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
               <h2 class="font-extrabold text-sm uppercase tracking-wider">All Store Orders</h2>
+              <input id="adminOrderSearch" type="search" placeholder="Search order number, customer, or product" aria-label="Search admin orders" oninput="renderAdminTable()" class="min-w-[220px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold">
               <select id="adminFilterStatus" onchange="renderAdminTable()" class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold">
                 <option value="All">All Fulfillment Stages</option>
                 <option value="Hub Processing (Dokkanio)">Hub Processing (Dokkanio)</option>
@@ -2937,6 +2941,7 @@
         <form id="ticketForm" class="space-y-3">
           <!-- r83: one simple query field + topic chips (was: category + priority + order dropdowns) -->
           <input id="tkSubject" required placeholder="What is the query?" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+          <input id="tkOrder" placeholder="Order number (optional)" aria-label="Order number (optional)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
           <div id="tkChips" class="flex flex-wrap gap-1.5"></div>
           <textarea id="tkMsg" required rows="3" placeholder="Describe your issue — the Support AI reads it instantly and answers right in the ticket..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm"></textarea>
           <button class="dash-btn-primary font-bold w-full py-3 rounded-xl">Submit Ticket</button>
@@ -3805,6 +3810,49 @@
       return String(order?.payment_method || "").trim().toLowerCase() === "cod" ? "COD" : "Manual review";
     }
 
+    function dkOrderNumber(order) {
+      const id = order && typeof order === "object" ? order.id : order;
+      const value = String(id ?? "").trim();
+      if (!value) return "DK-Unknown";
+      return /^(DK|DEMO)-/i.test(value) ? value.toUpperCase() : `DK-${value}`;
+    }
+
+    function dkOrderMatches(order, query) {
+      const q = String(query || "").trim().toLowerCase().replace(/^#/, "");
+      if (!q) return true;
+      return [dkOrderNumber(order), order?.id, order?.customer_name, order?.customer_phone, order?.product_title]
+        .some(value => String(value ?? "").toLowerCase().includes(q));
+    }
+
+    function dkFindOrder(reference) {
+      const q = String(reference || "").trim().toLowerCase().replace(/^#/, "").replace(/\s+/g, "");
+      if (!q) return null;
+      const all = [...(Array.isArray(orders) ? orders : []), ...(Array.isArray(adminOrders) ? adminOrders : [])];
+      return all.find(order => [dkOrderNumber(order), order?.id].some(value => {
+        const candidate = String(value ?? "").toLowerCase().replace(/^#/, "").replace(/\s+/g, "");
+        return candidate === q || candidate === `dk-${q}` || `dk-${candidate}` === q;
+      })) || null;
+    }
+
+    function dkOrderReferenceFromText(text) {
+      const matches = String(text || "").match(/(?:DK|DEMO)[\s-]?\d[\w-]*|\border(?:\s+(?:number|id))\s*:?\s*(?:is\s*)?#?\s*[a-z0-9][a-z0-9-]*|\border\s*:?\s*(?:is\s*)?#?\s*\d[\w-]*/gi) || [];
+      for (const match of matches) {
+        const reference = match.replace(/^order(?:\s+(?:number|id))?\s*:?\s*(?:is\s*)?#?\s*/i, "").trim();
+        if (reference) return reference;
+      }
+      return "";
+    }
+
+    function dkOrderFromText(text) {
+      const matches = String(text || "").match(/(?:DK|DEMO)[\s-]?\d[\w-]*|\border(?:\s+(?:number|id))\s*:?\s*(?:is\s*)?#?\s*[a-z0-9][a-z0-9-]*|\border\s*:?\s*(?:is\s*)?#?\s*\d[\w-]*/gi) || [];
+      for (const match of matches) {
+        const reference = match.replace(/^order(?:\s+(?:number|id))?\s*:?\s*(?:is\s*)?#?\s*/i, "").trim();
+        const order = dkFindOrder(reference);
+        if (order) return order;
+      }
+      return null;
+    }
+
     function playOrderSound() {
       if ($("prefSound") && !$("prefSound").checked) return;
       try {
@@ -4201,6 +4249,15 @@
       const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\r/g, '').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).join('\n').trim();
       return dkDetailEscape(text).replace(/\n/g, '<br>');
     }
+    function dkShippingText(value) {
+      return String(value || '')
+        .replace(/cash\s+on\s+delivery|\bCOD\b|ক্যাশ\s+অন\s+ডেলিভারি/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([,.;])/g, '$1')
+        .replace(/([,.;])\s*\1+/g, '$1')
+        .replace(/^[\s,;.]+|[\s,;.]+$/g, '')
+        .trim();
+    }
     function dkProductDetailSections(product, options) {
       const p = product || {};
       const o = options || {};
@@ -4222,17 +4279,24 @@
         if (sentence) ingredients = sentence.trim().slice(0, 700);
       }
       const instructions = o.instructions || p.instructions || labeled.instructions || '';
-      const shipping = o.shipping || p.shipping || labeled.shipping || 'Nationwide delivery to all 64 districts. Cash on Delivery.';
+      const shipping = dkShippingText(o.shipping || p.shipping || labeled.shipping) || 'Nationwide delivery to all 64 districts.';
       const sections = [];
       const details = [name, price].filter(Boolean).join('\n');
       if (details) sections.push({ title: 'Details', body: details });
       if (ingredients) sections.push({ title: 'Ingredients & materials', body: ingredients });
       if (instructions) sections.push({ title: 'Instructions', body: instructions });
       sections.push({ title: 'Shipping', body: shipping });
+      sections.push({ title: 'Payments', body: 'Cash on Delivery' });
       return sections;
     }
+    function dkProductAccordionModifier(title) {
+      if (title === 'Details') return ' dk-product-details-accordion';
+      if (title === 'Shipping') return ' dk-product-shipping-accordion';
+      if (title === 'Payments') return ' dk-product-payments-accordion';
+      return '';
+    }
     function dkProductAccordionsHTML(product, options) {
-      return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion${section.title === 'Details' ? ' dk-product-details-accordion' : section.title === 'Shipping' ? ' dk-product-shipping-accordion' : ''}"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content${section.title === 'Details' ? ' dk-product-details-content' : ''}">${dkDetailText(section.body)}</div></details>`).join('');
+      return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion${dkProductAccordionModifier(section.title)}"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content${section.title === 'Details' ? ' dk-product-details-content' : ''}">${dkDetailText(section.body)}</div></details>`).join('');
     }
     function dkProductRatingsHTML() {
       const ratings = [
@@ -6102,8 +6166,8 @@
         .replace(/\.dk-prod-card/g, `#${rootId} .dk-store-card`).replace(/\.dk-buy-btn/g, `#${rootId} .dk-store-button`)
         .replace(/\.dk-prod-grid/g, `#${rootId} .dk-product-grid`);
       const storeName = escapeStoreHTML(store.store_name || "Online Store");
-      const heroHead = escapeStoreHTML(meta.hero_headline || DK_UNIVERSAL_HEADLINE);
-      const heroSub = escapeStoreHTML(meta.hero_sub || DK_UNIVERSAL_SUB);
+      const heroHead = escapeStoreHTML(DK_UNIVERSAL_HEADLINE);
+      const heroSub = escapeStoreHTML(DK_UNIVERSAL_SUB);
       const ctaText = escapeStoreHTML(meta.cta_text || "Shop Now");
       const announcement = escapeStoreHTML(meta.announcement || "");
       const brandStory = escapeStoreHTML(meta.brand_story || `Welcome to ${store.store_name || "our store"}. We bring together products selected with care, clear pricing and a smooth shopping experience.`);
@@ -6375,28 +6439,32 @@
       };
       button.disabled = true;
       button.textContent = "Submitting…";
+      let savedOrder = null;
       try {
         if (publicStore._demo) {
           const key = "dk_demo_orders_" + publicStore.slug;
           const savedOrders = JSON.parse(localStorage.getItem(key) || "[]");
-          savedOrders.unshift({
+          savedOrder = {
             ...order,
             id: `DEMO-${Date.now()}`,
             created_at: new Date().toISOString()
-          });
+          };
+          savedOrders.unshift(savedOrder);
           localStorage.setItem(key, JSON.stringify(savedOrders));
         } else {
           const {
+            data,
             error
-          } = await sb.from("orders").insert([order]);
+          } = await sb.from("orders").insert([order]).select().single();
           if (error) throw error;
+          savedOrder = data;
         }
         publicCart = [];
         form.reset();
         $("publicPaymentMethod").value = "COD";
         updatePublicPaymentHint();
         renderPublicCartLines();
-        status.textContent = "Order confirmed for Cash on Delivery and sent for automated supplier processing.";
+        status.textContent = `Order ${dkOrderNumber(savedOrder)} confirmed for Cash on Delivery and sent for automated supplier processing. Save this order number for support.`;
         status.classList.add("bg-emerald-50", "text-emerald-700");
       } catch (error) {
         status.textContent = `Order could not be saved. ${error?.message || "Check your connection and try again."}`;
@@ -7284,8 +7352,8 @@
         /* r74: if the saved hero/sub/cta is a stock AI string from a DIFFERENT niche, refresh it to the chosen niche */
         const catKey = ai.key || 'generic';
         const isStockDiff = (val, field) => !!(val && window.DK_AI_NICHES && Object.keys(window.DK_AI_NICHES).some(k => k !== catKey && window.DK_AI_NICHES[k] && window.DK_AI_NICHES[k][field] === val));
-        const head = dkEsc((meta && meta.hero_headline && meta.hero_headline !== 'Objects crafted for quiet permanence.' && !isStockDiff(meta.hero_headline, 'headline')) ? meta.hero_headline : ai.headline);
-        const sub = dkEsc((meta && meta.hero_sub && meta.hero_sub !== 'Designed with editorial restraint, transparent materiality, and direct catalog synchronization.' && !isStockDiff(meta.hero_sub, 'sub')) ? meta.hero_sub : ai.sub);
+        const head = dkEsc(DK_UNIVERSAL_HEADLINE);
+        const sub = dkEsc(DK_UNIVERSAL_SUB);
         const cta = dkEsc((meta && meta.cta_text && meta.cta_text !== 'Explore Collection' && !isStockDiff(meta.cta_text, 'cta')) ? meta.cta_text : ai.cta);
         const first = prods[0] || null;
         const firstTitle = first ? (first.title || first.name || 'Product') : 'Signature Studio Edition No. 01';
@@ -7969,18 +8037,18 @@
           root.appendChild(ov);
         }
 
-        function showSuccess() {
+        function showSuccess(savedOrder) {
           const success = show('#dkOrderSuccess');
           if (!success) return;
           const grid = show('#view-checkout .checkout-grid');
-          const oid = 'DK-' + Math.floor(100000 + Math.random() * 900000);
+          const oid = dkOrderNumber(savedOrder);
           const total = Math.round((st.basePrice + st.editionAddon) * st.qty * (1 - st.discount));
           success.innerHTML =
             '<div class="dk-success-check">\u2705</div>' +
             '<h2>Order Placed \ud83c\udf89</h2>' +
             '<p>Thank you, ' + dkEsc(show('input[data-dk-field="name"]') && show('input[data-dk-field="name"]').value.trim() || 'friend') + '! Your order is confirmed.</p>' +
             '<div class="dk-order-box">' +
-            '<div class="spec-row"><span>Order number</span><span>' + oid + '</span></div>' +
+            '<div class="spec-row"><span>Order number</span><span>' + dkEsc(oid) + '</span></div>' +
             '<div class="spec-row"><span>Product</span><span>' + dkEsc(st.product ? st.product.title || 'Product' : 'Product') + '</span></div>' +
             '<div class="spec-row"><span>Total</span><span>' + fmt(total) + '</span></div>' +
             '<div class="spec-row"><span>Payment</span><span>' + dkEsc(st.pay) + '</span></div>' +
@@ -8036,21 +8104,24 @@
           complete.textContent = 'Placing\u2026';
           if (msg) msg.style.display = 'none';
           try {
+            let savedOrder = null;
             if (st.product && !await dkProductAvailable(st.product)) { err('This product is out of stock. Please choose another product.'); return; }
             if (typeof publicStore !== 'undefined' && publicStore && publicStore._demo) {
               let saved = [];
               try { saved = JSON.parse(localStorage.getItem('dk_demo_orders_' + publicStore.slug) || '[]'); } catch (_e) {}
-              saved.unshift({ ...order, id: 'DEMO-' + Date.now(), created_at: new Date().toISOString() });
+              savedOrder = { ...order, id: 'DEMO-' + Date.now(), created_at: new Date().toISOString() };
+              saved.unshift(savedOrder);
               localStorage.setItem('dk_demo_orders_' + publicStore.slug, JSON.stringify(saved));
             } else {
-              const { error } = await sb.from('orders').insert([order]);
+              const { data, error } = await sb.from('orders').insert([order]).select().single();
               if (error) throw error;
+              savedOrder = data;
             }
             try {
               if (typeof publicCart !== 'undefined') { publicCart.length = 0; }
               if (typeof renderPublicCartLines === 'function') renderPublicCartLines();
             } catch (_e) {}
-            showSuccess();
+            showSuccess(savedOrder);
           } catch (err2) {
             err('Order could not be saved. ' + ((err2 && err2.message) || 'Please try again.'));
           } finally {
@@ -8414,7 +8485,7 @@
       const dml = $("defaultMethodLabel"); if (dml) dml.textContent = "Cash on Delivery";
       if (!$("oProd").options.length) $("oProd").innerHTML = PRODUCTS_DATA.map(p => `<option value="${p.id}">${p.brand} – ${p.name} (wholesale ${bdt(p.wholesale)})</option>`).join("");
 
-      if ($("ordersRecent")) $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${dkOrderPaymentLabel(o)}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
+      if ($("ordersRecent")) $("ordersRecent").innerHTML = orders.slice(0, 5).map(o => `<tr onclick="openOrderModal('${o.id}')" class="border-t border-slate-200/60 hover:bg-white/60 cursor-pointer transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${dkOrderNumber(o)}</td><td class="whitespace-nowrap">${o.customer_name}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="text-xs">${o.district} • <b>${dkOrderPaymentLabel(o)}</b></td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited'}</span></td><td>${statusBadge(o.fulfillment_status)}</td></tr>`).join("") || `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">No orders yet. Share your live storefront link!</td></tr>`;
 
       renderOrdersList();
       renderTicketsBadge();
@@ -8424,12 +8495,12 @@
     function renderOrdersList() {
       const q = ($("orderSearch")?.value || "").toLowerCase(),
         f = $("orderFilter")?.value || "All";
-      const list = orders.filter(o => (f === "All" || o.fulfillment_status === f) && (String(o.id) + " " + (o.customer_name || "") + " " + (o.product_title || "")).toLowerCase().includes(q));
+      const list = orders.filter(o => (f === "All" || o.fulfillment_status === f) && dkOrderMatches(o, q));
       $("ordersAll").innerHTML = list.length ? list.map(o => {
         const waPhone = (o.customer_phone || "").replace(/[^0-9]/g, ""),
           intl = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
         const waMsg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your order for ${o.product_title} (${bdt(o.amount)}) is ${o.fulfillment_status}.`);
-        return `<tr class="border-t border-slate-200/60 hover:bg-white/60 transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="whitespace-nowrap">${o.customer_name}<br><span class="text-[11px] text-slate-400">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br><span class="font-bold">${dkOrderPaymentLabel(o)}</span> </td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited to Seller Wallet'}</span></td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4 text-right whitespace-nowrap space-x-1"><a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="inline-block bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">WA</a><button onclick="openOrderModal('${o.id}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">Details</button></td></tr>`;
+        return `<tr class="border-t border-slate-200/60 hover:bg-white/60 transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${dkOrderNumber(o)}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="whitespace-nowrap">${o.customer_name}<br><span class="text-[11px] text-slate-400">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br><span class="font-bold">${dkOrderPaymentLabel(o)}</span> </td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited to Seller Wallet'}</span></td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4 text-right whitespace-nowrap space-x-1"><a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="inline-block bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">WA</a><button onclick="openOrderModal('${o.id}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">Details</button></td></tr>`;
       }).join("") : `<tr><td colspan="8" class="py-10 text-center text-xs font-bold tracking-widest text-slate-400">NO ORDERS FOUND</td></tr>`;
     }
     $("orderSearch").oninput = renderOrdersList;
@@ -8441,7 +8512,7 @@
       const waPhone = (o.customer_phone || "").replace(/[^0-9]/g, ""),
         intl = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
       const waMsg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your Dokkanio order for ${o.product_title} (${bdt(o.amount)}) is currently: ${o.fulfillment_status}.`);
-      $("omId").textContent = `Order #${String(o.id).slice(0,8)}`;
+      $("omId").textContent = `Order ${dkOrderNumber(o)}`;
       $("omBody").innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 space-y-2 border border-slate-200/70"><div class="flex justify-between gap-2"><span class="text-slate-500">Product</span><b class="text-right">${o.product_title}</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">Customer</span><b>${o.customer_name} (${o.customer_phone})</b></div><div class="flex justify-between gap-2"><span class="text-slate-500">District / Addr</span><span class="text-right max-w-[200px]">${o.district}, ${o.address}</span></div><div class="flex justify-between gap-2"><span class="text-slate-500">Payment</span><b>${dkOrderPaymentLabel(o)} </b></div><div class="flex justify-between border-t pt-2"><span class="text-slate-500">Amount</span><b>${bdt(o.amount)}</b></div><div class="flex justify-between"><span class="text-slate-500">Fulfillment</span><b>${o.fulfillment_status}</b></div><div class="flex justify-between"><span class="text-slate-500">Payout</span><b class="text-emerald-600">${o.seller_payout_status}</b></div></div><a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center">Send 1-Click WhatsApp Update</a>`;
       $("orderModal").classList.remove("hidden");
       $("orderModal").classList.add("flex");
@@ -8489,6 +8560,7 @@
         fulfillment_status: "Hub Processing (Dokkanio)",
         seller_payout_status: "Credited to Seller Wallet"
       };
+      let savedOrder;
       if (!isDemoMode && currentStore.id) {
         const {
           data,
@@ -8498,18 +8570,22 @@
           toast("Order error: " + error.message);
           return;
         }
-        orders.unshift(data);
-      } else orders.unshift({
-        id: "DK-" + (1041 + orders.length),
-        created_at: new Date().toISOString(),
-        ...orderPayload
-      });
+        savedOrder = data;
+        orders.unshift(savedOrder);
+      } else {
+        savedOrder = {
+          id: "DK-" + (1041 + orders.length),
+          created_at: new Date().toISOString(),
+          ...orderPayload
+        };
+        orders.unshift(savedOrder);
+      }
       balance += profit;
       e.target.reset();
       calcProfit();
       renderDash();
       panel("list");
-      toast("Order sent to Dokkanio Hub & wallet credited!");
+      toast(`Order ${dkOrderNumber(savedOrder)} sent to Dokkanio Hub & wallet credited!`);
     };
 
     /* ---------- ADMIN HUB ---------- */
@@ -8559,7 +8635,8 @@
 
     function renderAdminTable() {
       const f = $("adminFilterStatus").value,
-        list = adminOrders.filter(o => f === "All" || o.fulfillment_status === f);
+        q = ($("adminOrderSearch")?.value || "").toLowerCase(),
+        list = adminOrders.filter(o => (f === "All" || o.fulfillment_status === f) && dkOrderMatches(o, q));
       const count = st => adminOrders.filter(o => o.fulfillment_status === st).length;
       $("adminStats").innerHTML = [
         ["Total Hub Orders", adminOrders.length, "📦"],
@@ -8567,7 +8644,7 @@
         ["Packed / Shipped", count("Packed") + count("Shipped"), "🚚"],
         ["Delivered", count("Delivered"), "✅"]
       ].map(([l, v, ic]) => `<div class="glass-card rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs font-bold text-slate-500 uppercase">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div><span class="text-2xl">${ic}</span></div>`).join("");
-      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">#${String(o.id).slice(0,8)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${dkOrderPaymentLabel(o)}<br><span class="text-slate-400 font-normal"></span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned (customer sent back)"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
+      $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${dkOrderNumber(o)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${dkOrderPaymentLabel(o)}<br><span class="text-slate-400 font-normal"></span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned (customer sent back)"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
     async function adminUpdateStage(id, stage) {
       adminOrders = adminOrders.map(o => String(o.id) === String(id) ? {
@@ -8597,7 +8674,7 @@
       }
       renderAdminTable();
       renderDash();
-      toast(`Order #${String(id).slice(0,8)} moved to ${stage}`);
+      toast(`Order ${dkOrderNumber(id)} moved to ${stage}`);
     }
 
     /* ---------- SETTINGS ---------- */
@@ -8665,7 +8742,7 @@
         } else {
           tk.messages.push({
             sender: "Support AI",
-            text: dkAiBrain(msg, true),
+            text: dkAiBrain(tk.orderId && tk.orderId !== "General" && !dkOrderReferenceFromText(msg) ? `${msg}\nOrder number: ${tk.orderId}` : msg, true),
             time: "Now"
           });
         }
@@ -8707,6 +8784,7 @@
     function openTicketModal(preId) {
       /* r83: topic chips (incl. Website problem) replace the old dropdowns */
       window.dkTkChip = "";
+      if ($("tkOrder")) $("tkOrder").value = preId || "";
       /* r86: plain-text chips (emojis removed); data-tk-chip values unchanged for AI routing */
       const chipDefs = [["Website problem", "Website Problem"], ["COD & Delivery", "COD & Delivery"], ["Order & Delivery", "Order & Delivery"], ["Product question", "Product Query"], ["COD & Orders", "COD & Orders"]];
       const chipBox = $("tkChips");
@@ -8731,17 +8809,21 @@
         e.preventDefault();
         const id = "TK-" + (204 + tickets.length);
         const firstMsg = $("tkMsg").value;
+        const orderRef = ($("tkOrder")?.value || "").trim().replace(/^#/, "").replace(/[^a-zA-Z0-9-]/g, "");
+        const linkedOrder = dkFindOrder(orderRef);
+        const orderLabel = orderRef ? (linkedOrder ? dkOrderNumber(linkedOrder) : orderRef) : "";
+        const messageWithOrder = orderLabel ? `${firstMsg}\nOrder number: ${orderLabel}` : firstMsg;
         tickets.unshift({
           id,
           subject: $("tkSubject").value,
           category: (window.dkTkChip || "General"),
-          orderId: "General",
+          orderId: orderLabel || "General",
           priority: "Normal",
           status: "Open",
           date: today(),
           messages: [{
             sender: "You",
-            text: firstMsg,
+            text: messageWithOrder,
             time: "Now"
           }]
         });
@@ -8754,7 +8836,7 @@
         setTimeout(() => {
           const tk = tickets.find(x => x.id === id);
           if (tk && !tk.escalated) {
-            tk.messages.push({ sender: "Support AI", text: dkAiBrain(firstMsg, true), time: "Now" });
+            tk.messages.push({ sender: "Support AI", text: dkAiBrain(messageWithOrder, true), time: "Now" });
             dkSaveTickets();
             renderTickets();
           }
@@ -8810,6 +8892,8 @@
     /* r82: AI brain shared by the (hidden) widget and the support-ticket conversation */
     function dkAiBrain(text, inTicket) {
       const q = text.toLowerCase();
+      const orderReference = dkOrderReferenceFromText(text);
+      const referencedOrder = dkOrderFromText(text);
       let reply = "";
       const B = dkSupportAction;
       if (dkTicketStep === 1) {
@@ -8818,7 +8902,11 @@
         reply = "Got it — subject: <b>" + dkTicketSubject.replace(/</g, "&lt;") + "</b>.<br><b>Step 2 of 2:</b> Now describe the problem or question in one message, and I'll file the ticket for you.";
       } else if (dkTicketStep === 2) {
         const id = "TK-" + (204 + tickets.length);
-        tickets.unshift({ id, subject: dkTicketSubject || "Support request", category: "General", orderId: "General", priority: "Normal", status: "Open", date: today(), messages: [{ sender: "You", text: text, time: "Now" }] });
+        const reference = dkOrderReferenceFromText(text);
+        const linkedOrder = dkOrderFromText(text);
+        const orderLabel = linkedOrder ? dkOrderNumber(linkedOrder) : reference;
+        const ticketMessage = orderLabel ? `${text}\nOrder number: ${orderLabel}` : text;
+        tickets.unshift({ id, subject: dkTicketSubject || "Support request", category: "General", orderId: orderLabel || "General", priority: "Normal", status: "Open", date: today(), messages: [{ sender: "You", text: ticketMessage, time: "Now" }] });
         activeTicketId = id;
         dkTicketStep = 0;
         dkTicketSubject = '';
@@ -8832,6 +8920,11 @@
       } else if (!inTicket && /(create|open|file|new)[^.]*(ticket|complaint|request)|support ticket|^ticket|complaint/i.test(q)) {
         dkSupportStartTicket();
         return;
+      } else if (referencedOrder) {
+        const supplierStatus = referencedOrder.supplier_status ? ` Supplier status: <b>${dkDetailEscape(referencedOrder.supplier_status)}</b>.` : "";
+        reply = `📦 Order <b>${dkDetailEscape(dkOrderNumber(referencedOrder))}</b> for <b>${dkDetailEscape(referencedOrder.product_title || "product")}</b> is <b>${dkDetailEscape(referencedOrder.fulfillment_status || "status unavailable")}</b>.${supplierStatus} Open your orders to review the full details. ` + B("Open my orders", "orders");
+      } else if (orderReference) {
+        reply = "I couldn't find that order number among the orders loaded in this dashboard. Check the number, refresh your orders, or send this ticket to an agent.";
       } else if (q.includes("not updating") || q.includes("nothing changed") || q.includes("still shows") || q.includes("old version") || q.includes("stuck") || q.includes("refresh")) {
         reply = "🔄 If your site looks unchanged: <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor, <b>3)</b> publishing goes live in about a minute. " + B("Open my store editor", "editor");
       } else if (q.includes("variation") || q.includes("bundle") || q.includes("color") || q.includes("colour") || q.includes("option")) {
