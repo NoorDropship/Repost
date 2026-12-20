@@ -74,6 +74,7 @@ function parsePrice(txt) {
 }
 
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim();
+const hasEnrichedDescription = (value) => /(?:^|\n\n)(?:Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Shipping|Instructions|Performance|Care(?:\s+Instructions?)?)\s*:/i.test(String(value || ''));
 
 /* r125: the portal's listing truncates names at 35 chars, but the product URL
    slug carries the full name (…/product/rado-elegant-diamond-studded-quartz-ladies-watch-13330). */
@@ -386,7 +387,7 @@ async function importCsv(csvPath) {
   let from = 0;
   let preloadFailed = false;
   for (;;) {
-    const cols = useCategory ? 'id, title, price, image_url, category' : 'id, title, price, image_url';
+    const cols = useCategory ? 'id, title, price, image_url, category, description' : 'id, title, price, image_url, description';
     const { data: page, error: perr } = await withTimeout(sb.from('products').select(cols).eq('store_id', store.id).range(from, from + 999), 30000, 'existing products').catch((e) => ({ data: null, error: e }));
     if (perr) { preloadFailed = true; log.warn(`Could not preload existing products (${String(perr.message || perr).slice(0, 120)}) — matching against the store is disabled for this run.`); break; }
     if (!page || !page.length) break;
@@ -505,9 +506,9 @@ async function importCsv(csvPath) {
         const patch = { price: sell, image_url: image };
         if (repaired) patch.title = title; /* replace the truncated 35-char name with the full one */
         if (category && useCategory) patch.category = category; /* r203: only when the column exists — otherwise the update fails silently */
-        if (desc) patch.description = desc;
+        if (desc && !hasEnrichedDescription(hit.description)) patch.description = desc;
         await withTimeout(sb.from('products').update(patch).eq('id', hit.id), 20000, 'product update').catch(() => {});
-        if (repaired) { repairedCount++; existing.set(newKey, { id: hit.id, price: sell, image_url: image, category }); } else updated++;
+        if (repaired) { repairedCount++; existing.set(newKey, { id: hit.id, price: sell, image_url: image, category, description: hit.description }); } else updated++;
       } else unchanged++;
     } else {
       const row = { store_id: store.id, title, price: sell, image_url: image, description: desc };

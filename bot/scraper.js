@@ -632,6 +632,7 @@ async function sitemapTargets(seed, page) {
   const touchedIds = []; // product ids written this run (for the no-bundles setting)
   const seenTitles = new Set();
   const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const hasEnrichedDescription = (value) => /(?:^|\n\n)(?:Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Shipping|Instructions|Performance|Care(?:\s+Instructions?)?)\s*:/i.test(String(value || ''));
 
   // The products.category column is optional — if the user has not run the
   // SQL yet, warn ONCE and keep importing without categories.
@@ -719,10 +720,10 @@ async function sitemapTargets(seed, page) {
     if (storeTitles) return storeTitles;
     storeTitles = new Map();
     for (let from = 0; ; from += 1000) {
-      const { data } = await safeDb(sb.from('products').select('id,title').eq('store_id', store.id).range(from, from + 999), 'title cache read');
+      const { data } = await safeDb(sb.from('products').select('id,title,description').eq('store_id', store.id).range(from, from + 999), 'title cache read');
       const rows = data || [];
       for (const r of rows) {
-        const e = { id: r.id, title: String(r.title || '') };
+        const e = { id: r.id, title: String(r.title || ''), description: r.description };
         const k = norm(e.title);
         storeTitles.set(k, e);
         const ck = norm(titleJunk(e.title)); /* r131: rows polluted with "13% OFF (Reviews) 0 ..." junk are findable by their clean name */
@@ -765,10 +766,10 @@ async function sitemapTargets(seed, page) {
       if (!image) { skipped++; continue; } // no picture — never import
       log.info(`  ${DRY_RUN ? 'WOULD IMPORT' : 'import'}: ${title} — supplier ৳${priceNum} → your price ৳${sell}${rowCat ? ` [${rowCat}]` : ''}`);
       if (DRY_RUN) { imported++; continue; }
-      const { data: existing } = await safeDb(sb.from('products').select('id').eq('store_id', store.id).eq('title', title).maybeSingle(), 'product lookup');
+      const { data: existing } = await safeDb(sb.from('products').select('id,description').eq('store_id', store.id).eq('title', title).maybeSingle(), 'product lookup');
       if (existing) {
         const patch = { price: sell, image_url: image };
-        if (desc) patch.description = desc;
+        if (desc && !hasEnrichedDescription(existing.description)) patch.description = desc;
         if (rowCat && CATEGORY_OK) patch.category = rowCat;
         const up = await safeDb(sb.from('products').update(patch).eq('id', existing.id), 'product update');
         if (up.error && CATEGORY_OK && /column/i.test(String(up.error.message || '')) && /category/i.test(String(up.error.message || ''))) {
@@ -794,12 +795,12 @@ async function sitemapTargets(seed, page) {
         }
         if (repair) {
           const patch = { title, price: sell, image_url: image };
-          if (desc) patch.description = desc;
+          if (desc && !hasEnrichedDescription(repair.description)) patch.description = desc;
           if (rowCat && CATEGORY_OK) patch.category = rowCat;
           const up = await safeDb(sb.from('products').update(patch).eq('id', repair.id), 'title repair update');
           if (!up.error) {
             titles.delete(norm(repair.title));
-            titles.set(key, { id: repair.id, title });
+            titles.set(key, { id: repair.id, title, description: repair.description });
             touchedIds.push(repair.id);
             log.info(`  repaired: "${repair.title}" -> "${title}"`);
             updated++;

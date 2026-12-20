@@ -704,6 +704,65 @@
       padding: 0 0 14px
     }
 
+    .dk-product-accordions {
+      margin-top: 12px
+    }
+
+    .dk-rating-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0
+    }
+
+    .dk-rating-card {
+      aspect-ratio: 1 / 1;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid rgba(148, 163, 184, .28);
+      border-radius: 14px;
+      background: rgba(148, 163, 184, .08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px
+    }
+
+    .dk-rating-name {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.25
+    }
+
+    .dk-rating-stars {
+      color: #f59e0b;
+      font-size: 16px;
+      letter-spacing: 1px;
+      white-space: nowrap
+    }
+
+    .dk-rating-saying {
+      font-size: 11px;
+      line-height: 1.35;
+      margin: 0;
+      opacity: .75
+    }
+
+    @media (max-width: 640px) {
+      .dk-rating-cards {
+        display: flex;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 4px
+      }
+
+      .dk-rating-card {
+        flex: 0 0 142px;
+        scroll-snap-align: start
+      }
+    }
+
     #storeProductModal .product-dialog {
       max-height: 92dvh;
       overflow-y: auto
@@ -4158,31 +4217,39 @@
       const labeled = {};
       const blocks = [];
       for (const block of raw.split(/\n{2,}/)) {
-        const match = block.match(/^\s*(Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Performance|Shipping(?:\s*&?\s*Returns)?|Care(?:\s+Instructions?)?)\s*:\s*([\s\S]+)$/i);
+        const match = block.match(/^\s*(Details|Ingredients?(?:\s*&\s*Materials?)?|Materials?|Shipping(?:\s*&?\s*Returns)?|Instructions?|Performance|Care(?:\s+Instructions?)?)\s*:\s*([\s\S]+)$/i);
         if (match) {
           const key = match[1].toLowerCase();
-          const normalized = key.startsWith('detail') ? 'details' : key.startsWith('ingredient') || key.startsWith('material') ? 'ingredients' : key.startsWith('performance') ? 'performance' : key.startsWith('shipping') ? 'shipping' : 'care';
-          labeled[normalized] = match[2].trim();
+          const normalized = key.startsWith('detail') ? 'details' : key.startsWith('ingredient') || key.startsWith('material') ? 'ingredients' : key.startsWith('shipping') ? 'shipping' : key.startsWith('instruction') ? 'instructions' : '';
+          if (normalized) labeled[normalized] = match[2].trim();
         }
         else if (block.trim()) blocks.push(block.trim());
       }
-      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n') || (blocks.length ? raw : '');
-      let ingredients = o.ingredients || p.ingredients || o.materials || p.materials || labeled.ingredients || labeled.ingredient || labeled.materials || '';
+      const description = [blocks.join('\n\n').trim(), labeled.details].filter(Boolean).join('\n\n');
+      let ingredients = o.ingredients || p.ingredients || o.materials || p.materials || labeled.ingredients || '';
       if (!ingredients) {
-        const sentence = raw.split(/[.!?]\s+/).find((part) => /ingredients?|materials?|composition|fabric|contains?/i.test(part));
+        const sentence = raw.split(/[.!?]\s+/).find((part) => /ingredients?|materials?|composition|fabric|contains?|containing/i.test(part));
         if (sentence) ingredients = sentence.trim().slice(0, 700);
       }
-      const care = o.care || p.care || p.care_instructions || labeled.care || 'Care instructions are not listed by the supplier.';
-      return [
-        { title: 'Details', body: description || 'Product details are not listed by the supplier.' },
-        { title: 'Ingredients & materials', body: ingredients || 'Not listed by the supplier.' },
-        { title: 'Performance', body: o.performance || p.performance || labeled.performance || 'Performance details are not listed by the supplier.' },
-        { title: 'Shipping & Returns', body: o.shipping || p.shipping || labeled.shipping || 'Shipping and return details are not listed by the supplier.' },
-        { title: 'Care instructions', body: care }
-      ];
+      const instructions = o.instructions || p.instructions || labeled.instructions || '';
+      const shipping = o.shipping || p.shipping || labeled.shipping || '';
+      const sections = [];
+      if (description) sections.push({ title: 'Details', body: description });
+      if (ingredients) sections.push({ title: 'Ingredients & materials', body: ingredients });
+      if (instructions) sections.push({ title: 'Instructions', body: instructions });
+      if (shipping) sections.push({ title: 'Shipping', body: shipping });
+      return sections;
     }
     function dkProductAccordionsHTML(product, options) {
       return dkProductDetailSections(product, options).map((section) => `<details class="dk-product-accordion"><summary><span>${dkDetailEscape(section.title)}</span><span class="dk-accordion-icon" aria-hidden="true">+</span></summary><div class="dk-accordion-content">${dkDetailText(section.body)}</div></details>`).join('');
+    }
+    function dkProductRatingsHTML() {
+      const ratings = [
+        { name: 'Nice', saying: 'Nice product!' },
+        { name: 'Good looking store', saying: 'Good looking store!' },
+        { name: 'Nationwide delivery', saying: 'Nationwide delivery available!' }
+      ];
+      return `<div class="dk-rating-cards" aria-label="Store highlights">${ratings.map((rating) => `<div class="dk-rating-card"><div class="dk-rating-name">${dkDetailEscape(rating.name)}</div><div class="dk-rating-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><p class="dk-rating-saying">${dkDetailEscape(rating.saying)}</p></div>`).join('')}</div>`;
     }
     function dkStockBadge(p) {
       const stock = dkProductStock(p);
@@ -6074,7 +6141,7 @@
       const featuredOnly = (meta.store_mode === "featured" || store.theme === "Featured Product") && !!featured;
       const aiInfo = (window.dkAiStoreCopy ? window.dkAiStoreCopy(store.store_name || "", prods, meta && meta.store_category) : null);
       const featuredImg = safeStoreImage(featured ? featured.image_url : "");
-      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. Cash on Delivery.")}</p>`}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><p class="text-[11px] font-bold dk-muted mt-3 text-center">Cash on Delivery \u00b7 Delivery across all 64 districts</p></div></div></section></div>` : "";
+      const featuredOnlyHtml = featuredOnly ? `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a></header><div id="top-${rootId}"><section id="dk-featured-${rootId}" class="dk-section"><div class="max-w-2xl mx-auto dk-store-card p-3 sm:p-5"><div class="h-[300px] sm:h-[440px] rounded-xl overflow-hidden bg-slate-100">${featuredImg ? `<img src="${escapeStoreHTML(featuredImg)}" alt="${escapeStoreHTML(featured.title || "Product")}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<div class="h-full grid place-items-center text-6xl">\u2726</div>`}</div><div class="pt-4 sm:pt-5"><span class="dk-pill">${featured.is_bundle ? "Bundle deal" : escapeStoreHTML(featured.category || "Featured product")}</span><h1 class="text-xl sm:text-2xl font-extrabold mt-2">${escapeStoreHTML(featured.title || "Product")}</h1><div class="text-lg sm:text-xl font-black mt-2">${bdt(featured.price)}</div>${featured.description ? `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(featured.description)}</p>` : `<p class="text-sm dk-muted mt-3 leading-relaxed">${escapeStoreHTML(aiInfo && aiInfo.prodLine ? aiInfo.prodLine(featured.title || "Product") : "Quality-checked product, ready to ship across Bangladesh. Cash on Delivery.")}</p>`}${dkProductRatingsHTML()}<button class="dk-store-button dk-product-open w-full mt-5" type="button" data-product-id="${escapeStoreHTML(String(featured.id ?? featured.title))}">Buy Now</button><div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(featured)}</div><p class="text-[11px] font-bold dk-muted mt-3 text-center">Cash on Delivery \u00b7 Delivery across all 64 districts</p></div></div></section></div>` : "";
       const html = featuredOnly ? featuredOnlyHtml : `${announcementBar}<header class="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b" style="border-color:var(--dk-border);background:var(--dk-card)"><a href="#top-${rootId}" class="flex items-center gap-3 min-w-0">${logo}<b class="text-base sm:text-lg truncate">${storeName}</b></a><nav class="dk-desktop-nav flex items-center gap-6 text-xs font-bold"><a href="#dk-products-${rootId}">Shop</a><a href="#dk-story-${rootId}">Our Story</a><a href="#dk-faq-${rootId}">FAQ</a></nav><a href="#dk-products-${rootId}" class="dk-store-button !py-2.5 !px-4 !text-[11px]">Shop now</a></header>
         <div id="top-${rootId}">${hero}</div>
         ${trust}
@@ -6171,7 +6238,7 @@
       dialog.style.borderRadius = theme.radius;
       $("spmHeader").style.borderColor = themeName === "Cool Style" ? "rgba(255,255,255,.16)" : "rgba(15,23,42,.12)";
       $("spmStoreName").textContent = store?.store_name || "Store";
-      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span>${dkStockBadge(product)}<h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p><div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(product)}</div>${orderAction}</div></div>`;
+      $("spmBody").innerHTML = `<div class="grid sm:grid-cols-2 gap-6 items-start"><div class="aspect-square rounded-2xl overflow-hidden grid place-items-center" style="background:rgba(148,163,184,.12)">${image ? `<img src="${escapeStoreHTML(image)}" alt="${escapeStoreHTML(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.classList.add('grid','place-items-center');this.parentElement.insertAdjacentText('beforeend','Image unavailable')">` : `<span class="text-6xl">✦</span>`}</div><div><span class="text-[10px] font-extrabold uppercase tracking-widest" style="opacity:.65">${product.is_bundle ? "Bundle deal" : "Store product"}</span>${dkStockBadge(product)}<h2 class="text-2xl font-extrabold mt-2">${escapeStoreHTML(product.title)}</h2><p class="text-xl font-black mt-3">${bdt(product.price)}</p><p class="text-sm mt-4" style="opacity:.72">Add this item to your bag to enter delivery details and submit your order.</p>${dkProductRatingsHTML()}${orderAction}<div class="dk-product-accordions mt-4">${dkProductAccordionsHTML(product)}</div></div></div>`;
       const addToCartButton = $("spmBody").querySelector("[data-add-to-cart]");
       addToCartButton?.addEventListener("click", () => addToPublicCart(product.id ?? product.title));
       $("storeProductModal").classList.remove("hidden");
@@ -7307,13 +7374,14 @@
                   '<span class="option-label">Curated Volume Bundles</span>' +
                   '<div class="bundle-cards">' + featTierHtml + '</div>' +
                 '</div>') +
-                '<div id="dkFeaturedAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(featProd, fOpt) + '</div>' +
                 '<div class="dk-trust-row">' +
                   '<span class="dk-trust-pill">Nationwide Delivery</span>' +
                   '<span class="dk-trust-pill">Cash on Delivery</span>' +
                   '<span class="dk-trust-pill">Quality Checked</span>' +
                 '</div>' +
+                dkProductRatingsHTML() +
                 '<button type="button" class="dk-real-checkout" style="width:100%; margin-top:auto; padding:13px 20px; font-size:12px; font-weight:700; background:var(--accent,#14532d); color:var(--accent-ink,#ffffff); border:none; border-radius:var(--radius,12px); cursor:pointer; letter-spacing:0.08em; text-transform:uppercase; ;">Buy Now</button>' +
+                '<div id="dkFeaturedAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(featProd, fOpt) + '</div>' +
                 (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
                 '<div class="dk-convert">' +
                       '<div class="dk-convert-title">Why order with confidence</div>' +
@@ -7394,13 +7462,14 @@
                       '<span class="option-label">Curated Volume Bundles</span>' +
                       '<div class="bundle-cards">' + normTierHtml + '</div>' +
                     '</div>') +
-                    '<div id="dkProductAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(first, nOpt) + '</div>' +
                     '<div class="dk-trust-row">' +
                       '<span class="dk-trust-pill">Nationwide Delivery</span>' +
                       '<span class="dk-trust-pill">Cash on Delivery</span>' +
                       '<span class="dk-trust-pill">Quality Checked</span>' +
                     '</div>' +
+                    dkProductRatingsHTML() +
                     '<button type="button" class="btn-primary" id="dkMirrorProceed" style="width:100%; text-align:center; margin-top:auto;">Proceed to Checkout</button>' +
+                    '<div id="dkProductAccordions" class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(first, nOpt) + '</div>' +
                     '<div class="dk-convert">' +
                         '<div class="dk-convert-title">Why order with confidence</div>' +
                         '<div class="dk-convert-grid">' +
@@ -7885,7 +7954,9 @@
             '<div style="font-size:22px;font-weight:800;margin-bottom:6px;color:var(--accent,#14532d);">' + fmtL(eff) + '</div>' +
             (pc > 0 && pc <= 90 ? '<div style="margin-bottom:10px;font-size:13px;"><s style="opacity:0.65;font-weight:700;">' + fmtL(base) + '</s> <span class="bundle-badge">' + pc + '% Off</span></div>' : '') +
             (tiersHtml ? '<div class="option-group"><span class="option-label" style="color:var(--ink-muted,rgba(255,255,255,0.78));">Volume Bundles</span><div class="bundle-cards">' + tiersHtml + '</div></div>' : '') +
+            dkProductRatingsHTML() +
             '<button type="button" class="dk-real-checkout" style="width:100%;margin-top:18px;padding:13px 20px;font-size:12px;font-weight:700;background:var(--accent,#14532d);color:var(--accent-ink,#ffffff);border:none;border-radius:var(--radius,12px);cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;">Buy Now</button>' +
+            '<div class="dk-product-accordions mt-4">' + dkProductAccordionsHTML(p, o) + '</div>' +
             '</div>';
           ov.addEventListener('click', (ev) => {
             if (ev.target === ov || ev.target.closest('.dk-cfg-close')) { ev.preventDefault(); ev.stopPropagation(); dkCloseConfigPopup(); }

@@ -88,23 +88,42 @@ function cleanText(value) {
     .slice(0, 4000);
 }
 
-function productFromJsonLd(html) {
+function jsonLdBlocks(html) {
+  const blocks = [];
   for (const match of String(html || '').matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      const data = JSON.parse(match[1].trim());
-      const pending = [data];
-      while (pending.length) {
-        const item = pending.pop();
-        if (!item) continue;
-        if (Array.isArray(item)) { pending.push(...item); continue; }
-        if (typeof item !== 'object') continue;
-        const types = Array.isArray(item['@type']) ? item['@type'] : [item['@type']];
-        if (types.includes('Product') && item.description) return cleanText(item.description);
-        pending.push(...Object.values(item));
-      }
-    } catch (_) {}
+    try { blocks.push(JSON.parse(match[1].trim())); } catch (_) {}
   }
-  return '';
+  return blocks;
+}
+
+function findJsonLd(root, predicate) {
+  const pending = [root];
+  while (pending.length) {
+    const item = pending.pop();
+    if (!item) continue;
+    if (Array.isArray(item)) { pending.push(...item); continue; }
+    if (typeof item !== 'object') continue;
+    if (predicate(item)) return item;
+    pending.push(...Object.values(item));
+  }
+  return null;
+}
+
+function jsonLdType(item) {
+  return Array.isArray(item['@type']) ? item['@type'] : [item['@type']];
+}
+
+function productJsonLd(html) {
+  for (const block of jsonLdBlocks(html)) {
+    const product = findJsonLd(block, (item) => jsonLdType(item).includes('Product') && item.description);
+    if (product) return product;
+  }
+  return null;
+}
+
+function productFromJsonLd(html) {
+  const product = productJsonLd(html);
+  return product ? cleanText(product.description) : '';
 }
 
 function metaDescription(html) {
@@ -117,19 +136,59 @@ function metaDescription(html) {
   return '';
 }
 
-function shippingFromHtml(html) {
-  const match = String(html || '').match(/<([a-z0-9]+)[^>]*class=["'][^"']*single_product_specification_list[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i);
+function shippingFromJsonLd(product) {
+  if (!product) return '';
+  const container = findJsonLd(product, (item) => item.shippingDetails) || product;
+  const details = container.shippingDetails ? (Array.isArray(container.shippingDetails) ? container.shippingDetails : [container.shippingDetails]) : [];
+  const parts = details.map((detail) => {
+    if (!detail || typeof detail !== 'object') return '';
+    const rate = detail.shippingRate && detail.shippingRate.value;
+    const currency = detail.shippingRate && detail.shippingRate.currency;
+    const time = detail.deliveryTime || {};
+    const transit = time.transitTime || time.handlingTime || {};
+    const min = transit.minValue === undefined || transit.minValue === null ? null : Number(transit.minValue);
+    const max = transit.maxValue === undefined || transit.maxValue === null ? null : Number(transit.maxValue);
+    const unit = String(transit.unitCode || 'DAY').toUpperCase();
+    const days = Number.isFinite(min) && Number.isFinite(max) ? `${min === max ? min : `${min}–${max}`} ${unit === 'DAY' ? 'day' : unit.toLowerCase()}${max === 1 ? '' : 's'}` : '';
+    const price = rate === undefined || rate === null || rate === '' ? '' : currency === 'BDT' ? `৳${rate}` : `${rate} ${currency || ''}`.trim();
+    return [price, days].filter(Boolean).join(' · ');
+  }).filter(Boolean);
+  return cleanText(parts.join('; '));
+}
+
+function faqShippingFromHtml(html) {
+  for (const block of jsonLdBlocks(html)) {
+    const question = findJsonLd(block, (item) => jsonLdType(item).includes('Question') && /deliver|shipping|nationwide/i.test(String(item.name || '')));
+    if (!question) continue;
+    const answer = question.acceptedAnswer;
+    const text = Array.isArray(answer) ? answer.map((entry) => entry && entry.text).filter(Boolean).join(' ') : answer && answer.text;
+    if (text) return cleanText(text);
+  }
+  return '';
+}
+
+function htmlProductDescription(html) {
+  const match = String(html || '').match(/<([a-z0-9]+)[^>]*class=["'][^"']*product-description[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i);
   return match ? cleanText(match[2]) : '';
 }
 
+function shippingFromHtml(html, product) {
+  const specification = String(html || '').match(/<([a-z0-9]+)[^>]*class=["'][^"']*single_product_specification_list[^"']*["'][^>]*>([\s\S]*?)<\/\1>/i);
+  return shippingFromJsonLd(product) || (specification ? cleanText(specification[2]) : '') || faqShippingFromHtml(html);
+}
+
 function ingredientsFromDescription(description) {
-  const match = String(description || '').match(/(?:ingredients?|materials?|composition|fabric)[^.!?\n]{0,500}/i);
-  return match ? cleanText(match[0]) : '';
+  const text = String(description || '');
+  const labeled = text.match(/(?:ingredients?|materials?|composition|fabric)\s*[:\-]\s*([^.!\n]{1,500})/i);
+  if (labeled) return cleanText(labeled[1]);
+  const containing = text.match(/(?:containing|contains|with)\s+[^.!\n]{1,300}?ingredients?\b/i);
+  return containing ? cleanText(containing[0]) : '';
 }
 
 function extractProductPage(html) {
-  const description = productFromJsonLd(html) || metaDescription(html);
-  return { description, shipping: shippingFromHtml(html), ingredients: ingredientsFromDescription(description) };
+  const product = productJsonLd(html);
+  const description = cleanText(product && product.description) || htmlProductDescription(html) || metaDescription(html);
+  return { description, shipping: shippingFromHtml(html, product), ingredients: ingredientsFromDescription(description) };
 }
 
 async function fetchProductDetails(link, fetchImpl) {
@@ -142,10 +201,10 @@ function serializeDetails(details) {
   const sections = [];
   const description = cleanText(details.description).replace(/^Details:\s*/i, '');
   if (description) sections.push(`Details: ${description}`);
-  const shipping = cleanText(details.shipping);
-  if (shipping) sections.push(`Shipping & Returns: ${shipping}`);
   const ingredients = cleanText(details.ingredients || ingredientsFromDescription(description));
   if (ingredients) sections.push(`Ingredients & Materials: ${ingredients}`);
+  const shipping = cleanText(details.shipping);
+  if (shipping) sections.push(`Shipping: ${shipping}`);
   return sections.join('\n\n');
 }
 
@@ -197,19 +256,34 @@ async function main(options = {}) {
     ...readSupplierRows(path.join(__dirname, 'data', 'mohasagor-portal.csv'), 'mohasagor')
   ];
   const selected = limit > 0 ? supplierRows.slice(0, limit) : supplierRows;
+  const fetchAll = options.fetchAll === undefined ? String(process.env.DETAILS_FETCH || 'all').toLowerCase() !== 'missing' : options.fetchAll;
+  const fetchedDetails = new Map();
+  let fetchFailed = 0;
+  for (let from = 0; from < selected.length; from += 4) {
+    const batch = selected.slice(from, from + 4);
+    const results = await Promise.all(batch.map(async (supplier) => {
+      if (!supplier.link || (!fetchAll && cleanText(supplier.description))) return null;
+      try {
+        const details = await fetchProductDetails(supplier.link, fetchImpl);
+        if (!details) fetchFailed += 1;
+        return details;
+      } catch (_) { fetchFailed += 1; return null; }
+    }));
+    results.forEach((details, index) => { if (details) fetchedDetails.set(batch[index], details); });
+  }
   const updates = new Map();
   const reviewed = new Set();
   let changed = 0;
   let failed = 0;
   let ambiguous = 0;
   for (const supplier of selected) {
-    let details = { description: cleanText(supplier.description), shipping: '', ingredients: '' };
-    if (!details.description && supplier.link) {
-      try {
-        const fetched = await fetchProductDetails(supplier.link, fetchImpl);
-        if (fetched) details = { ...details, ...fetched };
-      } catch (_) {}
-    }
+    const csvDescription = cleanText(supplier.description);
+    const fetched = fetchedDetails.get(supplier);
+    let details = fetched ? {
+      description: fetched.description || csvDescription,
+      shipping: fetched.shipping || '',
+      ingredients: fetched.ingredients || ingredientsFromDescription(fetched.description) || ingredientsFromDescription(csvDescription)
+    } : { description: csvDescription, shipping: '', ingredients: '' };
     details.ingredients = details.ingredients || ingredientsFromDescription(details.description);
     const description = serializeDetails(details);
     if (!description) continue;
@@ -251,7 +325,7 @@ async function main(options = {}) {
       if (result && result.error) { failed += 1; log.warn(`Could not update product ${batch[index].id}: ${result.error.message}`); }
     });
   }
-  log.info(`Product details ${apply ? 'apply' : 'review'}: ${selected.length} supplier row(s) checked, ${changed} description change(s) ${apply ? 'attempted' : 'recommended'}, ${failed} failure(s), ${ambiguous} ambiguous match(es) skipped.`);
+  log.info(`Product details ${apply ? 'apply' : 'review'}: ${selected.length} supplier row(s) checked, ${changed} description change(s) ${apply ? 'attempted' : 'recommended'}, ${failed} update failure(s), ${ambiguous} ambiguous match(es) skipped, ${fetchFailed} page fetch failure(s).`);
   if (!apply) log.info('Dry run only. Use --apply to save descriptions, or set DETAILS_LIMIT=0 to process every supplier row.');
   if (failed) throw new Error(`${failed} product detail update(s) failed`);
 }
@@ -263,4 +337,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseCsv, titleFromLink, readSupplierRows, cleanText, extractProductPage, serializeDetails, fetchProductDetails, main };
+module.exports = { parseCsv, titleFromLink, readSupplierRows, cleanText, extractProductPage, serializeDetails, fetchProductDetails, shippingFromHtml, ingredientsFromDescription, main };
