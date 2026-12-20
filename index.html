@@ -4365,10 +4365,12 @@
       try { const v = parseInt(localStorage.getItem('dk_cat_markup'), 10); if (!isNaN(v) && v >= 0 && v <= 90) m = v; } catch (_e) {}
       return m;
     }
-    function dkSellerProfit(cost) {
-      const value = Math.max(0, Math.round(Number(cost) || 0));
-      if (value >= 1 && value <= 999) return Math.max(1, Math.round(value * 0.10));
-      return 300;
+    function dkPlatformPrice(sourcePrice) {
+      const cost = Math.max(0, Number(sourcePrice) || 0);
+      return Math.ceil((cost * 1.10) / 10) * 10;
+    }
+    function dkSellerProfit() {
+      return 400;
     }
     try { window.dkSellerProfit = dkSellerProfit; } catch (_e) {}
     function dkProductStock(p) {
@@ -4612,8 +4614,8 @@
     function dkSupCatCardHTML(p, inDash) {
       const cost = Math.round(Number(p.price) || 0); /* r183: real supplier price */
       const stock = dkProductStock(p);
-      const sell = Math.ceil((cost + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-      const sugg = sell + dkSellerProfit(cost); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
+      const sell = dkPlatformPrice(cost);
+      const sugg = sell + dkSellerProfit(cost);
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
       const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>`;
@@ -4856,8 +4858,8 @@
       for (const p of list) {
         try {
           const title = p.title.trim().slice(0, 300);
-          const sell = Math.ceil(((Number(p.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-          const sugg = sell + dkSellerProfit(p.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
+          const sell = dkPlatformPrice(p.price);
+          const sugg = sell + dkSellerProfit(p.price);
           const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
           if (dup) { dups++; continue; }          const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: descriptionById.get(String(p.id)) || String(p.description || '').slice(0, 4000), category: String(p.category || '').split('|')[0].trim().slice(0, 60) };
           dkWithStockFields(payload, p);
@@ -4903,9 +4905,8 @@
       if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { toast('Create your store first — then one click imports it.'); return; }
       toast('Importing "' + p.title.slice(0, 40) + '"…');
       try {
-        const markup = dkSupCatMarkup();
         const title = p.title.trim().slice(0, 300);
-        const sell = Math.ceil((Number(p.price) || 0) * (1 + markup / 100) / 10) * 10;
+        const sell = dkPlatformPrice(p.price);
         const sugg = sell + dkSellerProfit(p.price);
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
         if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
@@ -6958,8 +6959,8 @@
               if (typeof currentStore === 'undefined' || !currentStore || !currentStore.id) { reply(false, { error: 'No store found — create your store first.' }); return; }
               const title = String(d.title).trim().slice(0, 300);
               if (!dkProductStock(d).available) { reply(false, { error: 'This product is out of stock.' }); return; }
-              const sell = Math.ceil(((Number(d.price) || 0) + 100) / 10) * 10; /* r183: platform earns a flat 100 BDT per product */
-              const sugg = sell + dkSellerProfit(d.price); /* seller profit: 10% for costs ৳1–999, otherwise ৳300 */
+              const sell = dkPlatformPrice(d.price);
+              const sugg = sell + dkSellerProfit(d.price);
               // duplicate check by title in THIS store — importing twice never duplicates
               const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
               if (dup) { reply(true, { duplicate: true }); return; }
