@@ -7,12 +7,12 @@
   "product": {
     "searchInput": "role=textbox[name=\"Search here...\"]",
     "resultLink": "role=link[name*=\"{title}\"]",
-    "quantityInput": null,
-    "addToCart": "button:has-text(\"Buy Now\"), a:has-text(\"Buy Now\"), button:has-text(\"Add to Cart\"), a:has-text(\"Add to Cart\"), button:has-text(\"অর্ডার করুন\"), button:has-text(\"কিনুন\"), button:has-text(\"অর্ডার\")"
+    "quantityInput": ".single_product_qty input",
+    "addToCart": ".single_product_add_to_cart"
   },
   "checkout": {
-    "url": null,
-    "urlTemplate": "https://dropshipping48017.mohasagor.com/checkout?product={productId}&quantity={qty}",
+    "url": "https://dropshipping48017.mohasagor.com/checkout",
+    "urlTemplate": null,
     "name": "role=textbox[name=/name|নাম/i]",
     "phone": "role=textbox[name=/phone|mobile|ফোন|মোবাইল/i]",
     "address": "role=textbox[name=\"Full Address\"]",

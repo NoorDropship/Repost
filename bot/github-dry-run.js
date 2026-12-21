@@ -55,37 +55,31 @@ async function discoverBanglashoppers() {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
   const page = await context.newPage();
+  const urls = [
+    banglashoppersProduct,
+    'https://www.banglashoppers.com/3w-clinic-anti-wrinkle-sanil-eye-cream-40-ml.html',
+    'https://www.banglashoppers.com/3w-clinic-avocado-cleansing-foam-100ml.html'
+  ];
   try {
-    await page.goto(banglashoppersProduct, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForTimeout(3000);
-    const box = page.locator('#pdp-buy-box');
-    log.info(`Banglashoppers product box: ${(await box.innerText()).slice(0, 1000)}`);
-    const addToCart = box.locator('button').filter({ hasText: /add to cart/i }).first();
-    if (await addToCart.count() && await addToCart.isEnabled()) {
-      await addToCart.click();
-      await page.waitForTimeout(3000);
-      log.info('Banglashoppers Add to Cart clicked for dry-run inspection only');
-    } else {
-      log.warn('Banglashoppers Add to Cart was not enabled');
+    let cartReady = false;
+    for (const url of urls) {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await page.waitForTimeout(2500);
+      const box = page.locator('#pdp-buy-box');
+      if (!await box.count()) continue;
+      const addToCart = box.locator('button').filter({ hasText: /add to cart/i }).first();
+      if (await addToCart.count() && await addToCart.isEnabled()) {
+        await addToCart.click();
+        await page.waitForTimeout(2500);
+        cartReady = true;
+        log.info(`Banglashoppers Add to Cart clicked for dry-run inspection only: ${url}`);
+        break;
+      }
     }
+    if (!cartReady) throw new Error('No enabled Banglashoppers product buy box found');
     await page.goto('https://www.banglashoppers.com/checkout/', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForTimeout(3000);
     log.info(`Banglashoppers checkout URL: ${page.url()}`);
-    const fields = await page.locator('input, textarea, select, button').evaluateAll((elements) => elements.map((element) => ({
-      tag: element.tagName,
-      type: element.getAttribute('type'),
-      name: element.getAttribute('name'),
-      id: element.id,
-      placeholder: element.getAttribute('placeholder'),
-      aria: element.getAttribute('aria-label'),
-      text: (element.innerText || '').trim().slice(0, 100)
-    })));
-    log.info(`Banglashoppers checkout fields: ${JSON.stringify(fields)}`);
-    const forms = await page.locator('form').evaluateAll((elements) => elements.map((element) => ({
-      action: element.getAttribute('action'),
-      html: element.outerHTML.slice(0, 12000)
-    })));
-    log.info(`Banglashoppers checkout forms: ${JSON.stringify(forms)}`);
     await page.locator('#shipping-fullName').fill('Dry Run');
     await page.locator('#shipping-phone').fill('000000000');
     await page.locator('#shipping-street0').fill('Dry Run Address');
@@ -93,10 +87,12 @@ async function discoverBanglashoppers() {
       const button = page.locator(selector);
       await button.waitFor({ state: 'visible', timeout: 15000 });
       await button.click();
-      const option = page.locator('[role="option"]:visible').first();
-      await option.waitFor({ state: 'visible', timeout: 15000 });
-      log.info(`Banglashoppers selected ${selector}: ${await option.innerText()}`);
-      await option.click();
+      await page.waitForTimeout(1000);
+      const options = page.locator('[role="option"]:visible');
+      const count = await options.count();
+      log.info(`Banglashoppers options for ${selector}: ${JSON.stringify(await options.allInnerTexts())}`);
+      if (!count) throw new Error(`No visible options for ${selector}`);
+      await options.first().click();
       await page.waitForTimeout(1500);
     }
     await page.waitForTimeout(3000);
