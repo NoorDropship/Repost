@@ -53,15 +53,15 @@ async function safeClick(page, selector, label) {
  * Every click goes through the recorded selectors; nothing is guessed.
  */
 async function placeOrder(ctx) {
-  const { supplierId, sel, order, dryRun, log, configureCheckout } = ctx;
-  const item = order.items[0] || {};
-  const directUrl = /^https?:\/\//i.test(String(item.url || '')) ? String(item.url) : '';
-  const required = ['product.addToCart', 'checkout.name', 'checkout.phone', 'checkout.address', 'checkout.submitOrder'];
-  if (!directUrl) required.push('productSearchUrlTemplate', 'product.searchInput', 'product.resultLink');
-  requireSelectors(supplierId, sel, required);
+  const { supplierId, sel, order, dryRun, log } = ctx;
+  requireSelectors(supplierId, sel, [
+    'productSearchUrlTemplate', 'product.searchInput', 'product.resultLink', 'product.addToCart',
+    'checkout.name', 'checkout.phone', 'checkout.address', 'checkout.submitOrder'
+  ]);
 
-  const searchUrl = directUrl || String(sel.productSearchUrlTemplate).replace('{query}', encodeURIComponent(item.title || ''));
-  log.info(`[${supplierId}] opening ${directUrl ? 'product' : 'product search'}: ${searchUrl}`);
+  const item = order.items[0]; // v1: first product line; multi-line support comes after this works
+  const searchUrl = String(sel.productSearchUrlTemplate).replace('{query}', encodeURIComponent(item.title));
+  log.info(`[${supplierId}] opening product search: ${searchUrl}`);
   const page = await ctx.context.newPage();
   const pages = [page];
   const safeTitle = String(item.title || '').replace(/["\\]/g, '').trim();
@@ -75,17 +75,14 @@ async function placeOrder(ctx) {
   };
   try {
     await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    log.info(`[${supplierId}] product page: ${page.url()}`);
 
-    let work = page;
-    if (!directUrl) {
-      await safeFill(page, sel.product.searchInput, item.title, 'search');
-      await page.keyboard.press('Enter');
-      await page.waitForLoadState('domcontentloaded');
-      const resultSel = String(sel.product.resultLink).replace('{title}', safeTitle);
-      work = await clickFollow(page, resultSel, 'result');
-      try { await work.waitForLoadState('domcontentloaded'); } catch (_) {}
-    }
+    await safeFill(page, sel.product.searchInput, item.title, 'search');
+    await page.keyboard.press('Enter');
+    await page.waitForLoadState('domcontentloaded');
+
+    const resultSel = String(sel.product.resultLink).replace('{title}', safeTitle);
+    let work = await clickFollow(page, resultSel, 'result');
+    try { await work.waitForLoadState('domcontentloaded'); } catch (_) {}
 
     if (sel.product.quantityInput) {
       try {
@@ -94,12 +91,7 @@ async function placeOrder(ctx) {
         await qi.fill(String(item.qty || 1));
       } catch (_) { log.warn(`[${supplierId}] quantity input not found — continuing with default qty`); }
     }
-    if (sel.product.buyNow) {
-      work = await clickFollow(work, sel.product.addToCart, 'buy now');
-    } else {
-      work = await clickFollow(work, sel.product.addToCart, 'add to cart');
-    }
-    log.info(`[${supplierId}] after product action: ${work.url()}`);
+    work = await clickFollow(work, sel.product.addToCart, 'add to cart');
     await work.waitForTimeout(1500);
     await shot(work, `${supplierId}-order-${order.id}-cart`);
 
@@ -130,7 +122,6 @@ async function placeOrder(ctx) {
     await safeFill(work, sel.checkout.phone, order.phone, 'phone');
     await safeFill(work, sel.checkout.address, order.address, 'address');
     if (sel.checkout.note && order.note) { try { await safeFill(work, sel.checkout.note, order.note, 'note'); } catch (_) {} }
-    if (configureCheckout) await configureCheckout({ page: work, order, sel, log });
     await shot(work, `${supplierId}-order-${order.id}-form`);
 
     if (dryRun) {
