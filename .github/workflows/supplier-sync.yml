@@ -63,6 +63,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Sync CSV catalogs
         run: node sync-run.js
+      - name: Prepare Mohasagor supplier session
+        if: env.AUTO_ORDER == 'true'
+        run: |
+          if [ -n "$MOHASAGOR_USER" ] && [ -n "$MOHASAGOR_PASS" ]; then
+            LOGIN_USER="$MOHASAGOR_USER" LOGIN_PASS="$MOHASAGOR_PASS" node login-auto.js mohasagor
+          else
+            echo "Mohasagor credentials are not configured; the bot will use any saved session."
+          fi
       - name: Auto-place pending supplier orders
         if: env.AUTO_ORDER == 'true'
         run: node bot.js --once
