@@ -7,6 +7,10 @@ on:
       - vibe/full-supplier-automation-d41541
     paths:
       - 'bot/github-dry-run.js'
+      - 'bot/login-auto.js'
+      - 'bot/bot.js'
+      - 'bot/lib/**'
+      - 'bot/suppliers/**'
       - 'bot/selectors/**'
       - '.github/workflows/supplier-dry-run.yml'
 

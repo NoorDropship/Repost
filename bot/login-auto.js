@@ -82,14 +82,15 @@ try {
     if (still && (await still.isVisible().catch(() => false))) {
       log.err(`Login did NOT complete for ${id} — password field still visible. URL: ${page.url()}`);
       try { await page.screenshot({ path: path.join(__dirname, '..', 'shots', `login-fail-${id}.png`), fullPage: false }); } catch (_) {}
-      process.exit(3);
+      process.exitCode = 3;
+      return;
     }
     log.info(`Login OK for ${id} — session saved (URL: ${page.url()})`);
-    process.exit(0);
+    return;
   } catch (e) {
     log.err(`login-auto failed for ${id}: ${e && e.message}`);
     try { await page.screenshot({ path: path.join(__dirname, '..', 'shots', `login-fail-${id}.png`), fullPage: false }); } catch (_) {}
-    process.exit(3);
+    process.exitCode = 3;
   } finally {
     await context.close().catch(() => {});
   }
