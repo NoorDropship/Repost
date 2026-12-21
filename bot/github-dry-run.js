@@ -7,6 +7,7 @@ const suppliers = require('./suppliers');
 
 const banglashoppersProduct = 'https://www.banglashoppers.com/3w-clinic-intensive-uv-sunstick-balm-spf-50-pa-10g.html';
 const mohasagorProduct = 'Sabr Square Arabic Numerals Analogue Watch Silicone Strap';
+const mohasagorProductUrl = 'https://mohasagor.com/shop/dropshipping48017/product/sabr-square-arabic-numerals-analogue-watch-silicone-strap-13332?o=1';
 
 function selectorsFor(supplierId) {
   return JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors', `${supplierId}.json`), 'utf8'));
@@ -32,7 +33,7 @@ async function runSupplier(supplierId) {
       throw new Error(`${supplierId} login is required`);
     }
     const item = supplierId === 'mohasagor'
-      ? { title: process.env.TEST_PRODUCT_TITLE || mohasagorProduct, qty: 1 }
+      ? { title: process.env.TEST_PRODUCT_TITLE || mohasagorProduct, url: mohasagorProductUrl, qty: 1 }
       : { title: '3W Clinic Intensive UV Sunstick Balm', url: banglashoppersProduct, qty: 1 };
     const result = await supplier.placeOrder({
       context,
@@ -85,6 +86,21 @@ async function discoverBanglashoppers() {
       html: element.outerHTML.slice(0, 12000)
     })));
     log.info(`Banglashoppers checkout forms: ${JSON.stringify(forms)}`);
+    await page.locator('#shipping-fullName').fill('Dry Run');
+    await page.locator('#shipping-phone').fill('000000000');
+    await page.locator('#shipping-street0').fill('Dry Run Address');
+    for (const selector of ['#shipping-region', '#shipping-city', '#shipping-thana']) {
+      const button = page.locator(selector);
+      await button.waitFor({ state: 'visible', timeout: 15000 });
+      await button.click();
+      const option = page.locator('[role="option"]:visible').first();
+      await option.waitFor({ state: 'visible', timeout: 15000 });
+      log.info(`Banglashoppers selected ${selector}: ${await option.innerText()}`);
+      await option.click();
+      await page.waitForTimeout(1500);
+    }
+    await page.waitForTimeout(3000);
+    log.info(`Banglashoppers checkout after location: ${(await page.locator('body').innerText()).slice(0, 16000)}`);
   } finally {
     await browser.close();
   }

@@ -18,6 +18,7 @@ const log = require('./lib/log');
 const { mapOrder, missingFields } = require('./lib/map-order');
 const { launch, shot } = require('./lib/browser');
 const suppliers = require('./suppliers/index');
+const { findSupplierUrl } = require('./lib/supplier-catalog');
 const fs = require('fs');
 const path = require('path');
 
@@ -115,6 +116,12 @@ async function processOrder(sb, raw) {
     log.warn(`order ${order.id} is incomplete (${miss.join(', ')}) — NOT sending. Fix the order or extend lib/map-order.js.`);
     await markOrder(sb, order.id, { supplier_status: 'error', supplier_note: 'incomplete order: ' + miss.join(', ') });
     return;
+  }
+
+  for (const item of order.items) {
+    if (!item.url) {
+      try { item.url = findSupplierUrl(supplierId, item.title) || ''; } catch (error) { log.warn(`Could not resolve supplier URL for ${item.title}: ${error.message}`); }
+    }
   }
 
   const sel = selectors(supplierId);
