@@ -2,6 +2,13 @@ name: supplier-dry-run
 
 on:
   workflow_dispatch: {}
+  push:
+    branches:
+      - vibe/full-supplier-automation-d41541
+    paths:
+      - 'bot/github-dry-run.js'
+      - 'bot/selectors/**'
+      - '.github/workflows/supplier-dry-run.yml'
 
 jobs:
   mohasagor:
