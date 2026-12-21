@@ -177,9 +177,12 @@ async function readStatuses(ctx) {
 async function needsLogin(ctx, sel) {
   const page = await ctx.context.newPage();
   try {
-    await page.goto(sel.loginUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.goto(sel.sessionCheckUrl || sel.loginUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const url = page.url();
-    return url.includes('login') || url.includes('signin') || url.includes('auth');
+    if (url.includes('login') || url.includes('signin') || url.includes('auth')) return true;
+    if (!sel.sessionCheckUrl) return false;
+    const password = page.locator('input[type="password"]').first();
+    return await password.count() > 0 && await password.isVisible().catch(() => false);
   } catch (_) { return false; } finally { await page.close().catch(() => {}); }
 }
 
