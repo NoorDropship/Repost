@@ -75,6 +75,7 @@ async function placeOrder(ctx) {
   };
   try {
     await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    log.info(`[${supplierId}] product page: ${page.url()}`);
 
     let work = page;
     if (!directUrl) {
@@ -93,7 +94,12 @@ async function placeOrder(ctx) {
         await qi.fill(String(item.qty || 1));
       } catch (_) { log.warn(`[${supplierId}] quantity input not found — continuing with default qty`); }
     }
-    work = await clickFollow(work, sel.product.addToCart, 'add to cart');
+    if (sel.product.buyNow) {
+      work = await clickFollow(work, sel.product.addToCart, 'buy now');
+    } else {
+      work = await clickFollow(work, sel.product.addToCart, 'add to cart');
+    }
+    log.info(`[${supplierId}] after product action: ${work.url()}`);
     await work.waitForTimeout(1500);
     await shot(work, `${supplierId}-order-${order.id}-cart`);
 

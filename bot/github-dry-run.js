@@ -96,6 +96,7 @@ async function discoverBanglashoppers() {
       await page.waitForTimeout(1500);
     }
     await page.waitForTimeout(3000);
+    log.info(`Banglashoppers checkout after location URL: ${page.url()}`);
     log.info(`Banglashoppers checkout after location: ${(await page.locator('body').innerText()).slice(0, 16000)}`);
   } finally {
     await browser.close();

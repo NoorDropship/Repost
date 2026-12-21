@@ -8,7 +8,8 @@
     "searchInput": "role=textbox[name=\"Search here...\"]",
     "resultLink": "role=link[name*=\"{title}\"]",
     "quantityInput": ".single_product_qty input",
-    "addToCart": ".single_product_add_to_cart"
+    "addToCart": ".single_product_buy_now_btn_link",
+    "buyNow": true
   },
   "checkout": {
     "url": "https://dropshipping48017.mohasagor.com/checkout",
