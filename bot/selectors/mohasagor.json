@@ -1,6 +1,7 @@
 {
   "_doc": "Selectors for mohasagor.com. Filled from the user's Codegen recording + the checkout page evidence (dropshipping48017.mohasagor.com/checkout?product=9805&quantity=2). The {title} in resultLink is replaced with the order's product title by the bot; checkout.urlTemplate builds the direct checkout URL from the product id found on the page. If the dry run shows a wrong click, fix the matching field here.",
   "loginUrl": "https://mohasagor.com/login",
+  "sessionCheckUrl": "https://mohasagor.com/dropshipper/dashboard",
   "orderPanelUrl": null,
   "productSearchUrlTemplate": "https://mohasagor.com/",
   "product": {
