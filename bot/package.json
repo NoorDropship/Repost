@@ -13,6 +13,8 @@
     "codegen:mohasagor": "npx playwright codegen --output recorded-mohasagor.js https://mohasagor.com",
     "codegen:azan": "npx playwright codegen --output recorded-azan.js https://azanwholesale.com",
     "codegen:banglashoppers": "npx playwright codegen --output recorded-banglashoppers.js https://www.banglashoppers.com",
+    "dry:banglashoppers": "node inspect-banglashoppers.js",
+    "test:dry-run": "node --test inspect-banglashoppers.test.js",
     "scrape": "node scraper.js",
     "restore": "node restore.js",
     "cleanup": "node cleanup.js",
