@@ -1,10 +1,8 @@
-# supplier-sync — imports the committed supplier CSV catalogs every 15 minutes
+# supplier-sync — previews the committed supplier CSV catalogs every 15 minutes
 # on GitHub's computers (the user's laptop can be off).
 #
-#   - CSV-only mode; the full browser crawl runs in supplier-crawl.yml
-#   - also runs the pending-order bot after the import
-#   - upserts by title into the catalog store ONLY: adds new products,
-#     updates matching ones, never deletes, never touches user stores
+#   - CSV-only, dry-run mode; no orders and no database writes
+#   - the full browser crawl runs separately in supplier-crawl.yml
 name: supplier-sync
 
 on:
@@ -32,26 +30,11 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-      MOHASAGOR_USER: ${{ secrets.MOHASAGOR_USER }}
-      MOHASAGOR_PASS: ${{ secrets.MOHASAGOR_PASS }}
-      AZAN_USER: ${{ secrets.AZAN_USER }}
-      AZAN_PASS: ${{ secrets.AZAN_PASS }}
-      # r121: dropshipping.com.bd OFFICIAL reseller API (Mohasagor Group).
-      # API credentials must be stored as repository secrets.
-      DROPSHIPPING_API_KEY: ${{ secrets.DROPSHIPPING_API_KEY }}
-      DROPSHIPPING_API_SECRET: ${{ secrets.DROPSHIPPING_API_SECRET }}
-      DROPSHIPPING_RESELLER_ID: ${{ secrets.DROPSHIPPING_RESELLER_ID || '47796' }}
-      DRY_RUN: 'false'
+      DRY_RUN: 'true'
       SYNC_MODE: 'csv'
       SYNC_STOCK: 'false'
       STORE_SLUG: catalog
       PRICE_MARKUP_PERCENT: '10'
-      # r140: automatic COD ordering — the bot places eligible COD orders with
-      # the supplier. Non-COD legacy orders remain on manual review.
-      # Flip AUTO_ORDER to 'false' to stop automation.
-      AUTO_ORDER: 'true'
-      TRIGGER_STAGES: 'Hub Processing (Dokkanio),New Order'
-      DEFAULT_SUPPLIER: mohasagor
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,10 +42,5 @@ jobs:
           node-version: '22'
       - name: Install bot dependencies
         run: npm install
-      - name: Install Playwright Chromium (with system deps)
-        run: npx playwright install --with-deps chromium
-      - name: Sync CSV catalogs
+      - name: Preview CSV catalogs
         run: node sync-run.js
-      - name: Auto-place pending supplier orders
-        if: env.AUTO_ORDER == 'true'
-        run: node bot.js --once
