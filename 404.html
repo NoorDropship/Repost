@@ -3030,375 +3030,6 @@
         }
       }
     </style>
-    <style id="dkAppUnslop">
-      :root {
-        --dk-app-bg: #f7f4ee;
-        --dk-app-surface: #fdfbf7;
-        --dk-app-raised: #efe9df;
-        --dk-app-text: #1f1b16;
-        --dk-app-secondary: #5e554a;
-        --dk-app-muted: #7b7266;
-        --dk-app-border: rgba(31, 27, 22, 0.12);
-        --dk-app-accent: #1f5b4a;
-        --dk-app-accent-hover: #174638;
-        --dk-app-danger: #b42318;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) {
-        background: var(--dk-app-bg) !important;
-        color: var(--dk-app-text) !important;
-        font-family: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin).dash-bg {
-        background: var(--dk-app-bg) !important;
-        background-image: none !important;
-        color: var(--dk-app-text) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash > div.pointer-events-none.fixed {
-        display: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.glass-card, .glass-side) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 12px !important;
-        box-shadow: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(h1, h2, h3, h4) {
-        color: var(--dk-app-text) !important;
-        font-weight: 600 !important;
-        letter-spacing: -0.01em !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.font-extrabold, .font-black) {
-        font-weight: 600 !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.uppercase, .tracking-widest, .tracking-wider) {
-        letter-spacing: 0 !important;
-        text-transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) button {
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        font-weight: 600 !important;
-        letter-spacing: 0 !important;
-        text-transform: none !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700) {
-        background: var(--dk-app-accent) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-accent) !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        color: #ffffff !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700):hover {
-        background: var(--dk-app-accent-hover) !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.dash-btn-soft, .dash-btn-soft:hover) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        color: var(--dk-app-text) !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-btn-soft:hover {
-        background: var(--dk-app-raised) !important;
-        border-color: var(--dk-app-border) !important;
-        color: var(--dk-app-text) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(button, a, [role='button']):active {
-        background: var(--dk-app-raised) !important;
-        border-color: var(--dk-app-border) !important;
-        box-shadow: none !important;
-        color: var(--dk-app-text) !important;
-        filter: none !important;
-        opacity: 1 !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-nav-active,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-nav-active:hover {
-        background: var(--dk-app-raised) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-border) !important;
-        box-shadow: none !important;
-        color: var(--dk-app-accent) !important;
-        font-weight: 600 !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border-right: 1px solid var(--dk-app-border) !important;
-        box-shadow: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .mt-auto > div {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        box-shadow: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .nav-i:hover,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side button:hover {
-        background: var(--dk-app-raised) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.text-slate-400, .text-slate-500, .text-slate-600) {
-        color: var(--dk-app-secondary) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.text-slate-700, .text-slate-800, .text-slate-900) {
-        color: var(--dk-app-text) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.text-blue-700, .text-blue-800, .text-indigo-600, .text-indigo-700, .text-emerald-600, .text-emerald-700, .text-emerald-800) {
-        color: var(--dk-app-accent) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.text-red-600, .text-red-700, .text-rose-600) {
-        color: var(--dk-app-danger) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.bg-blue-50, .bg-blue-100, .bg-indigo-50, .bg-indigo-100, .bg-sky-50, .bg-sky-100, .bg-emerald-50, .bg-emerald-100, .bg-amber-50, .bg-amber-100, .bg-rose-50, .bg-red-50) {
-        background: var(--dk-app-raised) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.bg-red-100, .bg-rose-100) {
-        background: #f9e8e6 !important;
-        color: var(--dk-app-danger) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.border-slate-200, .border-slate-300, .border-sky-200, .border-blue-200, .border-indigo-200, .border-emerald-200, .border-amber-200, .border-rose-200) {
-        border-color: var(--dk-app-border) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-app-accent) !important;
-        color: var(--dk-app-accent) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(input:not([type='checkbox']):not([type='file']):not([type='hidden']), select, textarea) {
-        -webkit-appearance: none !important;
-        appearance: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        color: var(--dk-app-text) !important;
-        outline: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(input, select, textarea):focus {
-        border-color: var(--dk-app-accent) !important;
-        box-shadow: 0 0 0 2px rgba(31, 91, 74, 0.14) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(input, textarea)::placeholder {
-        color: var(--dk-app-muted) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) input[type='checkbox'] {
-        accent-color: var(--dk-app-accent) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#dkShopCards, #adminStats, #myStoreGrid) > div,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dashGrid article,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #ticketList > button {
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 12px !important;
-        box-shadow: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#dashGrid article, #myStoreGrid > div, #ticketList > button):hover {
-        box-shadow: none !important;
-        transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #adminStats > div > span:last-child:empty {
-        display: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) table,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) thead,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) tbody,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) tr,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) th,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) td {
-        border-color: var(--dk-app-border) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) thead {
-        background: var(--dk-app-raised) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) th {
-        color: var(--dk-app-secondary) !important;
-        font-weight: 600 !important;
-        letter-spacing: 0 !important;
-        text-transform: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) tbody tr:hover {
-        background: var(--dk-app-raised) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.view.active, .panel-anim, .animate-pulse, .animate-bounce, .animate-spin) {
-        animation: none !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dkLineChart {
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 10px !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dkLineChart svg text {
-        fill: var(--dk-app-muted) !important;
-        font-family: inherit !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) .dashboard-main-content {
-        background: transparent !important;
-        padding: 24px !important;
-      }
-      body:has(#view-admin.active):not(.store-editor-overlay-open) > header {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border-bottom: 1px solid var(--dk-app-border) !important;
-      }
-      body:has(#view-admin.active):not(.store-editor-overlay-open) > header .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-app-accent) !important;
-        color: var(--dk-app-accent) !important;
-      }
-      body:has(#view-admin.active):not(.store-editor-overlay-open) > header .grad {
-        background: var(--dk-app-accent) !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        color: #ffffff !important;
-      }
-      body:has(#view-admin.active):not(.store-editor-overlay-open) > header #nav a {
-        color: var(--dk-app-secondary) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: rgba(31, 27, 22, 0.45) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) > div {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 12px !important;
-        box-shadow: 0 12px 32px rgba(31, 27, 22, 0.12) !important;
-        color: var(--dk-app-text) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) #aiBox {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 12px !important;
-        box-shadow: 0 12px 32px rgba(31, 27, 22, 0.12) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(h1, h2, h3, h4) {
-        color: var(--dk-app-text) !important;
-        font-weight: 600 !important;
-        letter-spacing: -0.01em !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) button {
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        font-weight: 600 !important;
-        letter-spacing: 0 !important;
-        text-transform: none !important;
-        transform: none !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700) {
-        background: var(--dk-app-accent) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-accent) !important;
-        box-shadow: none !important;
-        color: #ffffff !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700):hover {
-        background: var(--dk-app-accent-hover) !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.dash-btn-soft, .dash-btn-soft:hover) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-border) !important;
-        box-shadow: none !important;
-        color: var(--dk-app-text) !important;
-        filter: none !important;
-        transform: none !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.text-slate-400, .text-slate-500, .text-slate-600) {
-        color: var(--dk-app-secondary) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.text-slate-700, .text-slate-800, .text-slate-900) {
-        color: var(--dk-app-text) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.text-blue-700, .text-blue-800, .text-indigo-600, .text-indigo-700, .text-emerald-600, .text-emerald-700, .text-emerald-800) {
-        color: var(--dk-app-accent) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.bg-slate-50, .bg-slate-100, .bg-blue-50, .bg-blue-100, .bg-emerald-50, .bg-emerald-100, .bg-amber-50, .bg-amber-100, .bg-rose-50) {
-        background: var(--dk-app-raised) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.border-slate-200, .border-slate-300, .border-sky-200, .border-white) {
-        border-color: var(--dk-app-border) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-app-accent) !important;
-        color: var(--dk-app-accent) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(input:not([type='checkbox']):not([type='file']):not([type='hidden']), select, textarea) {
-        -webkit-appearance: none !important;
-        appearance: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 8px !important;
-        box-shadow: none !important;
-        color: var(--dk-app-text) !important;
-        outline: none !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(input, select, textarea):focus {
-        border-color: var(--dk-app-accent) !important;
-        box-shadow: 0 0 0 2px rgba(31, 91, 74, 0.14) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(input, textarea)::placeholder {
-        color: var(--dk-app-muted) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) #aiBox :is(#aiQuick, #aiMessages, #aiForm) {
-        background: var(--dk-app-surface) !important;
-        border-color: var(--dk-app-border) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) [class*='backdrop-blur'],
-      body:has(#view-admin.active):not(.store-editor-overlay-open) :is(#view-dash, #view-admin) [class*='backdrop-blur'],
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) [class*='backdrop-blur'] {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-      }
-      @media (max-width: 767px) {
-        body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) .dashboard-main-content {
-          padding: 16px !important;
-        }
-        body:has(#view-admin.active):not(.store-editor-overlay-open) #view-admin {
-          padding: 16px !important;
-        }
-        body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) > div {
-          padding: 20px !important;
-        }
-      }
-    </style>
   </head>
 
   <body>
@@ -3657,7 +3288,7 @@
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs text-slate-500 font-medium truncate"><span data-i18n="welcomeBack">Welcome back</span>, <b id="topUName" class="text-slate-800">Seller</b></p>
-                  <p class="text-[10px] sm:text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 truncate"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span id="hubStatusText">Dokkanio Dhaka Hub • Realtime Live</span></p>
+                  <p class="text-[10px] sm:text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5 truncate"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span><span id="hubStatusText">Dokkanio Dhaka Hub • Realtime Live</span></p>
                 </div>
               </div>
               <div class="dashboard-topbar-actions flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -3692,7 +3323,7 @@
             <!-- ===== PANEL: OVERVIEW ===== -->
             <div id="panel-dash" class="panel-anim w-full min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-2.5">
-                <h2 data-i18n="overviewTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">Overview</h2>
+                <h2 data-i18n="overviewTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">📊 Overview</h2>
               </div>
 
                             <!-- r185: Shopify-style analytics -->
@@ -3704,7 +3335,7 @@
                       <option value="30" selected>Last 30 days</option>
                       <option value="90">Last 90 days</option>
                     </select>
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-full bg-blue-50 text-blue-700 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>Live</span>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-full bg-blue-50 text-blue-700 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>Live View</span>
                   </div>
                   <span id="chartGrowthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0%</span>
                 </div>
@@ -3717,7 +3348,7 @@
                   </div>
                 </div>
               </div>
-              <p class="mt-10 text-center text-[11px] tracking-widest text-slate-400">Dokkanio · Realtime analytics</p>
+              <p class="mt-10 text-center text-[11px] tracking-widest text-slate-400">DOKKANIO • SUPABASE REALTIME POWERED</p>
             </div>
 
             <!-- ===== PANEL: STORE EDITOR (DOKKANIO STUDIO V6 - PRISTINE + UNDO + PICTURES + DASHBOARD BTN, NO LEGACY EDITS) ===== -->
@@ -3856,7 +3487,7 @@
               <h2 data-i18n="noticeTitle" class="text-base sm:text-lg font-extrabold tracking-widest uppercase">Hub Notices &amp; Updates</h2>
               <div class="mt-5 space-y-4 max-w-3xl">
                 <div class="glass-card rounded-2xl p-5">
-                  <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold px-2.5 py-1 rounded-full dash-btn-primary">New</span><span class="text-xs text-slate-500">Live</span></div>
+                  <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold px-2.5 py-1 rounded-full dash-btn-primary">NEW</span><span class="text-xs text-slate-500">Live</span></div>
                   <h3 class="mt-3 font-bold text-base">Shopify-Style Theme Studio &amp; Synced Profit Analytics Live</h3>
                   <p class="mt-1.5 text-sm text-slate-600">Explore 10 curated storefront themes including Transparent Glass, Spice &amp; Bold, Sense Minimal, Aesthetic Cozy, and Cool &amp; Sleek—plus real-time synced 7-day sales charts starting cleanly from ৳0.</p>
                 </div>
@@ -3913,19 +3544,19 @@
             <div class="flex items-center gap-3">
               <span class="w-10 h-10 rounded-xl dash-btn-primary flex items-center justify-center font-extrabold text-lg"></span>
               <div>
-                <h1 class="text-lg sm:text-xl font-extrabold">Dokkanio admin hub</h1>
-                <p class="text-xs text-slate-500">Process orders across seller stores from processing to delivery</p>
+                <h1 class="text-lg sm:text-xl font-extrabold">Dokkanio Admin Hub – Central Fulfillment</h1>
+                <p class="text-xs text-slate-500">Process all incoming orders across all seller stores (Hub Processing → Packed → Shipped → Delivered)</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="loadAdminOrders()" class="dash-btn-soft font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">Refresh orders</button>
-              <button onclick="showView('landing')" class="dash-btn-primary font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">Exit admin</button>
+              <button onclick="loadAdminOrders()" class="dash-btn-soft font-bold px-4 py-2 rounded-xl text-xs sm:text-sm"> Refresh Supabase</button>
+              <button onclick="showView('landing')" class="dash-btn-primary font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">Exit Admin</button>
             </div>
           </div>
           <div id="adminStats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
           <div class="glass-card rounded-2xl overflow-x-auto">
             <div class="p-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-extrabold text-sm uppercase tracking-wider">All store orders</h2>
+              <h2 class="font-extrabold text-sm uppercase tracking-wider">All Store Orders</h2>
               <input id="adminOrderSearch" type="search" placeholder="Search order number, customer, or product" aria-label="Search admin orders" oninput="renderAdminTable()" class="min-w-[220px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold">
               <select id="adminFilterStatus" onchange="renderAdminTable()" class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold">
                 <option value="All">All Fulfillment Stages</option>
@@ -4010,10 +3641,10 @@
         <button onclick="toggleAI()" class="text-white/90 hover:text-white text-xl leading-none px-1" aria-label="Close AI">×</button>
       </div>
       <div id="aiQuick" class="px-3 py-2 bg-white/70 border-b border-slate-200/70 flex flex-wrap gap-1.5">
-        <button type="button" onclick="askAIQuick('ticket')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">Create a ticket</button>
-        <button type="button" onclick="askAIQuick('setup')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">Store setup</button>
-        <button type="button" onclick="askAIQuick('pay')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">COD &amp; delivery</button>
-        <button type="button" onclick="askAIQuick('stuck')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">Site not updating?</button>
+        <button type="button" onclick="askAIQuick('ticket')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">🎫 Create a Ticket</button>
+        <button type="button" onclick="askAIQuick('setup')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">🛠 Store Setup</button>
+        <button type="button" onclick="askAIQuick('pay')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">💳 COD &amp; Delivery</button>
+        <button type="button" onclick="askAIQuick('stuck')" class="dash-btn-soft text-[11px] font-bold px-2.5 py-1 rounded-full">🔄 Site Not Updating?</button>
       </div>
       <div id="aiMessages" class="p-3.5 space-y-3 h-64 sm:h-72 overflow-y-auto bg-white/55 text-sm"></div>
       <form id="aiForm" class="p-2.5 bg-white/85 border-t border-slate-200/80 flex gap-2">
@@ -4026,12 +3657,12 @@
     <div id="shopSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target===this)closeShopSyncModal()">
       <div class="bg-white/95 backdrop-blur-xl rounded-3xl w-full max-w-lg p-6 shadow-2xl max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="text-lg font-extrabold">Add to Shopify / WooCommerce</h3><button onclick="closeShopSyncModal()" class="text-2xl leading-none">×</button>
+          <h3 class="text-lg font-extrabold">🛍️ Add to Shopify / WooCommerce</h3><button onclick="closeShopSyncModal()" class="text-2xl leading-none">×</button>
         </div>
         <p class="text-xs text-slate-500 mb-4">Push <b id="syncTargetName">All Store Products</b> directly to your Shopify or WooCommerce store, or download a 1-click import CSV.</p>
         <div class="grid grid-cols-2 gap-2 mb-4 text-xs font-bold">
-          <button type="button" id="syncTabShopify" onclick="setSyncPlatform('shopify')" class="dash-btn-primary py-2.5 rounded-xl">Shopify</button>
-          <button type="button" id="syncTabWoo" onclick="setSyncPlatform('woo')" class="dash-btn-soft py-2.5 rounded-xl">WooCommerce</button>
+          <button type="button" id="syncTabShopify" onclick="setSyncPlatform('shopify')" class="dash-btn-primary py-2.5 rounded-xl">🟢 Shopify</button>
+          <button type="button" id="syncTabWoo" onclick="setSyncPlatform('woo')" class="dash-btn-soft py-2.5 rounded-xl">🟣 WooCommerce</button>
         </div>
         <form id="shopSyncForm" class="space-y-3">
           <div id="syncUrlWrap"><label class="block text-xs font-bold text-slate-600 mb-1" id="syncUrlLabel">Shopify Store Domain</label><input id="syncStoreUrl" placeholder="https://yourstore.myshopify.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></div>
@@ -4040,11 +3671,11 @@
             <div><label class="block text-xs font-bold text-slate-600 mb-1">Consumer Key (ck_...)</label><input id="syncWooCk" placeholder="ck_xxxxxxxx" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></div>
             <div><label class="block text-xs font-bold text-slate-600 mb-1">Consumer Secret (cs_...)</label><input id="syncWooCs" placeholder="cs_xxxxxxxx" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></div>
           </div>
-          <button type="submit" id="syncSubmitBtn" class="dash-btn-primary font-bold w-full py-2.5 rounded-xl text-sm">Push products via API</button>
+          <button type="submit" id="syncSubmitBtn" class="dash-btn-primary font-bold w-full py-2.5 rounded-xl text-sm">🚀 Push Products via API</button>
         </form>
         <div class="mt-4 pt-4 border-t border-slate-200 flex flex-wrap gap-2">
-          <button type="button" onclick="exportPlatformCSV('shopify')" class="flex-1 dash-btn-soft font-bold py-2 px-3 rounded-xl text-xs">Download Shopify CSV</button>
-          <button type="button" onclick="exportPlatformCSV('woo')" class="flex-1 dash-btn-soft font-bold py-2 px-3 rounded-xl text-xs">Download WooCommerce CSV</button>
+          <button type="button" onclick="exportPlatformCSV('shopify')" class="flex-1 dash-btn-soft font-bold py-2 px-3 rounded-xl text-xs">⬇️ Download Shopify CSV</button>
+          <button type="button" onclick="exportPlatformCSV('woo')" class="flex-1 dash-btn-soft font-bold py-2 px-3 rounded-xl text-xs">⬇️ Download WooCommerce CSV</button>
         </div>
       </div>
     </div>
@@ -4071,7 +3702,7 @@
     <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target===this)closeAdminModal()">
       <div class="bg-white/95 backdrop-blur-xl rounded-3xl w-full max-w-md p-6 shadow-2xl" role="dialog" aria-modal="true">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-extrabold">Dokkanio admin login</h3><button onclick="closeAdminModal()" class="text-2xl leading-none">×</button>
+          <h3 class="text-lg font-extrabold">🛡️ Dokkanio Admin Hub Login</h3><button onclick="closeAdminModal()" class="text-2xl leading-none">×</button>
         </div>
         <form id="adminLoginForm" class="space-y-3">
           <input id="admEmail" type="email" required placeholder="Admin Email" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
@@ -4098,7 +3729,7 @@
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <label class="block text-xs font-bold text-slate-600">Product Photo (Upload to Supabase <code>store-images</code> or URL)</label>
             <input id="pmImgUrlInp" placeholder="https://... image URL" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer dash-btn-soft px-3 py-1.5 rounded-lg text-xs font-bold">Upload photo <input type="file" accept="image/*" class="hidden" onchange="handleProductPhotoUpload(this)"></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer dash-btn-soft px-3 py-1.5 rounded-lg text-xs font-bold">📷 Upload Photo File <input type="file" accept="image/*" class="hidden" onchange="handleProductPhotoUpload(this)"></label>
             <span id="pmUploadStatus" class="text-[11px] text-emerald-600 font-semibold ml-2"></span>
           </div>
           <button class="dash-btn-primary font-bold w-full py-3 rounded-xl">Save Product to Store</button>
@@ -5668,7 +5299,7 @@
       const sugg = sell + dkSellerProfit(cost);
       let saved = false;
       try { saved = (typeof storeProducts !== 'undefined' && Array.isArray(storeProducts)) && storeProducts.some((sp) => String(sp.title || '').trim().toLowerCase() === p.title.trim().toLowerCase()); } catch (_e) {}
-      const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : inDash ? `<div class="w-full h-full grid place-items-center text-slate-400"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>` : `<div class="w-full h-full grid place-items-center text-slate-400"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>`;
+      const img = p.image_url ? `<img src="${p.image_url}" alt="" class="w-full h-full object-cover" loading="lazy">` : inDash ? `<div class="w-full h-full grid place-items-center text-slate-300 text-xl">🛒</div>` : `<div class="w-full h-full grid place-items-center text-slate-400"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>`;
       const cardCls = inDash ? 'glass-card rounded-2xl overflow-hidden flex flex-col min-w-0 hover:-translate-y-0.5' : 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition';
       const saveCls = saved ? 'border border-blue-400 bg-blue-50 text-blue-800' : (inDash ? 'dash-btn-soft' : 'border border-slate-300 text-slate-700');
       return `
@@ -5685,7 +5316,7 @@
               <div class="flex justify-between gap-1"><dt class="text-slate-500">Recommended profit</dt><dd class="font-bold text-emerald-600">${bdt(sugg - sell)}/sale</dd></div>
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
-              <button onclick="dkSupCatImport('${p.id}')" ${stock.available ? '' : 'disabled'} class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock.available ? '' : 'opacity-50 cursor-not-allowed'}">${!stock.available ? 'Out of stock' : saved ? 'In your store' : '1-Click Import'}</button>
+              <button onclick="dkSupCatImport('${p.id}')" ${stock.available ? '' : 'disabled'} class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock.available ? '' : 'opacity-50 cursor-not-allowed'}">${!stock.available ? 'Out of stock' : saved ? 'In your store ✓' : '1-Click Import'}</button>
             </div>
           </div>
         </article>`;
@@ -5720,7 +5351,7 @@
       }
       if (dkSupCatErr) {
         if ($(filtersId)) $(filtersId).innerHTML = '';
-        $(gridId).innerHTML = `<p class="col-span-full text-slate-500">${dkSupCatErr}</p>`;
+        $(gridId).innerHTML = `<p class="col-span-full text-slate-500">${inDash ? '⚠ ' + dkSupCatErr : dkSupCatErr}</p>`;
         return;
       }
       if ($(filtersId)) { /* r103: simple dropdown category picker (like the supplier site) */
@@ -5823,7 +5454,7 @@
         }
         const fresh = rows.filter(function (r) { return !existing.has(dkCsvNorm(r.title)); });
         const dups = rows.length - fresh.length;
-        if (!fresh.length) { toast('All ' + rows.length + ' products are already in your store'); return; }
+        if (!fresh.length) { toast('All ' + rows.length + ' products are already in your store ✓'); return; }
         toast('Uploading ' + fresh.length + ' new product(s)…');
         let done = 0, fails = 0; const newIds = [];
         for (let i = 0; i < fresh.length; i += 100) {
@@ -5947,7 +5578,7 @@
         const sell = Math.max(0, Number(p.price) || 0);
         const sugg = sell + dkSellerProfit(p.price);
         const { data: dup } = await sb.from('products').select('id').eq('store_id', currentStore.id).eq('title', title).maybeSingle();
-        if (dup) { toast('Already in your store'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
+        if (dup) { toast('Already in your store ✓'); renderCatalog(); renderDashCatalog(); return; }        const payload = { store_id: currentStore.id, title, price: sugg, image_url: String(p.image_url || ''), description: await dkSupCatProductDescription(p), category: String(p.category || '').slice(0, 60) };
         dkWithStockFields(payload, p);
         let ins = await sb.from('products').insert([payload]).select('id');
         if (ins.error && /column/i.test(String(ins.error.message || '')) && /category|stock/i.test(String(ins.error.message || ''))) {
@@ -5998,7 +5629,7 @@
             </dl>
             <div class="mt-auto grid gap-1.5 pt-1.5">
               <button onclick="importCatalogProduct(${p.id})" class="${saveCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate">${saved?t('savedStoreBtn'):t('saveStoreBtn')}</button>
-              ${inDash ? `<button onclick="openShopSyncByCatalogId(${p.id})" class="bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 rounded-lg py-1.5 px-2 text-[10px] sm:text-[11px] font-bold truncate">Add to Shopify / Woo</button>` : ""}
+              ${inDash ? `<button onclick="openShopSyncByCatalogId(${p.id})" class="bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 rounded-lg py-1.5 px-2 text-[10px] sm:text-[11px] font-bold truncate">🔗 Add to Shopify / Woo</button>` : ""}
               <button onclick="orderFor(${p.id})" class="${orderCls} rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1">${t('placeOrderBtn')} →</button>
             </div>
           </div>
@@ -6033,8 +5664,8 @@
     function sdsConnected() { const k = sdsKeys(); return !!(k.key && k.secret); }
     function dkSdsRenderBar() {
       const toggle = `<div class="flex flex-wrap items-center gap-2">` +
-        `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">Dokkanio Catalog</button>` +
-        `<button type="button" onclick="dkSdsToggle('sds')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'sds' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">Smart DropShop BD — live API</button>` +
+        `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🏠 Dokkanio Catalog</button>` +
+        `<button type="button" onclick="dkSdsToggle('sds')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'sds' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">🔗 Smart DropShop BD — Live API</button>` +
         `</div>`;
       const publicToggle = `<div class="flex flex-wrap items-center gap-2">` +
         `<button type="button" onclick="dkSdsToggle('dk')" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${sdsSource === 'dk' ? 'grad text-white' : 'bg-white border border-slate-300 text-slate-700'}">Dokkanio Catalog</button>` +
@@ -6053,7 +5684,7 @@
       } catch (_e) {}
     }
     function sdsPanelHTML(publicView = false) {
-      if (sdsLoading) return `<p class="mt-3 text-sm text-slate-500">Loading Smart DropShop BD products…</p>`;
+      if (sdsLoading) return `<p class="mt-3 text-sm text-slate-500">${publicView ? '' : '⏳ '}Loading Smart DropShop BD products…</p>`;
       if (!sdsConnected()) {
         return `<div class="mt-3 glass-card rounded-2xl p-4 max-w-xl">` +
           `<p class="text-xs font-bold uppercase tracking-wide text-slate-500">Connect your Smart DropShop BD account</p>` +
@@ -6062,11 +5693,11 @@
           `<input id="sdsKey" placeholder="X-API-KEY (key_live_…)" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">` +
           `<input id="sdsSecret" type="password" placeholder="X-API-SECRET (sec_live_…)" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">` +
           `</div>` +
-          `<button type="button" onclick="dkSdsConnect()" class="mt-2 grad text-white font-bold px-4 py-2 rounded-xl text-xs">Connect & Fetch Products</button>` +
+          `<button type="button" onclick="dkSdsConnect()" class="mt-2 grad text-white font-bold px-4 py-2 rounded-xl text-xs">${publicView ? '' : '🔗 '}Connect & Fetch Products</button>` +
           (sdsErr ? `<p class="mt-2 text-xs text-red-600">${sdsErr}</p>` : '') +
           `</div>`;
       }
-      return `<p class="mt-3 text-xs text-slate-500">Connected to Smart DropShop BD — ${sdsProducts.length} live products. <button type="button" onclick="dkSdsRefresh()" class="underline font-semibold">Refresh</button>${sdsErr ? ` · <span class="text-red-600">${sdsErr}</span>` : ''}</p>`;
+      return `<p class="mt-3 text-xs text-slate-500">${publicView ? '' : '🟢 '}Connected to Smart DropShop BD — ${sdsProducts.length} live products. <button type="button" onclick="dkSdsRefresh()" class="underline font-semibold">Refresh</button>${sdsErr ? ` · <span class="text-red-600">${sdsErr}</span>` : ''}</p>`;
     }
     async function sdsFetchAll() {
       const { key, secret } = sdsKeys();
@@ -6118,7 +5749,7 @@
       return `<article class="${cardCls}">` +
         `<div class="relative bg-slate-50/70 p-2 h-24 sm:h-28 flex items-center justify-center overflow-hidden">` +
         (thumb ? `<img src="${escapeStoreHTML(thumb)}" alt="${escapeStoreHTML(p.title || '')}" loading="lazy" class="max-h-full object-contain" onerror="this.style.display='none'" />` : '') +
-        `<span class="absolute right-2 top-2 z-10 inline-flex gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold">Live API</span>` +
+        `<span class="absolute right-2 top-2 z-10 inline-flex gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold">🔗 Live API</span>` +
         `</div>` +
         `<div class="p-2.5 sm:p-3 flex flex-col gap-1 flex-1 border-t border-slate-100/80">` +
         `<div class="flex justify-between text-[10px] sm:text-[11px]"><span class="font-bold text-slate-700 truncate">${escapeStoreHTML(String(p.product_id || ''))}</span><span class="text-slate-400 shrink-0">Stock: ${stock}</span></div>` +
@@ -6129,7 +5760,7 @@
         `<div class="flex justify-between gap-1"><dt class="text-slate-500">Your profit</dt><dd class="font-bold text-emerald-600">${bdt(Number(p.partner_commission) || 0)}</dd></div>` +
         `</dl>` +
         `<div class="mt-auto pt-1.5">` +
-        `<button type="button" onclick="importSdsProduct('${escapeStoreHTML(pid)}')" ${stock > 0 ? '' : 'disabled'} class="${saveCls} w-full rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock > 0 ? '' : 'opacity-50 cursor-not-allowed'}">${stock > 0 ? saved ? 'In your store' : 'Import to my store' : 'Out of stock'}</button>` +
+        `<button type="button" onclick="importSdsProduct('${escapeStoreHTML(pid)}')" ${stock > 0 ? '' : 'disabled'} class="${saveCls} w-full rounded-lg py-1.5 px-2 text-[11px] sm:text-xs font-semibold truncate ${stock > 0 ? '' : 'opacity-50 cursor-not-allowed'}">${stock > 0 ? saved ? '✓ In your store' : 'Import to my store' : 'Out of stock'}</button>` +
         `</div></div></article>`;
     }
     async function importSdsProduct(pid) {
@@ -6209,7 +5840,7 @@
       $("syncShopifyWrap").classList.toggle("hidden", !isShop);
       $("syncWooWrap").classList.toggle("hidden", isShop);
       const syncBtn = document.getElementById("syncSubmitBtn");
-      if (syncBtn) syncBtn.textContent = isShop ? "Download Shopify CSV & Import" : "Push products via API";
+      if (syncBtn) syncBtn.textContent = isShop ? "⬇️ Download Shopify CSV & Import" : "🚀 Push Products via API";
     }
 
     if ($('shopSyncForm')) $("shopSyncForm").onsubmit = async e => {
@@ -6592,7 +6223,7 @@
     }
 
     function showRealtimeOrderAlert(o, profitGain) {
-      $("rtAlertTitle").textContent = `New order: ${o.product_title} (${bdt(o.amount)})`;
+      $("rtAlertTitle").textContent = `🎉 New Order: ${o.product_title} (${bdt(o.amount)})`;
       $("rtAlertSub").textContent = profitGain ? `${o.customer_name} • ${o.district} • ${dkOrderPaymentLabel(o)} • +${bdt(profitGain)} Credited to Seller Wallet` : `${o.customer_name} • ${o.district} • ${dkOrderPaymentLabel(o)} • Manual review required`;
       const waPhone = (o.customer_phone || "").replace(/[^0-9]/g, ""),
         intlPhone = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
@@ -7803,9 +7434,9 @@
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2 mt-auto">
-            <button onclick="openProductModal('${p.id}')" class="dash-btn-soft rounded-xl py-1.5 text-xs font-bold">Edit</button>
-            <button onclick="deleteStoreProduct('${p.id}')" class="bg-rose-50 text-rose-600 border border-rose-200 rounded-xl py-1.5 text-xs font-bold">Delete</button>
-            <button onclick="openShopSyncByStoreId('${escapeStoreHTML(String(p.id))}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-1.5 text-xs font-bold">Add to Shopify / WooCommerce</button>
+            <button onclick="openProductModal('${p.id}')" class="dash-btn-soft rounded-xl py-1.5 text-xs font-bold">✏️ Edit</button>
+            <button onclick="deleteStoreProduct('${p.id}')" class="bg-rose-50 text-rose-600 border border-rose-200 rounded-xl py-1.5 text-xs font-bold">🗑️ Delete</button>
+            <button onclick="openShopSyncByStoreId('${escapeStoreHTML(String(p.id))}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-1.5 text-xs font-bold">🛍️ Add to Shopify / WooCommerce</button>
           </div>
         </div>`).join("") + dkMyStorePagerHTML(storeProducts.length) : `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm text-slate-500">No products in your store yet. Click <b>+ Add Product / Bundle</b> or <b>1-Click Import Catalog</b>!</div>`;
     }
@@ -7841,7 +7472,7 @@
       try {
         const url = await uploadToStoreImages(file, "products");
         $("pmImgUrlInp").value = url;
-        $("pmUploadStatus").textContent = "Uploaded to store-images";
+        $("pmUploadStatus").textContent = "Uploaded to store-images ✓";
       } catch (err) {
         const r = new FileReader();
         r.onload = () => {
@@ -9602,7 +9233,7 @@
           ["Sessions", visits.toLocaleString('en-US'), "Store visits", "bg-blue-100/70"],
           ["Total sales", (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales), days + "-day revenue", "bg-emerald-100/70"],
           ["Orders", String(inRange.length), days + "-day orders", "bg-amber-100/70"],
-          ["Returns owed", owe > 0 ? "-" + (typeof bdt === 'function' ? bdt(owe) : 'Tk ' + owe) : (typeof bdt === 'function' ? bdt(0) : 'Tk 0'), "Customer returns \u2022 delivery fee", owe > 0 ? "bg-red-100/70" : "bg-slate-100/70"]
+          ["You Owe (Returns)", owe > 0 ? "-" + (typeof bdt === 'function' ? bdt(owe) : 'Tk ' + owe) : (typeof bdt === 'function' ? bdt(0) : 'Tk 0'), "Customer returns \u2022 delivery fee", owe > 0 ? "bg-red-100/70" : "bg-slate-100/70"]
         ];
         cardsEl.innerHTML = shopCards.map(([l, v, sub, c]) => '<div class="relative min-w-0 glass-card rounded-2xl p-3 sm:p-4 overflow-hidden"><p class="text-[10px] sm:text-[11px] font-bold tracking-wide text-slate-500 uppercase pr-2 truncate">' + l + '</p><p class="mt-1.5 sm:mt-2 text-base sm:text-xl font-extrabold ' + (l.indexOf('Owe') !== -1 && owe > 0 ? 'text-red-600' : 'text-slate-900') + ' truncate">' + v + '</p><p class="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">' + sub + '</p></div>').join("");
         const series = dayList.map(k => ({ k, v: orders.reduce((a, o) => a + (((o.created_at || "").slice(0, 10) === k) ? (Number(o.amount) || 0) : 0), 0) }));
@@ -9630,16 +9261,17 @@
         const baseY = y(Math.min(0, minV)).toFixed(1);
         const areaD = lineD + " L" + C[C.length - 1][0].toFixed(1) + "," + baseY + " L" + C[0][0].toFixed(1) + "," + baseY + " Z";
         const labelEvery = Math.max(1, Math.ceil(series.length / 7));
-        const labels = series.map((s, i) => (i % labelEvery === 0 || i === series.length - 1) ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="9.5" fill="#7b7266" text-anchor="middle">' + s.k.slice(5) + '</text>' : '').join("");
+        const labels = series.map((s, i) => (i % labelEvery === 0 || i === series.length - 1) ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="9.5" fill="#94a3b8" text-anchor="middle">' + s.k.slice(5) + '</text>' : '').join("");
         let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-full" preserveAspectRatio="none">';
-        [0.25, 0.5, 0.75].forEach(f => { const gy = (P + f * (H - 2 * P)).toFixed(1); svg += '<line x1="' + P + '" y1="' + gy + '" x2="' + (W - P) + '" y2="' + gy + '" stroke="#e5ded3" stroke-width="1" vector-effect="non-scaling-stroke"></line>'; });
-        svg += '<line x1="' + P + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(0).toFixed(1) + '" stroke="#b8b0a4" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>';
-        if (owe > 0) svg += '<line x1="' + P + '" y1="' + y(-owe).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(-owe).toFixed(1) + '" stroke="#b42318" stroke-width="1.2" stroke-dasharray="2 5" vector-effect="non-scaling-stroke"></line>';
-        svg += '<path d="' + areaD + '" fill="#1f5b4a" fill-opacity="0.08" stroke="none"></path>';
-        svg += '<path d="' + lineD + '" fill="none" stroke="#1f5b4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>';
+        svg += '<defs><linearGradient id="dkAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22"></stop><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"></stop></linearGradient></defs>';
+        [0.25, 0.5, 0.75].forEach(f => { const gy = (P + f * (H - 2 * P)).toFixed(1); svg += '<line x1="' + P + '" y1="' + gy + '" x2="' + (W - P) + '" y2="' + gy + '" stroke="#eef2f7" stroke-width="1" vector-effect="non-scaling-stroke"></line>'; });
+        svg += '<line x1="' + P + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(0).toFixed(1) + '" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>';
+        if (owe > 0) svg += '<line x1="' + P + '" y1="' + y(-owe).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(-owe).toFixed(1) + '" stroke="#fca5a5" stroke-width="1.2" stroke-dasharray="2 5" vector-effect="non-scaling-stroke"></line>';
+        svg += '<path d="' + areaD + '" fill="url(#dkAreaGrad)" stroke="none"></path>';
+        svg += '<path d="' + lineD + '" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>';
         const lastP = C[C.length - 1], lastS = series[series.length - 1];
-        svg += '<circle cx="' + lastP[0].toFixed(1) + '" cy="' + lastP[1].toFixed(1) + '" r="4" fill="#1f5b4a" stroke="#ffffff" stroke-width="1.5"><title>' + lastS.k + ': ' + bdt(lastS.v) + '</title></circle>';
-        if (owe > 0) svg += '<circle cx="' + x(series.length - 1).toFixed(1) + '" cy="' + y(-owe).toFixed(1) + '" r="4.5" fill="#b42318" stroke="#ffffff" stroke-width="1.5"><title>-' + bdt(owe) + ' \u2022 return charge</title></circle>';
+        svg += '<circle cx="' + lastP[0].toFixed(1) + '" cy="' + lastP[1].toFixed(1) + '" r="4" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>' + lastS.k + ': ' + bdt(lastS.v) + '</title></circle>';
+        if (owe > 0) svg += '<circle cx="' + x(series.length - 1).toFixed(1) + '" cy="' + y(-owe).toFixed(1) + '" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"><title>-' + bdt(owe) + ' \u2022 return charge</title></circle>';
         svg += labels + '</svg>';
         chartEl.innerHTML = svg;
         const badge = $("chartGrowthBadge");
@@ -9676,7 +9308,7 @@
           intl = waPhone.startsWith("88") ? waPhone : "88" + waPhone;
         const waMsg = encodeURIComponent(`Assalamu Alaikum ${o.customer_name}! Your order for ${o.product_title} (${bdt(o.amount)}) is ${o.fulfillment_status}.`);
         return `<tr class="border-t border-slate-200/60 hover:bg-white/60 transition"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${dkOrderNumber(o)}</td><td class="max-w-[180px] truncate">${o.product_title}</td><td class="whitespace-nowrap">${o.customer_name}<br><span class="text-[11px] text-slate-400">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br><span class="font-bold">${dkOrderPaymentLabel(o)}</span> </td><td class="font-semibold">${bdt(o.amount)}</td><td><span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${o.seller_payout_status || 'Credited to Seller Wallet'}</span></td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4 text-right whitespace-nowrap space-x-1"><a href="https://wa.me/${intl}?text=${waMsg}" target="_blank" class="inline-block bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold">WA</a><button onclick="openOrderModal('${o.id}')" class="dash-btn-soft px-2.5 py-1 rounded-lg text-xs font-bold">Details</button></td></tr>`;
-      }).join("") : `<tr><td colspan="8" class="py-10 text-center text-xs font-bold tracking-widest text-slate-400">No orders found</td></tr>`;
+      }).join("") : `<tr><td colspan="8" class="py-10 text-center text-xs font-bold tracking-widest text-slate-400">NO ORDERS FOUND</td></tr>`;
     }
     $("orderSearch").oninput = renderOrdersList;
     $("orderFilter").onchange = renderOrdersList;
@@ -9814,10 +9446,10 @@
         list = adminOrders.filter(o => (f === "All" || o.fulfillment_status === f) && dkOrderMatches(o, q));
       const count = st => adminOrders.filter(o => o.fulfillment_status === st).length;
       $("adminStats").innerHTML = [
-        ["Total hub orders", adminOrders.length, ""],
+        ["Total Hub Orders", adminOrders.length, "📦"],
         ["Hub Processing", count("Hub Processing (Dokkanio)"), "⏳"],
-        ["Packed / shipped", count("Packed") + count("Shipped"), ""],
-        ["Delivered", count("Delivered"), ""]
+        ["Packed / Shipped", count("Packed") + count("Shipped"), "🚚"],
+        ["Delivered", count("Delivered"), "✅"]
       ].map(([l, v, ic]) => `<div class="glass-card rounded-2xl p-4 flex items-center justify-between"><div><p class="text-xs font-bold text-slate-500 uppercase">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div><span class="text-2xl">${ic}</span></div>`).join("");
       $("adminOrdersBody").innerHTML = list.length ? list.map(o => `<tr class="border-t border-slate-200/60"><td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${dkOrderNumber(o)}</td><td class="text-xs font-bold">${o.stores?.store_name || currentStore.store_name}</td><td class="max-w-[160px] truncate">${o.product_title}</td><td><b>${o.customer_name}</b><br><span class="text-xs text-slate-500">${o.customer_phone}</span></td><td class="text-xs">${o.district}<br>${o.address}</td><td class="text-xs font-bold">${dkOrderPaymentLabel(o)}<br><span class="text-slate-400 font-normal"></span></td><td class="font-bold">${bdt(o.amount)}</td><td>${statusBadge(o.fulfillment_status)}</td><td class="px-4"><select onchange="adminUpdateStage('${o.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">${["Hub Processing (Dokkanio)","Packed","Shipped","Delivered","Returned (customer sent back)"].map(st => `<option value="${st}" ${o.fulfillment_status===st?'selected':''}>${st}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400">No orders in Supabase yet.</td></tr>`;
     }
@@ -9890,8 +9522,8 @@
         return;
       }
       const agentCtl = act.escalated
-        ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-700 uppercase tracking-wide">With Agent</span>`
-        : `<button onclick="sendTicketToAgent('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">Send to Agent</button>`;
+        ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-700 uppercase tracking-wide">📨 With Agent</span>`
+        : `<button onclick="sendTicketToAgent('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">📨 Send to Agent</button>`;
       $("ticketThread").innerHTML = `<div class="pb-3 border-b flex justify-between items-center gap-2"><h3 class="font-bold">${act.subject}</h3><div class="flex items-center gap-1.5 shrink-0">${agentCtl}<button onclick="toggleTicketResolved('${act.id}')" class="dash-btn-soft px-3 py-1 rounded-lg text-xs font-bold">${act.status==='Resolved'?'Reopen':'Mark Resolved'}</button></div></div><div class="flex-1 py-4 space-y-2 overflow-y-auto max-h-[260px]">${act.messages.map(m=>`<div class="flex flex-col ${m.sender==='You'?'items-end':(m.sender==='System'?'items-center':'items-start')}"><div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm ${m.sender==='You'?'dash-btn-primary':(m.sender==='System'?'bg-slate-100 text-slate-500 italic':'bg-white border')}"><b>${m.sender}:</b> ${m.text}</div></div>`).join("")}</div><form onsubmit="sendTicketReply(event,'${act.id}')" class="pt-3 border-t flex gap-2"><input id="tkReplyInput" required placeholder="${act.escalated?'Reply (your agent will see this)...':'Ask the Support AI or reply...'}" class="flex-1 bg-white border rounded-xl px-3 py-2 text-xs"><button class="dash-btn-primary px-4 py-2 rounded-xl text-xs font-bold">Send</button></form>`;
     }
 
@@ -9911,7 +9543,7 @@
         if (tk.escalated) {
           tk.messages.push({
             sender: "System",
-            text: "Your message is with our agent — they will reply right here.",
+            text: "📨 Your message is with our agent — they will reply right here.",
             time: "Now"
           });
         } else {
@@ -9934,13 +9566,13 @@
       tk.status = "In Progress";
       tk.messages.push({
         sender: "System",
-        text: "Sent to a human agent — the Dokkanio team will reply right here.",
+        text: "📨 Sent to a human agent — the Dokkanio team will reply right here.",
         time: "Now"
       });
       try { sb.from("tickets").insert({ ticket_id: tk.id, subject: tk.subject, status: tk.status, escalated: true, messages: tk.messages, created_at: new Date().toISOString() }).then(() => {}, () => {}); } catch (_) {}
       dkSaveTickets();
       renderTickets();
-      toast("Ticket " + id + " sent to the Dokkanio team");
+      toast("Ticket " + id + " sent to the Dokkanio team ✅");
     }
 
     /* r82: tickets survive refresh — saved per account in this browser */
@@ -10022,7 +9654,7 @@
     function initAI() {
       aiHistory = [{
         role: "ai",
-        html: user ? `Hello <b>${user.name}</b>! I'm your <b>Dokkanio Support AI</b>. I know every corner of Dokkanio — store setup, products, variations & bundles, payments, domains, orders — and I can file a support ticket for you anytime. What can I help with?` : `Hello! I'm the <b>Dokkanio Support AI</b>. I can guide you through launching and running your Dokkanio store, and file a support ticket to the team for you anytime. What can I help with?`
+        html: user ? `Hello <b>${user.name}</b>! 👋 I'm your <b>Dokkanio Support AI</b>. I know every corner of Dokkanio — store setup, products, variations & bundles, payments, domains, orders — and I can file a support ticket for you anytime. What can I help with?` : `Hello! 👋 I'm the <b>Dokkanio Support AI</b>. I can guide you through launching and running your Dokkanio store, and file a support ticket to the team for you anytime. What can I help with?`
       }];
       renderAI();
     }
@@ -10056,12 +9688,12 @@
       try { panel(map[kind] || 'dash'); } catch (_) {}
     }
     function dkSupportAction(label, kind) {
-      return '<button type="button" onclick="dkSupportGo(\'' + kind + '\')" style="margin-top:8px; display:inline-block; background:#1f5b4a; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:600; cursor:pointer;">' + label + '</button>';
+      return '<button type="button" onclick="dkSupportGo(\'' + kind + '\')" style="margin-top:8px; display:inline-block; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border:none; border-radius:10px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer;">' + label + '</button>';
     }
     function dkSupportStartTicket() {
       dkTicketStep = 1;
       dkTicketSubject = '';
-      aiHistory.push({ role: "ai", html: "Sure! Let's file a support ticket.<br><b>Step 1 of 2:</b> Type a short <b>subject</b> for your ticket (for example: <i>My storefront photo is not showing</i>)." });
+      aiHistory.push({ role: "ai", html: "🎫 Sure! Let's file a support ticket.<br><b>Step 1 of 2:</b> Type a short <b>subject</b> for your ticket (for example: <i>My storefront photo is not showing</i>)." });
       renderAI();
     }
     /* r82: AI brain shared by the (hidden) widget and the support-ticket conversation */
@@ -10091,57 +9723,57 @@
         } catch (_) {}
         try { renderTickets(); } catch (_) {}
         try { toast("Ticket " + id + " created!"); } catch (_) {}
-        reply = "Ticket <b>" + id + "</b> created! I've already answered inside it — and you can press <b>Send to Agent</b> in the ticket anytime for a human. " + B("Open my tickets", "tickets");
+        reply = "✅ Ticket <b>" + id + "</b> created! I've already answered inside it — and you can press <b>📨 Send to Agent</b> in the ticket anytime for a human. " + B("Open my tickets", "tickets");
       } else if (!inTicket && /(create|open|file|new)[^.]*(ticket|complaint|request)|support ticket|^ticket|complaint/i.test(q)) {
         dkSupportStartTicket();
         return;
       } else if (referencedOrder) {
         const supplierStatus = referencedOrder.supplier_status ? ` Supplier status: <b>${dkDetailEscape(referencedOrder.supplier_status)}</b>.` : "";
-        reply = `Order <b>${dkDetailEscape(dkOrderNumber(referencedOrder))}</b> for <b>${dkDetailEscape(referencedOrder.product_title || "product")}</b> is <b>${dkDetailEscape(referencedOrder.fulfillment_status || "status unavailable")}</b>.${supplierStatus} Open your orders to review the full details. ` + B("Open my orders", "orders");
+        reply = `📦 Order <b>${dkDetailEscape(dkOrderNumber(referencedOrder))}</b> for <b>${dkDetailEscape(referencedOrder.product_title || "product")}</b> is <b>${dkDetailEscape(referencedOrder.fulfillment_status || "status unavailable")}</b>.${supplierStatus} Open your orders to review the full details. ` + B("Open my orders", "orders");
       } else if (orderReference) {
         reply = "I couldn't find that order number among the orders loaded in this dashboard. Check the number, refresh your orders, or send this ticket to an agent.";
       } else if (q.includes("not updating") || q.includes("nothing changed") || q.includes("still shows") || q.includes("old version") || q.includes("stuck") || q.includes("refresh")) {
-        reply = "If your site looks unchanged: <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor, <b>3)</b> publishing goes live in about a minute. " + B("Open my store editor", "editor");
+        reply = "🔄 If your site looks unchanged: <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor, <b>3)</b> publishing goes live in about a minute. " + B("Open my store editor", "editor");
       } else if (q.includes("variation") || q.includes("bundle") || q.includes("color") || q.includes("colour") || q.includes("option")) {
-        reply = "You control what customers see, per product. In the editor under <b>Product Options (per product)</b>: turn <b>Show variations &amp; colors</b> or <b>Show volume bundles</b> off, or type custom option labels (comma separated, e.g. <i>Black, Gold, Silver</i>) to replace the defaults. Save &amp; Publish when done. " + B("Open my store editor", "editor");
+        reply = "🧩 You control what customers see, per product. In the editor under <b>Product Options (per product)</b>: turn <b>Show variations &amp; colors</b> or <b>Show volume bundles</b> off, or type custom option labels (comma separated, e.g. <i>Black, Gold, Silver</i>) to replace the defaults. Save &amp; Publish when done. " + B("Open my store editor", "editor");
       } else if (q.includes("featured")) {
-        reply = "<b>Featured product mode</b> shows the inside of one product page directly — customers land on the buy page, no clicking needed. In the editor set <b>Storefront Layout → Featured</b>; with 2+ products a picker lets you choose which one. " + B("Open my store editor", "editor");
+        reply = "⭐ <b>Featured product mode</b> shows the inside of one product page directly — customers land on the buy page, no clicking needed. In the editor set <b>Storefront Layout → Featured</b>; with 2+ products a picker lets you choose which one. " + B("Open my store editor", "editor");
       } else if (q.includes("set up") || q.includes("setup") || q.includes("category") || q.includes("niche") || q.includes("ai store") || (q.includes("create") && q.includes("store")) || (q.includes("start") && q.includes("store"))) {
-        reply = "<b>Store setup:</b> open the editor and the <b>AI store builder</b> runs automatically on first open — it asks your name, address, category and style, and sets everything up (your category picks the store's information automatically, plus universal info like 64-district delivery and COD payments on every store). Then add products and press <b>Save &amp; Publish</b>. " + B("Open my store editor", "editor");
+        reply = "🛠️ <b>Store setup:</b> open the editor and the <b>✨ AI store builder</b> runs automatically on first open — it asks your name, address, category and style, and sets everything up (your category picks the store's information automatically, plus universal info like 64-district delivery and COD payments on every store). Then add products and press <b>Save &amp; Publish</b>. " + B("Open my store editor", "editor");
       } else if (q.includes("domain") || q.includes("subdomain") || q.includes("slug") || q.includes("url") || q.includes("link")) {
-        reply = "Every store gets <b>yourname.dokkanio.com</b> free. You can claim your store link in the editor, and connect your own domain (one domain per store). " + B("Open my store editor", "editor");
+        reply = "🌐 Every store gets <b>yourname.dokkanio.com</b> free. You can claim your store link in the editor, and connect your own domain (one domain per store). " + B("Open my store editor", "editor");
       } else if (q.includes("cod") || q.includes("cash on delivery") || q.includes("payment") || q.includes("pay")) {
-        reply = "Customers pay in cash when their order is delivered. Delivery covers all <b>64 districts</b> of Bangladesh, and eligible COD orders are sent for automated supplier processing. " + B("Open my store editor", "editor");
+        reply = "💳 Customers pay in cash when their order is delivered. Delivery covers all <b>64 districts</b> of Bangladesh, and eligible COD orders are sent for automated supplier processing. " + B("Open my store editor", "editor");
       } else if (q.includes("refund") || q.includes("return") || q.includes("cancel")) {
-        reply = "<b>Refunds &amp; returns:</b> you set your store's policy — common practice is <b>7-day returns</b> if the product is unused. Arrange any refund using the original delivery arrangement, then mark the order cancelled in your dashboard. For a tricky case, press <b>Send to Agent</b> and a human will handle it.";
+        reply = "↩️ <b>Refunds &amp; returns:</b> you set your store's policy — common practice is <b>7-day returns</b> if the product is unused. Arrange any refund using the original delivery arrangement, then mark the order cancelled in your dashboard. For a tricky case, press <b>📨 Send to Agent</b> and a human will handle it.";
       } else if (q.includes("how long") || q.includes("when will") || q.includes("delivery time") || q.includes("shipping time") || q.includes("arrive") || q.includes("courier")) {
-        reply = "<b>Delivery time:</b> orders are delivered to all <b>64 districts</b> — typically <b>1–3 days inside Dhaka</b> and <b>2–5 days outside</b>, depending on the courier. Customers pay with Cash on Delivery.";
+        reply = "🚚 <b>Delivery time:</b> orders are delivered to all <b>64 districts</b> — typically <b>1–3 days inside Dhaka</b> and <b>2–5 days outside</b>, depending on the courier. Customers pay with Cash on Delivery.";
       } else if (q.includes("order")) {
-        reply = "Every order lands in your dashboard with the customer's name, phone, address and payment method. You fulfill it and mark it complete — your profit lands in your Dokkanio Wallet. " + B("Open my orders", "orders");
+        reply = "📦 Every order lands in your dashboard with the customer's name, phone, address and payment method. You fulfill it and mark it complete — your profit lands in your Dokkanio Wallet. " + B("Open my orders", "orders");
       } else if (q.includes("wallet") || q.includes("balance") || q.includes("withdraw") || q.includes("payout")) {
-        reply = user ? `Available Wallet Balance: <b class="text-emerald-600">${bdt(balance)}</b>. Live withdrawals require a separate payment backend.` : "Sellers receive profit directly in their Dokkanio Wallet. Live withdrawals require a separate payment backend.";
+        reply = user ? `💳 Available Wallet Balance: <b class="text-emerald-600">${bdt(balance)}</b>. Live withdrawals require a separate payment backend.` : "Sellers receive profit directly in their Dokkanio Wallet. Live withdrawals require a separate payment backend.";
       } else if (q.includes("delete") || q.includes("remove")) {
-        reply = "<b>Deleting things:</b> in the editor's <b>Product &amp; Bundles</b> view, remove a product's variations, bundles or custom description with the chips. Dashboard sections can be deleted with their small delete badge and brought back with <b>Restore</b>. To remove a product from your store, open <b>Products</b> and remove it there — then <b>Save &amp; Publish</b>. " + B("Open my store editor", "editor");
+        reply = "🗑️ <b>Deleting things:</b> in the editor's <b>Product &amp; Bundles</b> view, remove a product's variations, bundles or custom description with the ✕ chips. Dashboard sections can be deleted with their small delete badge and brought back with <b>Restore</b>. To remove a product from your store, open <b>Products</b> and remove it there — then <b>Save &amp; Publish</b>. " + B("Open my store editor", "editor");
       } else if (q.includes("product") || q.includes("import") || q.includes("catalog")) {
-        reply = "Add products from the Dokkanio catalog with one click, set your ৳ price, photos and description, and pick per-product options (variations, bundles). Only products you import or choose are shown in your store. " + B("Browse products", "products");
+        reply = "🛍️ Add products from the Dokkanio catalog with one click, set your ৳ price, photos and description, and pick per-product options (variations, bundles). Only products you import or choose are shown in your store. " + B("Browse products", "products");
       } else if (q.includes("photo") || q.includes("image") || q.includes("picture")) {
-        reply = "Photos: products you import come with pictures, and you can set your own hero photo in the editor. If a photo ever fails to load it hides cleanly instead of showing a broken-image error. " + B("Open my store editor", "editor");
+        reply = "🖼️ Photos: products you import come with pictures, and you can set your own hero photo in the editor. If a photo ever fails to load it hides cleanly instead of showing a broken-image error. " + B("Open my store editor", "editor");
       } else if (q.includes("broken") || q.includes("not working") || q.includes("error") || q.includes("bug") || q.includes("problem") || q.includes("weird") || q.includes("wrong") || q.includes("glitch") || q.includes("messed") || q.includes("website problem") || q.includes("site problem")) {
-        reply = "<b>Website problem — quick fixes:</b> <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor — publishing goes live in about a minute, <b>3)</b> if a photo fails it hides cleanly instead of showing a broken image. Still broken? Tell me exactly what you see (a screenshot helps) — or press <b>Send to Agent</b> in your ticket and a human will take over. " + B("Open my store editor", "editor");
+        reply = "🌐 <b>Website problem — quick fixes:</b> <b>1)</b> hard-refresh the page (Ctrl/Cmd+Shift+R — on phone, close the tab and reopen it), <b>2)</b> make sure you pressed <b>Save &amp; Publish</b> in the editor — publishing goes live in about a minute, <b>3)</b> if a photo fails it hides cleanly instead of showing a broken image. Still broken? Tell me exactly what you see (a screenshot helps) — or press <b>📨 Send to Agent</b> in your ticket and a human will take over. " + B("Open my store editor", "editor");
       } else if (q.includes("log in") || q.includes("login") || q.includes("password") || q.includes("sign in") || q.includes("can't access") || q.includes("locked")) {
-        reply = "<b>Login help:</b> go to <b>dokkanio.com</b> and use the email + password you signed up with. Forgot the password? Tap <b>Forgot password</b> on the login box and follow the reset link. Still locked out? Send this ticket to an agent and we'll unlock you personally.";
+        reply = "🔐 <b>Login help:</b> go to <b>dokkanio.com</b> and use the email + password you signed up with. Forgot the password? Tap <b>Forgot password</b> on the login box and follow the reset link. Still locked out? Send this ticket to an agent and we'll unlock you personally.";
       } else if (q.includes("edit") || q.includes("change") || q.includes("rename") || q.includes("customize") || q.includes("update my")) {
-        reply = "<b>Editing:</b> store name, logo, hero text, photo, theme and layout live in the <b>Store Editor</b> — change anything, then press <b>Save &amp; Publish</b> and it's live in about a minute. Product prices, descriptions, variations, bundles and per-product discounts are in <b>Products → Product &amp; Bundles</b>. " + B("Open my store editor", "editor");
+        reply = "✏️ <b>Editing:</b> store name, logo, hero text, photo, theme and layout live in the <b>Store Editor</b> — change anything, then press <b>Save &amp; Publish</b> and it's live in about a minute. Product prices, descriptions, variations, bundles and per-product discounts are in <b>Products → Product &amp; Bundles</b>. " + B("Open my store editor", "editor");
       } else if (q.includes("mobile") || q.includes("phone")) {
-        reply = "Stores are fully responsive — product pages switch to a single clean column on phones and the homepage fills the screen. If something looks stale on your phone, close the tab and reopen it (hard refresh).";
+        reply = "📱 Stores are fully responsive — product pages switch to a single clean column on phones and the homepage fills the screen. If something looks stale on your phone, close the tab and reopen it (hard refresh).";
       } else if (q.includes("google") || q.includes("seo") || q.includes("sitemap") || q.includes("search")) {
-        reply = "Your storefront ships with sitemap.xml, robots.txt and structured data for Google. New stores usually appear in Google search within a few days to 2 weeks.";
+        reply = "🔎 Your storefront ships with sitemap.xml, robots.txt and structured data for Google. New stores usually appear in Google search within a few days to 2 weeks.";
       } else if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("salam")) {
-        reply = user ? `Hello <b>${user.name}</b>! Ask me anything about your store — or type <i>ticket</i> to reach the team.` : "Hello! Ask me anything about building your store — or type <i>ticket</i> to reach the team.";
+        reply = user ? `Hello <b>${user.name}</b>! 👋 Ask me anything about your store — or type <i>ticket</i> to reach the team.` : "Hello! 👋 Ask me anything about building your store — or type <i>ticket</i> to reach the team.";
       } else if (inTicket) {
-        reply = "I couldn't find a ready fix for that one. Press the <b>Send to Agent</b> button above and a human from our team will take over this ticket personally.";
+        reply = "🤔 I couldn't find a ready fix for that one. Press the <b>📨 Send to Agent</b> button above and a human from our team will take over this ticket personally.";
       } else {
-        reply = "I couldn't find a ready guide for that, but the team can help you personally. " + B("Create a ticket", "ticket");
+        reply = "🤔 I couldn't find a ready guide for that, but the team can help you personally. " + B("🎫 Create a ticket", "ticket");
       }
       return reply;
     }
