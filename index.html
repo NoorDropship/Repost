@@ -1838,6 +1838,13 @@
       }
       ::selection { background: rgba(77, 139, 255, 0.25); }
     </style>
+    <style id="dkLandingHeroQuiet">
+      #view-landing .hero-quiet { background: #0d1526; }
+      #view-landing .hero-quiet h1 { font-weight: 700; letter-spacing: -0.01em; }
+      #view-landing .hero-quiet .hero-kw { background: none; color: #a5b4fc; -webkit-text-fill-color: #a5b4fc; animation: none; text-shadow: none; }
+      #view-landing .hero-quiet .fl { animation: none; }
+      #view-landing .hero-quiet .dk-phone-toast { animation: none; }
+    </style>
     <style id="dkEditorialSections">
       /* --- ADDITIVE: EDITORIAL RESTYLE — "Build & scale" section + footer keep the exact same text/links; only the style changes to a minimal editorial look (white, serif headings, thin outlines, letterspaced captions) --- */
       #how {
@@ -2351,7 +2358,7 @@
     <main class="w-full overflow-x-hidden">
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
-        <section class="grad text-white overflow-hidden">
+        <section class="grad hero-quiet text-white overflow-hidden">
           <div class="max-w-6xl mx-auto px-4 py-16 sm:py-24 md:py-32 grid md:grid-cols-2 gap-12 md:gap-20 items-center">
             <div class="min-w-0">
               <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-7 sm:mb-8">
