@@ -2307,7 +2307,7 @@
     </style>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
-    <style id="dkRebuild">
+      <style id="dkPublicSiteUnslop">
       body:has(#view-landing.active):not(.store-editor-overlay-open) {
         --dk-public-bg: #f7f4ee;
         --dk-public-surface: #fdfbf7;
@@ -3029,8 +3029,8 @@
           height: 180px !important;
         }
       }
-
-
+    </style>
+    <style id="dkAppUnslop">
       :root {
         --dk-app-bg: #f7f4ee;
         --dk-app-surface: #fdfbf7;
@@ -3398,41 +3398,35 @@
           padding: 20px !important;
         }
       }
-
+    </style>
+    <style id="dkVisualPolish">
       :root {
-        --dk-rebuild-font-body: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
-        --dk-rebuild-font-display: 'Space Grotesk', 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
-        --dk-rebuild-ink: #101814;
-        --dk-rebuild-ink-2: #1b2921;
-        --dk-rebuild-mint: #a7f3d0;
-        --dk-rebuild-mint-hover: #c7f9d9;
-        --dk-rebuild-muted-dark: #b9c8bf;
-        --dk-rebuild-shadow: 0 12px 32px rgba(16, 24, 20, 0.08);
-        --dk-rebuild-shadow-hover: 0 18px 40px rgba(16, 24, 20, 0.14);
-        --dk-public-bg: #f4f6f3;
+        --dk-polish-font-body: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+        --dk-polish-font-display: 'Space Grotesk', 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+        --dk-polish-shadow: 0 10px 30px rgba(23, 33, 28, 0.06);
+        --dk-polish-shadow-hover: 0 14px 34px rgba(23, 33, 28, 0.10);
+        --dk-public-bg: #f5f7f5;
         --dk-public-surface: #ffffff;
         --dk-public-raised: #e8eee9;
-        --dk-public-text: #121a16;
-        --dk-public-secondary: #4f5d55;
+        --dk-public-text: #17211c;
+        --dk-public-secondary: #526059;
         --dk-public-muted: #68756d;
-        --dk-public-border: rgba(18, 26, 22, 0.14);
-        --dk-public-accent: #166534;
-        --dk-public-accent-hover: #104c2c;
-        --dk-app-bg: #f3f5f2;
+        --dk-public-border: rgba(23, 33, 28, 0.12);
+        --dk-public-accent: #1f5b4a;
+        --dk-app-bg: #f4f6f4;
         --dk-app-surface: #ffffff;
         --dk-app-raised: #e8eee9;
-        --dk-app-text: #121a16;
-        --dk-app-secondary: #4f5d55;
+        --dk-app-text: #17211c;
+        --dk-app-secondary: #526059;
         --dk-app-muted: #68756d;
-        --dk-app-border: rgba(18, 26, 22, 0.14);
-        --dk-app-accent: #166534;
-        --dk-app-accent-hover: #104c2c;
-        --dk-app-danger: #b42318;
+        --dk-app-border: rgba(23, 33, 28, 0.12);
+        --dk-app-accent: #1f5b4a;
+        --dk-app-accent-hover: #174638;
       }
-      @keyframes dkRebuildEnter {
+      @keyframes dkPolishEnter {
         from {
           opacity: 0;
-          transform: translateY(14px);
+          transform: translateY(8px);
         }
         to {
           opacity: 1;
@@ -3440,421 +3434,183 @@
         }
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) {
-        --dk-public-bg: #f4f6f3;
-        --dk-public-surface: #ffffff;
-        --dk-public-raised: #e8eee9;
-        --dk-public-text: #121a16;
-        --dk-public-secondary: #4f5d55;
-        --dk-public-muted: #68756d;
-        --dk-public-border: rgba(18, 26, 22, 0.14);
-        --dk-public-accent: #166534;
-        --dk-public-accent-hover: #104c2c;
         background: var(--dk-public-bg) !important;
         color: var(--dk-public-text) !important;
-        font-family: var(--dk-rebuild-font-body) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) {
-        --dk-app-bg: #f3f5f2;
-        --dk-app-surface: #ffffff;
-        --dk-app-raised: #e8eee9;
-        --dk-app-text: #121a16;
-        --dk-app-secondary: #4f5d55;
-        --dk-app-muted: #68756d;
-        --dk-app-border: rgba(18, 26, 22, 0.14);
-        --dk-app-accent: #166534;
-        --dk-app-accent-hover: #104c2c;
-        font-family: var(--dk-rebuild-font-body) !important;
+        font-family: var(--dk-polish-font-body) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing.active {
-        animation: dkRebuildEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+        animation: dkPolishEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin).view.active {
-        animation: dkRebuildEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+      body:has(#view-landing.active):not(.store-editor-overlay-open) > header,
+      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer {
+        font-family: var(--dk-polish-font-body) !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .panel-anim.panel-anim {
-        animation: dkRebuildEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-rebuild-ink) !important;
-        border-bottom: 1px solid #26352c !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header a[onclick*='showView'] {
-        color: #f4f7f5 !important;
-        font-family: var(--dk-rebuild-font-display) !important;
+      body:has(#view-landing.active):not(.store-editor-overlay-open) > header a[onclick*='showView'] {
+        font-family: var(--dk-polish-font-display) !important;
         font-weight: 600 !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-mint) !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #nav a {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #nav a:hover {
-        color: var(--dk-rebuild-mint) !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #nav button {
-        background: var(--dk-rebuild-ink-2) !important;
-        border: 1px solid #33443a !important;
-        color: #d7e5dc !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header [role='group'] {
-        background: var(--dk-rebuild-ink-2) !important;
-        border-color: #33443a !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header [role='group'] button {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header [role='group'] .dash-btn-primary {
-        background: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-ink) !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #authArea button {
-        color: #d7e5dc !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #authArea > button[data-i18n='loginBtn'] {
-        color: #d7e5dc !important;
-      }
-      :is(body:has(#view-landing.active), body:has(#view-admin.active)):not(.store-editor-overlay-open) > header #authArea .grad {
-        background: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-ink) !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact {
-        background: var(--dk-rebuild-ink) !important;
-        border-top: 1px solid #26352c !important;
-        color: #f4f7f5 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact :is(h3, p, li, a) {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact .font-extrabold {
-        color: #f4f7f5 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-mint) !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact form {
-        background: var(--dk-rebuild-ink-2) !important;
-        border-color: #33443a !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact form input {
-        color: #f4f7f5 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact form button {
-        background: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-ink) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet {
-        background: var(--dk-rebuild-ink) !important;
-        border-bottom: 0 !important;
-        color: #f4f7f5 !important;
+        background: var(--dk-public-raised) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet > div:first-child {
-        gap: 64px !important;
+        gap: 56px !important;
         max-width: 1200px !important;
-        padding: 96px 24px !important;
+        padding: 88px 24px !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet h1 {
-        color: #f4f7f5 !important;
-        font-family: var(--dk-rebuild-font-display) !important;
-        font-size: clamp(48px, 5vw, 68px) !important;
+        font-family: var(--dk-polish-font-display) !important;
+        font-size: clamp(42px, 4.4vw, 60px) !important;
         font-weight: 600 !important;
-        letter-spacing: -0.05em !important;
-        line-height: 1.02 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .hero-kw {
-        -webkit-text-fill-color: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-mint) !important;
+        letter-spacing: -0.045em !important;
+        line-height: 1.04 !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet p[data-i18n='heroSub'] {
-        color: var(--dk-rebuild-muted-dark) !important;
-        font-family: var(--dk-rebuild-font-body) !important;
-        font-size: 19px !important;
+        font-family: var(--dk-polish-font-body) !important;
+        font-size: 18px !important;
         line-height: 1.65 !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .glass {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
-        background: var(--dk-rebuild-ink-2) !important;
-        border: 1px solid #33443a !important;
-        color: var(--dk-rebuild-muted-dark) !important;
+        background: var(--dk-public-surface) !important;
+        border: 1px solid var(--dk-public-border) !important;
+        border-radius: 999px !important;
         box-shadow: none !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .glass::before {
-        background: var(--dk-rebuild-mint) !important;
+        color: var(--dk-public-secondary) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet button[data-i18n='heroCta1'] {
-        background: var(--dk-rebuild-mint) !important;
-        border: 1px solid var(--dk-rebuild-mint) !important;
         border-radius: 10px !important;
-        color: var(--dk-rebuild-ink) !important;
-        transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease !important;
+        font-family: var(--dk-polish-font-body) !important;
+        transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet button[data-i18n='heroCta1']:hover {
-        background: var(--dk-rebuild-mint-hover) !important;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22) !important;
-        color: var(--dk-rebuild-ink) !important;
-        transform: translateY(-2px) !important;
+        background: #174638 !important;
+        box-shadow: 0 6px 16px rgba(23, 33, 28, 0.12) !important;
+        transform: translateY(-1px) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-laptop-screen {
-        background: #050a07 !important;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28) !important;
+        background: var(--dk-public-text) !important;
+        box-shadow: var(--dk-polish-shadow-hover) !important;
       }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-laptop-display {
-        background: #f8faf8 !important;
+      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-laptop-base {
+        background: #cbd5ce !important;
       }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-laptop-bar {
-        background: #e8eee9 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-phone-toast {
-        background: #ffffff !important;
-        color: var(--dk-public-text) !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing :is(h1, h2, h3) {
-        font-family: var(--dk-rebuild-font-display) !important;
+      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet .dk-laptop-notch {
+        background: #94a39a !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing :is(#how, #catalog, #faq) h2 {
-        color: var(--dk-public-text) !important;
-        font-size: clamp(32px, 3.4vw, 46px) !important;
+        font-family: var(--dk-polish-font-display) !important;
         font-weight: 600 !important;
-        letter-spacing: -0.04em !important;
-        line-height: 1.1 !important;
+        letter-spacing: -0.035em !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing :is(#how, #catalog, #faq) > div {
         max-width: 1200px !important;
-        padding: 96px 24px !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how {
-        background: #f8faf8 !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #catalog {
-        background: #eef2ee !important;
-      }
-      body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #faq {
-        background: #f8faf8 !important;
+        padding: 88px 24px !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how .grid {
-        gap: 24px !important;
-        margin-top: 48px !important;
+        gap: 20px !important;
+        margin-top: 40px !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how .grid > div {
-        background: #ffffff !important;
-        border: 1px solid var(--dk-public-border) !important;
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow) !important;
-        padding: 28px !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow) !important;
         transition: box-shadow 180ms ease, transform 180ms ease !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how .grid > div:hover {
-        box-shadow: var(--dk-rebuild-shadow-hover) !important;
-        transform: translateY(-4px) !important;
+        box-shadow: var(--dk-polish-shadow-hover) !important;
+        transform: translateY(-3px) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how .dk-step-number {
         background: var(--dk-public-accent) !important;
         border: 0 !important;
-        border-radius: 12px !important;
+        border-radius: 10px !important;
         color: #ffffff !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #catalog #grid {
-        gap: 24px !important;
+        gap: 20px !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #catalog #grid article {
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow) !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow) !important;
         transition: box-shadow 180ms ease, transform 180ms ease !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #catalog #grid article:hover {
-        box-shadow: var(--dk-rebuild-shadow-hover) !important;
-        transform: translateY(-4px) !important;
+        box-shadow: var(--dk-polish-shadow-hover) !important;
+        transform: translateY(-3px) !important;
       }
       body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #faqList {
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow) !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow) !important;
         padding: 0 28px !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) {
-        background: var(--dk-app-bg) !important;
-        background-image: none !important;
-        color: var(--dk-app-text) !important;
+      body:has(#view-landing.active):not(.store-editor-overlay-open) > footer#contact > div {
+        max-width: 1200px !important;
+      }
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) {
+        font-family: var(--dk-polish-font-body) !important;
+      }
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin).view.active {
+        animation: dkPolishEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+      }
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .panel-anim.panel-anim {
+        animation: dkPolishEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
       }
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(h1, h2, h3, h4) {
-        color: var(--dk-app-text) !important;
-        font-family: var(--dk-rebuild-font-display) !important;
-        font-weight: 600 !important;
-        letter-spacing: -0.025em !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) h1 {
-        font-size: 28px !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) h2 {
-        font-size: 22px !important;
+        font-family: var(--dk-polish-font-display) !important;
       }
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.glass-card, .glass-side) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-app-surface) !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow) !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow) !important;
       }
       body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) .dashboard-main-content {
-        padding: 32px !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-rebuild-ink) !important;
-        border-right: 1px solid #26352c !important;
-        box-shadow: none !important;
-        color: #d7e5dc !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side a,
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .nav-i,
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side button:not(.dash-btn-primary):not(.dash-btn-soft) {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .nav-i:hover,
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side button:hover {
-        background: var(--dk-rebuild-ink-2) !important;
-        color: #f4f7f5 !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .dash-nav-active,
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .dash-nav-active:hover {
-        background: var(--dk-rebuild-mint) !important;
-        border: 1px solid var(--dk-rebuild-mint) !important;
-        box-shadow: none !important;
-        color: var(--dk-rebuild-ink) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .grad-text {
-        background: none !important;
-        -webkit-background-clip: initial !important;
-        background-clip: initial !important;
-        -webkit-text-fill-color: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-mint) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .mt-auto > div {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: var(--dk-rebuild-ink-2) !important;
-        border: 1px solid #33443a !important;
-        box-shadow: none !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side #uName {
-        color: #f4f7f5 !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side #uShop {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side #uInit,
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .dash-btn-primary {
-        background: var(--dk-rebuild-mint) !important;
-        border-color: var(--dk-rebuild-mint) !important;
-        color: var(--dk-rebuild-ink) !important;
-      }
-      body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash #side .dash-btn-soft {
-        background: var(--dk-rebuild-ink-2) !important;
-        border: 1px solid #33443a !important;
-        color: #d7e5dc !important;
+        padding: 28px !important;
       }
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#dkShopCards, #adminStats, #myStoreGrid) > div,
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dashGrid article,
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #ticketList > button {
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow) !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow) !important;
         transition: box-shadow 180ms ease, transform 180ms ease !important;
       }
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#dashGrid article, #myStoreGrid > div, #ticketList > button):hover {
-        box-shadow: var(--dk-rebuild-shadow-hover) !important;
-        transform: translateY(-3px) !important;
+        box-shadow: var(--dk-polish-shadow-hover) !important;
+        transform: translateY(-2px) !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dkShopCards > div:nth-child(2),
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #adminStats > div:first-child {
-        background: var(--dk-rebuild-ink) !important;
-        border-color: var(--dk-rebuild-ink) !important;
-        color: #ffffff !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dkShopCards > div:nth-child(2) p,
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #adminStats > div:first-child p {
-        color: var(--dk-rebuild-muted-dark) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #dkShopCards > div:nth-child(2) p:nth-child(2),
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #adminStats > div:first-child p:nth-child(2) {
-        color: #ffffff !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700) {
-        background: var(--dk-app-accent) !important;
-        background-image: none !important;
-        border: 1px solid var(--dk-app-accent) !important;
-        border-radius: 10px !important;
-        color: #ffffff !important;
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) button {
+        transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease !important;
       }
       :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700):hover {
-        background: var(--dk-app-accent-hover) !important;
-        box-shadow: 0 8px 18px rgba(16, 24, 20, 0.18) !important;
-        transform: translateY(-2px) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-btn-soft {
-        background: #ffffff !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 10px !important;
-        color: var(--dk-app-text) !important;
-      }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-btn-soft:hover {
-        background: var(--dk-app-raised) !important;
+        box-shadow: 0 5px 14px rgba(23, 33, 28, 0.14) !important;
         transform: translateY(-1px) !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) thead {
-        background: #e8eee9 !important;
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) .dash-btn-soft:hover {
+        transform: translateY(-1px) !important;
       }
-      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) tbody tr:hover {
-        background: #f0f5f1 !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) {
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        background: rgba(16, 24, 20, 0.65) !important;
+      :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #adminStats {
+        gap: 16px !important;
       }
       body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) > div {
-        background: #ffffff !important;
-        border: 1px solid var(--dk-app-border) !important;
-        border-radius: 16px !important;
-        box-shadow: var(--dk-rebuild-shadow-hover) !important;
+        border-radius: 14px !important;
+        box-shadow: var(--dk-polish-shadow-hover) !important;
       }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(h1, h2, h3, h4) {
-        font-family: var(--dk-rebuild-font-display) !important;
-      }
-      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700) {
-        background: var(--dk-app-accent) !important;
-        background-image: none !important;
-        border-color: var(--dk-app-accent) !important;
-        border-radius: 10px !important;
-        color: #ffffff !important;
+      body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) button {
+        transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease !important;
       }
       body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal, #aiBox) :is(.dash-btn-primary, .grad, .bg-emerald-600, .bg-emerald-700):hover {
-        background: var(--dk-app-accent-hover) !important;
-        box-shadow: 0 8px 18px rgba(16, 24, 20, 0.18) !important;
-        transform: translateY(-2px) !important;
+        box-shadow: 0 5px 14px rgba(23, 33, 28, 0.14) !important;
+        transform: translateY(-1px) !important;
       }
       @media (max-width: 767px) {
         body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet > div:first-child {
-          gap: 44px !important;
-          padding: 64px 20px !important;
+          gap: 40px !important;
+          padding: 56px 20px !important;
         }
         body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing .hero-quiet h1 {
-          font-size: 40px !important;
-          letter-spacing: -0.04em !important;
+          font-size: 38px !important;
+          letter-spacing: -0.035em !important;
         }
         body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing :is(#how, #catalog, #faq) > div {
-          padding: 64px 20px !important;
+          padding: 56px 20px !important;
         }
         body:has(#view-landing.active):not(.store-editor-overlay-open) #view-landing #how .grid {
           grid-template-columns: minmax(0, 1fr) !important;
@@ -3863,13 +3619,13 @@
           padding: 0 20px !important;
         }
         body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) .dashboard-main-content {
-          padding: 20px !important;
+          padding: 18px !important;
         }
         :is(body:has(#view-dash.active), body:has(#view-admin.active)):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) :is(#view-dash, #view-admin) :is(.glass-card, .glass-side) {
-          border-radius: 14px !important;
+          border-radius: 12px !important;
         }
         body:not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))):not(:has(#view-storefront.active)) :is(#modal, #adminModal, #productModal, #ticketModal, #orderModal, #shopSyncModal) > div {
-          border-radius: 14px !important;
+          border-radius: 12px !important;
         }
       }
     </style>
