@@ -35,6 +35,17 @@ body:has(#view-landing.active) > header #authArea .grad {
   color: #ffffff !important;
 }
 
+body:has(#view-landing.active) > header .dk-site-brand,
+body:has(#view-landing.active) > header .dk-site-brand > span {
+  color: #f8fafc !important;
+}
+
+body:has(#view-landing.active) > header .dk-site-brand .grad-text {
+  background: none !important;
+  color: #7dd3fc !important;
+  -webkit-text-fill-color: #7dd3fc !important;
+}
+
 #view-landing {
   background: #000000 !important;
   color: #e5e7eb;
