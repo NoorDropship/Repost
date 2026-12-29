@@ -65,7 +65,6 @@ body > header #authArea .grad {
 
 #view-landing > section.gradient-ascii-hero > .gradient-ascii-container,
 #how > .gradient-ascii-container,
-#catalog > .gradient-ascii-container,
 #contact > .gradient-ascii-container {
   position: absolute;
   inset: 0;
@@ -526,10 +525,6 @@ body > header,
   box-shadow: 0 24px 60px rgba(37, 99, 235, 0.18) !important;
 }
 
-#catalog #filters,
-#catalog #sdsBar {
-  display: none !important;
-}
 
 .dk-laptop-screen {
   background: linear-gradient(145deg, #9ca3af, #6b7280) !important;
@@ -580,4 +575,60 @@ body > header,
 
 .dk-phone-toast {
   animation-duration: 3s !important;
+}
+
+#view-dash .dashboard-main-content {
+  padding: 28px !important;
+}
+
+#view-dash h1,
+#view-dash h2,
+#view-dash h3,
+#view-dash h4 {
+  font-family: "Space Grotesk", Inter, "Hind Siliguri", system-ui, sans-serif !important;
+}
+
+#view-dash .glass-card,
+#view-dash .glass-side {
+  border-radius: 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
+  transition: box-shadow 180ms ease, transform 180ms ease !important;
+}
+
+#view-dash #dashGrid article,
+#view-dash #myStoreGrid > div,
+#view-dash #ticketList > button {
+  border-radius: 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
+  transition: box-shadow 180ms ease, transform 180ms ease !important;
+}
+
+#view-dash #dashGrid article:hover,
+#view-dash #myStoreGrid > div:hover,
+#view-dash #ticketList > button:hover {
+  box-shadow: 0 14px 34px rgba(37, 99, 235, 0.18) !important;
+  transform: translateY(-2px) !important;
+}
+
+#view-dash button {
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease !important;
+}
+
+#view-dash .dash-btn-primary:hover,
+#view-dash .grad:hover,
+#view-dash .bg-emerald-600:hover,
+#view-dash .bg-emerald-700:hover {
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.2) !important;
+  transform: translateY(-1px) !important;
+}
+
+@media (max-width: 767px) {
+  #view-dash .dashboard-main-content {
+    padding: 18px !important;
+  }
+
+  #view-dash .glass-card,
+  #view-dash .glass-side {
+    border-radius: 12px !important;
+  }
 }
