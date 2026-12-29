@@ -2308,10 +2308,27 @@
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="./gradient-ascii.css">
+    <link rel="stylesheet" href="./dashboard-unslop.css">
+    <link rel="stylesheet" href="./pixel-blast.css">
+    <link rel="stylesheet" href="./loading-screen.css">
     <script src="./gradient-ascii.js" defer></script>
+    <script src="./pixel-blast.js" defer></script>
+    <script src="./loading-screen.js" defer></script>
+    <noscript><style>#dkLoadingScreen{display:none!important}</style></noscript>
   </head>
 
   <body>
+    <div id="dkLoadingScreen" class="dk-loading-screen" role="status" aria-live="polite">
+      <div class="dk-loading-screen__content">
+        <img src="logo.jpeg" alt="" class="dk-loading-screen__logo">
+        <div class="lattice-loader dk-loading-screen__loader" data-status="working" data-shape="round" data-glow style="--ll-n:4;--ll-cell:12px;--ll-gap:4px;--ll-font:16px;--ll-color:#38bdf8;--ll-glow:#38bdf8;--ll-cycle:450ms;">
+          <span class="lattice-loader__grid" aria-hidden="true"><span class="lattice-loader__layer lattice-loader__run" id="dkLoaderCells"></span></span>
+        </div>
+        <div class="dk-loading-screen__brand">Dokkanio<span>.com</span></div>
+        <div class="dk-loading-screen__label">Loading your store experience</div>
+      </div>
+    </div>
+
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
         <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
@@ -2354,7 +2371,7 @@
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
         <section class="gradient-ascii-hero text-white overflow-hidden">
-          <div class="gradient-ascii-container" data-gradient-ascii="atmosphere" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
+          <div class="pixel-blast-container" data-pixel-blast data-color="#2563eb" data-accent-color="#38bdf8" aria-hidden="true"><canvas class="pixel-blast-canvas"></canvas></div>
           <div class="max-w-6xl mx-auto px-4 py-16 sm:py-24 md:py-32 grid md:grid-cols-2 gap-12 md:gap-20 items-center">
             <div class="min-w-0">
               <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-7 sm:mb-8">
