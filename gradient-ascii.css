@@ -66,7 +66,7 @@ body > header #authArea .grad {
 #view-landing > section.gradient-ascii-hero > .gradient-ascii-container,
 #how > .gradient-ascii-container,
 #catalog > .gradient-ascii-container,
-#faq > .gradient-ascii-container {
+#contact > .gradient-ascii-container {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -76,7 +76,8 @@ body > header #authArea .grad {
 #view-landing > section.gradient-ascii-hero > .max-w-6xl,
 #how > .max-w-5xl,
 #catalog > .max-w-6xl,
-#faq > .max-w-6xl {
+#faq > .max-w-6xl,
+#contact > .max-w-6xl {
   position: relative;
   z-index: 1;
 }
@@ -156,17 +157,20 @@ body > header #authArea .grad {
 }
 
 #catalog #grid article {
-  background: rgba(15, 23, 42, 0.52) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 18px !important;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.24) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  backdrop-filter: blur(16px) !important;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.62), rgba(15, 23, 42, 0.34)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+  backdrop-filter: blur(22px) saturate(140%) !important;
   color: #e2e8f0;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease !important;
 }
 
 #catalog #grid article:hover {
-  box-shadow: 0 24px 60px rgba(37, 99, 235, 0.18) !important;
+  transform: translateY(-3px);
+  border-color: rgba(147, 197, 253, 0.34) !important;
+  box-shadow: 0 28px 70px rgba(37, 99, 235, 0.2) !important;
 }
 
 #catalog #grid article > div:first-child {
@@ -219,19 +223,34 @@ body > header #authArea .grad {
 }
 
 #faq #faqList {
-  background: rgba(15, 23, 42, 0.42) !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  backdrop-filter: blur(20px) !important;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.62), rgba(15, 23, 42, 0.34)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  backdrop-filter: blur(24px) saturate(140%) !important;
 }
 
 #faq #faqList details {
   border-color: rgba(148, 163, 184, 0.16) !important;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+#faq #faqList details:hover {
+  background: rgba(30, 41, 59, 0.28) !important;
 }
 
 #faq summary {
   color: #f1f5f9 !important;
+  transition: color 0.2s ease;
+}
+
+#faq summary:hover {
+  color: #93c5fd !important;
+}
+
+#faq #faqList details p {
+  color: #a7b0c0 !important;
 }
 
 #faq a {
@@ -239,7 +258,10 @@ body > header #authArea .grad {
 }
 
 #contact {
+  position: relative;
+  isolation: isolate;
   background: #05070d !important;
+  background-image: none !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #cbd5e1 !important;
 }
@@ -275,4 +297,231 @@ body > header #authArea .grad {
 #contact form button {
   background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
   border-radius: 10px !important;
+}
+
+body,
+body > header,
+#view-landing,
+#contact,
+#view-dash,
+#view-landing h1,
+#view-landing h2,
+#view-landing h3,
+#view-landing p,
+#view-landing a,
+#view-landing button,
+#view-landing input,
+#view-landing select,
+#view-landing textarea,
+#contact h3,
+#contact p,
+#contact a,
+#contact button,
+#contact input,
+#view-dash button,
+#view-dash input,
+#view-dash select,
+#view-dash textarea {
+  font-family: Inter, "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+}
+
+#view-landing .font-serif,
+#contact .font-extrabold {
+  font-family: Inter, "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+}
+
+#view-landing h1,
+#view-landing h2,
+#view-landing h3 {
+  letter-spacing: -0.025em;
+}
+
+#view-landing p,
+#view-landing a,
+#view-landing button {
+  letter-spacing: -0.01em;
+}
+
+#contact .font-extrabold {
+  letter-spacing: 0.08em;
+}
+
+#view-dash.dash-bg {
+  background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.1), transparent 40%),
+    #070a12 !important;
+  color: #e5e7eb;
+}
+
+#view-dash > div.pointer-events-none.fixed {
+  display: none !important;
+}
+
+#view-dash #side {
+  background: rgba(10, 14, 24, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.28) !important;
+}
+
+#view-dash .glass-card,
+#view-dash .glass-side {
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.68), rgba(15, 23, 42, 0.42)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  color: #e5e7eb;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.26) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+  backdrop-filter: blur(20px) saturate(135%) !important;
+}
+
+#view-dash .dashboard-main-content {
+  color: #e5e7eb;
+}
+
+#view-dash .text-slate-800,
+#view-dash .text-slate-700,
+#view-dash .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+#view-dash .text-slate-500,
+#view-dash .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+#view-dash .text-blue-700,
+#view-dash .text-blue-800,
+#view-dash .text-indigo-600,
+#view-dash .text-indigo-700 {
+  color: #93c5fd !important;
+}
+
+#view-dash .text-emerald-700,
+#view-dash .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+#view-dash .bg-white,
+#view-dash .bg-white\/75,
+#view-dash .bg-white\/70,
+#view-dash .bg-white\/80,
+#view-dash .bg-white\/85,
+#view-dash .bg-slate-50,
+#view-dash .bg-slate-100,
+#view-dash .bg-blue-50,
+#view-dash .bg-emerald-50 {
+  background-color: rgba(15, 23, 42, 0.68) !important;
+}
+
+#view-dash .bg-emerald-50\/80 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+#view-dash .border-slate-200,
+#view-dash .border-slate-300,
+#view-dash .border-sky-200,
+#view-dash .border-white\/80,
+#view-dash .border-white\/90 {
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+#view-dash input,
+#view-dash select,
+#view-dash textarea {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+
+#view-dash input::placeholder,
+#view-dash select::placeholder,
+#view-dash textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+#view-dash .dash-btn-soft {
+  background: rgba(30, 41, 59, 0.62) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  color: #cbd5e1 !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+#view-dash .dash-btn-soft:hover {
+  background: rgba(51, 65, 85, 0.78) !important;
+  border-color: rgba(147, 197, 253, 0.45) !important;
+  color: #f8fafc !important;
+}
+
+#view-dash .dash-btn-primary {
+  background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+}
+
+#view-dash .nav-i {
+  color: #cbd5e1 !important;
+}
+
+#view-dash .nav-i:hover,
+#view-dash button:hover:not(.dash-btn-primary):not(.dash-btn-soft) {
+  background: rgba(30, 41, 59, 0.72) !important;
+  color: #f8fafc !important;
+}
+
+#view-dash .dash-nav-active,
+#view-dash .nav-i.dash-nav-active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.5), rgba(56, 189, 248, 0.28)) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(147, 197, 253, 0.35) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2) !important;
+}
+
+#view-dash button:active:not(.dash-btn-primary),
+#view-dash a:active:not(.dash-btn-primary),
+#view-dash [role="button"]:active:not(.dash-btn-primary) {
+  background: rgba(51, 65, 85, 0.82) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+#view-dash #side .mt-auto .rounded-2xl {
+  background: rgba(15, 23, 42, 0.68) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+#view-dash #side .mt-auto .border-b {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+#view-dash table {
+  color: #cbd5e1;
+}
+
+#view-dash thead {
+  background: rgba(15, 23, 42, 0.62) !important;
+  color: #94a3b8 !important;
+}
+
+#view-dash tbody tr {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+#view-dash tbody tr:hover {
+  background: rgba(30, 41, 59, 0.45) !important;
+}
+
+#view-dash td,
+#view-dash th {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+#view-dash #dashGrid article {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease !important;
+}
+
+#view-dash #dashGrid article:hover {
+  transform: translateY(-3px);
+  border-color: rgba(147, 197, 253, 0.32) !important;
+  box-shadow: 0 24px 60px rgba(37, 99, 235, 0.18) !important;
 }
