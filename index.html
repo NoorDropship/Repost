@@ -2310,6 +2310,7 @@
     <link rel="stylesheet" href="./gradient-ascii.css">
     <link rel="stylesheet" href="./homepage-grid.css">
     <link rel="stylesheet" href="./dashboard-unslop.css">
+    <link rel="stylesheet" href="./dashboard-blue.css">
     <link rel="stylesheet" href="./pixel-blast.css">
     <link rel="stylesheet" href="./loading-screen.css">
     <script src="./gradient-ascii.js" defer></script>
@@ -2641,10 +2642,10 @@
                   <span id="chartGrowthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">0%</span>
                 </div>
                 <!-- r187: Shopify-style layout - cards column on the left, chart on the right -->
-                <div class="mt-4 grid lg:grid-cols-5 gap-4 sm:gap-6 items-start">
-                  <div id="dkShopCards" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-4 lg:col-span-2"></div>
-                  <div class="lg:col-span-3 min-w-0">
-                    <div id="dkLineChart" class="h-52 sm:h-64 lg:h-80"></div>
+                <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch dk-analytics-grid">
+                  <div id="dkShopCards" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-4 lg:col-span-4 dk-analytics-cards"></div>
+                  <div class="lg:col-span-8 min-w-0 dk-analytics-chart-wrap">
+                    <div id="dkLineChart" class="h-52 sm:h-64 dk-analytics-chart"></div>
                     <p class="mt-3 text-[11px] text-slate-500">Returns subtract automatically &mdash; the red dip below the line shows what the seller owes for that return (the delivery fee).</p>
                   </div>
                 </div>
@@ -8581,7 +8582,7 @@
         const owe = Math.max(0, Number(window.dkOweReturns) || 0);
         const shopCards = [
           ["Sessions", visits.toLocaleString('en-US'), "Store visits", "bg-blue-100/70"],
-          ["Total sales", (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales), days + "-day revenue", "bg-emerald-100/70"],
+          ["Total sales", (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales), days + "-day revenue", "bg-sky-100/70"],
           ["Orders", String(inRange.length), days + "-day orders", "bg-amber-100/70"],
           ["You Owe (Returns)", owe > 0 ? "-" + (typeof bdt === 'function' ? bdt(owe) : 'Tk ' + owe) : (typeof bdt === 'function' ? bdt(0) : 'Tk 0'), "Customer returns \u2022 delivery fee", owe > 0 ? "bg-red-100/70" : "bg-slate-100/70"]
         ];
@@ -8631,7 +8632,7 @@
             badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0";
           } else {
             badge.textContent = days + "-day sales: " + (typeof bdt === 'function' ? bdt(rangeSales) : 'Tk ' + rangeSales);
-            badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0";
+            badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 shrink-0";
           }
         }
       };
