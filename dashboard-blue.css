@@ -1,0 +1,54 @@
+.dk-analytics-grid {
+  align-items: stretch !important;
+}
+
+.dk-analytics-cards {
+  align-content: stretch;
+}
+
+.dk-analytics-chart-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.dk-analytics-chart {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 13rem;
+}
+
+@media (min-width: 640px) {
+  .dk-analytics-chart {
+    min-height: 16rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dk-analytics-chart {
+    min-height: 24rem;
+  }
+
+  .dk-analytics-cards > div {
+    min-height: 7rem;
+  }
+}
+
+body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash :is(button, a).dash-btn-primary,
+body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash :is(button, a)[class*='bg-emerald-'] {
+  background: #bae6fd !important;
+  background-image: none !important;
+  color: #0c4a6e !important;
+  border-color: #7dd3fc !important;
+}
+
+body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash :is(button, a).dash-btn-primary:hover,
+body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash :is(button, a)[class*='bg-emerald-']:hover {
+  background: #7dd3fc !important;
+  color: #082f49 !important;
+}
+
+body:has(#view-dash.active):not(.store-editor-overlay-open):not(:has(#panel-storebuilder:not(.hidden))) #view-dash :is(#openTicketBadge, #uInit) {
+  background: #bae6fd !important;
+  color: #0c4a6e !important;
+  border-color: #7dd3fc !important;
+}
