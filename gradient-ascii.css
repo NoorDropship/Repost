@@ -632,3 +632,254 @@ body > header,
     border-radius: 12px !important;
   }
 }
+
+#catalog,
+#faq {
+  background: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.16), transparent 46%),
+    radial-gradient(circle at 82% 100%, rgba(56, 189, 248, 0.12), transparent 46%),
+    #05070d !important;
+}
+
+#catalog #grid article {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+}
+
+#catalog #grid article:hover {
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  box-shadow: 0 28px 70px rgba(37, 99, 235, 0.22) !important;
+}
+
+#catalog #grid article > div:first-child {
+  background: rgba(2, 6, 23, 0.35) !important;
+}
+
+#catalog #grid article > div:last-child {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+#catalog #grid article span.absolute {
+  background: rgba(15, 23, 42, 0.48) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#catalog #grid article button:not(.grad) {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+
+#faq #faqList {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+}
+
+#faq #faqList details:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+#view-dash.dash-bg {
+  background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.06), transparent 40%),
+    #f4f6fb !important;
+  color: #17211c;
+}
+
+#view-dash #side {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(23, 33, 28, 0.12) !important;
+  color: #17211c;
+  box-shadow: 0 10px 30px rgba(23, 33, 28, 0.06) !important;
+}
+
+#view-dash .glass-card,
+#view-dash .glass-side {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(23, 33, 28, 0.12) !important;
+  color: #17211c;
+  box-shadow: 0 10px 30px rgba(23, 33, 28, 0.06) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+}
+
+#view-dash .dashboard-main-content,
+#view-dash h1,
+#view-dash h2,
+#view-dash h3,
+#view-dash h4 {
+  color: #17211c !important;
+}
+
+#view-dash .text-slate-800,
+#view-dash .text-slate-700,
+#view-dash .text-slate-600 {
+  color: #17211c !important;
+}
+
+#view-dash .text-slate-500,
+#view-dash .text-slate-400 {
+  color: #68756d !important;
+}
+
+#view-dash .text-blue-700,
+#view-dash .text-blue-800,
+#view-dash .text-indigo-600,
+#view-dash .text-indigo-700 {
+  color: #1d4ed8 !important;
+}
+
+#view-dash .text-emerald-700,
+#view-dash .text-emerald-800 {
+  color: #047857 !important;
+}
+
+#view-dash .bg-white,
+#view-dash [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+#view-dash .bg-slate-50,
+#view-dash .bg-slate-100,
+#view-dash [class*="bg-slate-50/"] {
+  background-color: #f1f5f9 !important;
+}
+
+#view-dash .bg-blue-50,
+#view-dash [class*="bg-blue-50/"] {
+  background-color: #eff6ff !important;
+}
+
+#view-dash .bg-emerald-50,
+#view-dash [class*="bg-emerald-50/"] {
+  background-color: #ecfdf5 !important;
+}
+
+#view-dash .border-slate-100,
+#view-dash .border-slate-200,
+#view-dash .border-slate-300,
+#view-dash .border-sky-200,
+#view-dash [class*="border-slate-100/"],
+#view-dash [class*="border-slate-200/"],
+#view-dash [class*="border-slate-300/"] {
+  border-color: #e2e8f0 !important;
+}
+
+#view-dash [class*="border-emerald-200/"] {
+  border-color: #bbf7d0 !important;
+}
+
+#view-dash [class*="border-white/"] {
+  border-color: rgba(23, 33, 28, 0.12) !important;
+}
+
+#view-dash input,
+#view-dash select,
+#view-dash textarea {
+  background: #ffffff !important;
+  border-color: #d8dee9 !important;
+  color: #17211c !important;
+}
+
+#view-dash input::placeholder,
+#view-dash select::placeholder,
+#view-dash textarea::placeholder {
+  color: #68756d !important;
+}
+
+#view-dash .dash-btn-soft {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(23, 33, 28, 0.14) !important;
+  color: #334155 !important;
+}
+
+#view-dash .dash-btn-soft:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #17211c !important;
+}
+
+#view-dash .dash-btn-primary {
+  background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
+}
+
+#view-dash .nav-i {
+  color: #334155 !important;
+}
+
+#view-dash .nav-i:hover,
+#view-dash button:hover:not(.dash-btn-primary):not(.dash-btn-soft) {
+  background: #f1f5f9 !important;
+  color: #17211c !important;
+}
+
+#view-dash button:hover[class*="hover:bg-blue-50/"] {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+}
+
+#view-dash button:hover[class*="hover:bg-emerald-100/"] {
+  background: #d1fae5 !important;
+  color: #047857 !important;
+}
+
+#view-dash .dash-nav-active,
+#view-dash .nav-i.dash-nav-active {
+  background: linear-gradient(135deg, #e4e8ff, #dbe9ff) !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #cbd5ff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12) !important;
+}
+
+#view-dash button:active:not(.dash-btn-primary),
+#view-dash a:active:not(.dash-btn-primary),
+#view-dash [role="button"]:active:not(.dash-btn-primary) {
+  background: #e5e9ff !important;
+  color: #1d4ed8 !important;
+  border-color: #cbd5ff !important;
+}
+
+#view-dash #side .mt-auto .rounded-2xl {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(23, 33, 28, 0.12) !important;
+}
+
+#view-dash #side .mt-auto .border-b {
+  border-color: #e5e7eb !important;
+}
+
+#view-dash table {
+  color: #334155;
+}
+
+#view-dash thead {
+  background: #f8fafc !important;
+  color: #68756d !important;
+}
+
+#view-dash tbody tr {
+  border-color: #e5e7eb !important;
+}
+
+#view-dash tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+#view-dash td,
+#view-dash th {
+  border-color: #e5e7eb !important;
+}
+
+#view-dash #dashGrid article:hover,
+#view-dash #myStoreGrid > div:hover,
+#view-dash #ticketList > button:hover {
+  box-shadow: 0 14px 34px rgba(23, 33, 28, 0.1) !important;
+  transform: translateY(-2px) !important;
+}
