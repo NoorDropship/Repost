@@ -2427,7 +2427,7 @@
               <div id="filters" class="flex flex-wrap gap-3.5"></div>
               <input id="search" type="search" data-i18n-ph="searchPh" placeholder="Search products or brands" class="border border-slate-300 rounded-xl px-4 py-2 text-sm w-full md:w-72 bg-white">
             </div>
-            <div id="grid" class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5"></div>
+            <div id="grid" class="mt-6 grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5"></div>
           </div>
         </section>
 
@@ -4656,15 +4656,61 @@
       for (let i = from; i <= Math.min(pages, from + 4); i++) nums.push(`<button onclick="dkSupCatSetPage(${i})" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${i === dkSupCatPage ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-700'}">${i}</button>`);
       return `<div class="col-span-full flex flex-wrap items-center justify-center gap-1.5 pt-3">${prev}${nums.join('')}${next}<span class="text-xs text-slate-500 ml-2">Page ${dkSupCatPage} of ${pages} · ${total} products</span></div>`;
     }
+    function dkHomepageCuratedProducts(q) {
+      const query = String(q || '').toLowerCase().trim();
+      const groups = [
+        p => /cream|moistur|serum|toner|cleanser|face|skin|beauty|health/i.test(`${p.title} ${p.category}`),
+        p => /watch/i.test(`${p.title} ${p.category}`),
+        p => !/watch/i.test(`${p.title} ${p.category}`) && /electronic|gadget|phone|earphone|headphone|neckband|speaker|charger|power bank|bluetooth|electric|led|fan|light|camera|tablet|computer|mouse|keyboard/i.test(`${p.title} ${p.category}`)
+      ];
+      const picked = [];
+      const used = new Set();
+      groups.forEach(test => {
+        const matches = dkSupCatProducts.filter(p => {
+          const key = String(p.id ?? p.title);
+          const text = `${p.title} ${p.category}`.toLowerCase();
+          return !used.has(key) && test(p) && (!query || text.includes(query));
+        });
+        matches.slice(0, 2).forEach(p => {
+          used.add(String(p.id ?? p.title));
+          picked.push(p);
+        });
+      });
+      if (query && !picked.length) {
+        return dkSupCatProducts.filter(p => `${p.title} ${p.category}`.toLowerCase().includes(query)).slice(0, 6);
+      }
+      return picked.slice(0, 6);
+    }
+
+    function dkHomepageCardHTML(p) {
+      const id = escapeStoreHTML(String(p.id ?? ''));
+      const title = escapeStoreHTML(p.title || 'Product');
+      const category = escapeStoreHTML(String(p.category || 'Curated').split('|')[0]);
+      const image = escapeStoreHTML(safeStoreImage(p.image_url) || 'products/dokkanio-default-product.jpeg');
+      const stock = dkProductStock(p);
+      return `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-w-0 hover:shadow-md transition">` +
+        `<div class="relative bg-slate-50/70 h-32 sm:h-36 overflow-hidden">` +
+        `<img src="${image}" alt="${title}" loading="lazy" class="w-full h-full object-cover">` +
+        `<span class="absolute right-2 top-2 z-10 inline-flex items-center gap-1 bg-white/90 border border-slate-200 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[70%] truncate"><i class="w-1.5 h-1.5 rounded-full grad"></i>${category}</span>` +
+        `</div>` +
+        `<div class="p-3 flex flex-col gap-2 flex-1 border-t border-slate-100/80">` +
+        `<h3 class="font-bold text-xs sm:text-sm leading-snug line-clamp-2">${title}</h3>` +
+        `<div class="mt-auto flex items-center justify-between gap-2 pt-2">` +
+        `<b class="text-sm sm:text-base">${bdt(Number(p.price) || 0)}</b>` +
+        `<button onclick="dkSupCatImport('${id}')" ${stock.available ? '' : 'disabled'} class="grad text-white rounded-lg px-3 py-1.5 text-[11px] sm:text-xs font-bold ${stock.available ? '' : 'opacity-50 cursor-not-allowed'}">${stock.available ? 'Add to Store' : 'Out of stock'}</button>` +
+        `</div></div></article>`;
+    }
+
     function dkSupCatRenderGrid(gridId, searchId, inDash) {
       if (!$(gridId)) return;
       const q = ($(searchId) && $(searchId).value) || '';
-      const list = dkSupCatFiltered(q);
-      const total = !dkSupCatFullLoaded && !q && dkSupCat === 'All' ? Math.max(dkSupCatTotal, list.length) : list.length;
-      const pages = Math.max(1, Math.ceil(total / DK_SUP_CAT_PAGE_SIZE));
-      if (dkSupCatPage > pages) dkSupCatPage = pages;
-      const slice = list.slice((dkSupCatPage - 1) * DK_SUP_CAT_PAGE_SIZE, dkSupCatPage * DK_SUP_CAT_PAGE_SIZE);
-      $(gridId).innerHTML = slice.length ? slice.map((p) => dkSupCatCardHTML(p, inDash)).join('') + dkSupCatPagerHTML(total) : `<p class="col-span-full text-slate-500">No products match.</p>`;
+      const list = inDash ? dkSupCatFiltered(q) : dkHomepageCuratedProducts(q);
+      const total = inDash && !dkSupCatFullLoaded && !q && dkSupCat === 'All' ? Math.max(dkSupCatTotal, list.length) : list.length;
+      const pages = inDash ? Math.max(1, Math.ceil(total / DK_SUP_CAT_PAGE_SIZE)) : 1;
+      if (inDash && dkSupCatPage > pages) dkSupCatPage = pages;
+      const slice = inDash ? list.slice((dkSupCatPage - 1) * DK_SUP_CAT_PAGE_SIZE, dkSupCatPage * DK_SUP_CAT_PAGE_SIZE) : list;
+      const cards = slice.map((p) => inDash ? dkSupCatCardHTML(p, true) : dkHomepageCardHTML(p)).join('');
+      $(gridId).innerHTML = slice.length ? cards + (inDash ? dkSupCatPagerHTML(total) : '') : `<p class="col-span-full text-slate-500">No curated products match.</p>`;
     }
     function dkSupCatRenderInto(filtersId, gridId, searchId, inDash) {
       if (!$(gridId)) return;
@@ -4678,6 +4724,12 @@
         $(gridId).innerHTML = `<p class="col-span-full text-slate-500">⚠ ${dkSupCatErr}</p>`;
         return;
       }
+      if (!inDash) {
+        if ($(filtersId)) $(filtersId).innerHTML = '';
+        dkSupCatRenderGrid(gridId, searchId, false);
+        return;
+      }
+
       if ($(filtersId)) { /* r103: simple dropdown category picker (like the supplier site) */
         const subs = dkSupCatSubs();
         const subSel = (dkSupCat !== 'All' && subs.length) ? `<select onchange="dkSupCatSetSub(this.value)" class="bg-white/85 border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 max-w-full">` +
