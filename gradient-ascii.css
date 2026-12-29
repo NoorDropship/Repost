@@ -53,7 +53,7 @@ body:has(#view-landing.active) > header #authArea .grad {
 }
 
 #how {
-  background: radial-gradient(circle at 50% 0%, #0c4a6e, #020617 72%) !important;
+  background: #05070d !important;
 }
 
 #view-landing > section.gradient-ascii-hero > .gradient-ascii-container,
@@ -94,9 +94,9 @@ body:has(#view-landing.active) > header #authArea .grad {
 }
 
 #how .grid > div {
-  background: linear-gradient(145deg, rgba(8, 47, 73, 0.68), rgba(2, 6, 23, 0.52)) !important;
-  border: 1px solid rgba(56, 189, 248, 0.24) !important;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
+  background: rgba(15, 23, 42, 0.42) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24) !important;
   border-radius: 22px !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   -webkit-backdrop-filter: blur(20px) saturate(140%) !important;

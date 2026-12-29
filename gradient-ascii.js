@@ -826,7 +826,7 @@ const buildAtlas = (gl, characters, fontFamily) => {
     atmosphere: {},
     lagoon: {
       shape: SHAPES.pinch,
-      colors: ['#020617', '#082f49', '#0c4a6e', '#0369a1'],
+      colors: ['#0e7490', '#38bdf8', '#e0f2fe', '#7dd3fc'],
       characters: ' .:-=+*#%@',
       cellSize: 16
     },
