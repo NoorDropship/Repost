@@ -1,0 +1,47 @@
+.pixel-blast-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pixel-blast-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dk-homepage-pixel-blast {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: #020617;
+}
+
+body:has(#view-landing.active) .dk-homepage-pixel-blast {
+  display: block;
+}
+
+html:has(#view-landing.active),
+body:has(#view-landing.active) {
+  background: #020617 !important;
+}
+
+body:has(#view-landing.active) #view-landing,
+body:has(#view-landing.active) > footer {
+  position: relative;
+  z-index: 1;
+}
+
+body:has(#view-landing.active) > header {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}

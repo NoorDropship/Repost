@@ -2312,12 +2312,14 @@
     <link rel="stylesheet" href="./dashboard-unslop.css">
     <link rel="stylesheet" href="./dashboard-blue.css">
     <link rel="stylesheet" href="./loading-screen.css">
-    <script src="./gradient-ascii.js" defer></script>
     <script src="./loading-screen.js" defer></script>
     <noscript><style>#dkLoadingScreen{display:none!important}</style></noscript>
+    <link rel="stylesheet" href="./pixel-blast.css">
+    <script src="./pixel-blast.js" defer></script>
   </head>
 
   <body>
+    <div class="pixel-blast-container dk-homepage-pixel-blast" data-pixel-blast data-color="#2563eb" data-accent-color="#38bdf8" aria-hidden="true"><canvas class="pixel-blast-canvas"></canvas></div>
     <div id="dkLoadingScreen" class="dk-loading-screen" role="status" aria-live="polite">
       <div class="dk-loading-screen__content">
         <img src="logo.jpeg" alt="" class="dk-loading-screen__logo">
@@ -2371,7 +2373,6 @@
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
         <section class="gradient-ascii-hero text-white overflow-hidden">
-          <div class="gradient-ascii-container" data-gradient-ascii="atmosphere" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-6xl mx-auto px-4 py-16 sm:py-24 md:py-32 grid md:grid-cols-2 gap-12 md:gap-20 items-center">
             <div class="min-w-0">
               <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-7 sm:mb-8">
@@ -2408,7 +2409,6 @@
         </section>
 
         <section id="how" class="border-y border-slate-200">
-          <div class="gradient-ascii-container" data-gradient-ascii="lagoon" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-5xl mx-auto px-4 py-16 sm:py-20 md:py-24 text-center">
             <h2 class="text-3xl md:text-5xl font-medium leading-tight"><span data-i18n="howPre">Build &amp; scale on</span><br><span class="font-serif italic font-bold grad-text">Dokkanio</span> <span data-i18n="howPost">in 60 seconds</span></h2>
             <div class="mt-12 sm:mt-16 grid md:grid-cols-3 gap-8 md:gap-14 dk-build-grid">
@@ -2897,7 +2897,6 @@
     </main>
 
     <footer id="contact" class="w-full border-t border-slate-200 overflow-x-hidden">
-      <div class="gradient-ascii-container" data-gradient-ascii="rose" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
       <div class="max-w-6xl mx-auto px-4 pt-14 pb-8">
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
