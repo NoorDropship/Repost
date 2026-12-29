@@ -830,12 +830,6 @@ const buildAtlas = (gl, characters, fontFamily) => {
       characters: ' .:-=+*#%@',
       cellSize: 16
     },
-    corona: {
-      shape: SHAPES.eclipse,
-      colors: ['#172554', '#3b82f6', '#93c5fd', '#eff6ff'],
-      characters: ' 01',
-      cellSize: 15
-    },
     rose: {
       shape: SHAPES.rise,
       colors: ['#0f172a', '#1d4ed8', '#60a5fa', '#dbeafe'],
