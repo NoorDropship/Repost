@@ -2307,8 +2307,8 @@
     </style>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="./ghost-fibers.css">
-    <script src="./ghost-fibers.js" defer></script>
+    <link rel="stylesheet" href="./gradient-ascii.css">
+    <script src="./gradient-ascii.js" defer></script>
   </head>
 
   <body>
@@ -2353,8 +2353,8 @@
     <main class="w-full overflow-x-hidden">
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
-        <section class="ghost-fibers-hero text-white overflow-hidden">
-          <div id="dkGhostFibersHero" class="ghost-fibers-container" aria-hidden="true"><canvas class="ghost-fibers-canvas"></canvas></div>
+        <section class="gradient-ascii-hero text-white overflow-hidden">
+          <div class="gradient-ascii-container" data-gradient-ascii="atmosphere" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-6xl mx-auto px-4 py-16 sm:py-24 md:py-32 grid md:grid-cols-2 gap-12 md:gap-20 items-center">
             <div class="min-w-0">
               <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-7 sm:mb-8">
@@ -2390,7 +2390,8 @@
           </div>
         </section>
 
-        <section id="how" class="bg-indigo-50/60 border-y border-slate-200">
+        <section id="how" class="border-y border-slate-200">
+          <div class="gradient-ascii-container" data-gradient-ascii="lagoon" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-5xl mx-auto px-4 py-16 sm:py-20 md:py-24 text-center">
             <h2 class="text-3xl md:text-5xl font-medium leading-tight"><span data-i18n="howPre">Build &amp; scale on</span><br><span class="font-serif italic font-bold grad-text">Dokkanio</span> <span data-i18n="howPost">in 60 seconds</span></h2>
             <div class="mt-12 sm:mt-16 grid md:grid-cols-3 gap-8 md:gap-14">
@@ -2414,7 +2415,8 @@
           </div>
         </section>
 
-        <section id="catalog" class="bg-white">
+        <section id="catalog">
+          <div class="gradient-ascii-container" data-gradient-ascii="corona" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-6xl mx-auto px-3 sm:px-4 py-16 sm:py-20 md:py-24">
             <div class="text-center max-w-xl mx-auto">
               <h2 class="text-3xl sm:text-4xl md:text-5xl font-medium"><span data-i18n="catPre">Everything you need,</span> <span data-i18n="catPost" class="font-serif italic font-bold grad-text">in one store.</span></h2>
@@ -2429,7 +2431,8 @@
           </div>
         </section>
 
-        <section id="faq" class="relative overflow-hidden bg-gradient-to-br from-indigo-50/70 via-white/40 to-cyan-50/70">
+        <section id="faq" class="relative overflow-hidden">
+          <div class="gradient-ascii-container" data-gradient-ascii="rose" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 rounded-full grad opacity-20 blur-3xl" aria-hidden="true"></div>
           <div class="absolute -bottom-32 -right-20 w-72 h-72 sm:w-[28rem] sm:h-[28rem] rounded-full grad opacity-20 blur-3xl" aria-hidden="true"></div>
           <div class="relative max-w-6xl mx-auto px-4 py-16 sm:py-20 md:py-24 grid md:grid-cols-5 gap-10 md:gap-12">
