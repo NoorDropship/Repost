@@ -1,29 +1,32 @@
-.plasma-container {
+.ghost-fibers-container {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-.plasma-canvas {
+.ghost-fibers-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-#view-landing > section.grad {
+#view-landing > section.ghost-fibers-hero {
   position: relative;
   isolation: isolate;
+  background: #000000;
 }
 
-#view-landing > section.grad > .plasma-container {
+#view-landing > section.ghost-fibers-hero > .ghost-fibers-container {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
 }
 
-#view-landing > section.grad > .max-w-6xl {
+#view-landing > section.ghost-fibers-hero > .max-w-6xl {
   position: relative;
   z-index: 1;
 }
