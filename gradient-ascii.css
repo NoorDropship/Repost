@@ -525,3 +525,8 @@ body > header,
   border-color: rgba(147, 197, 253, 0.32) !important;
   box-shadow: 0 24px 60px rgba(37, 99, 235, 0.18) !important;
 }
+
+#catalog #filters,
+#catalog #sdsBar {
+  display: none !important;
+}
