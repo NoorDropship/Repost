@@ -13,35 +13,24 @@
   height: 100%;
 }
 
-html,
-body {
-  background: #05070d !important;
-  background-image: none !important;
-}
-
-body {
-  color: #e5e7eb !important;
-  color-scheme: dark;
-}
-
-body > header {
+body:has(#view-landing.active) > header {
   background: rgba(5, 7, 13, 0.84) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
-body > header #nav a,
-body > header #nav button,
-body > header [role="group"] button,
-body > header #authArea button {
+body:has(#view-landing.active) > header #nav a,
+body:has(#view-landing.active) > header #nav button,
+body:has(#view-landing.active) > header [role="group"] button,
+body:has(#view-landing.active) > header #authArea button {
   color: #cbd5e1 !important;
 }
 
-body > header [role="group"] {
+body:has(#view-landing.active) > header [role="group"] {
   background: rgba(15, 23, 42, 0.72) !important;
   border-color: rgba(148, 163, 184, 0.22) !important;
 }
 
-body > header #authArea .grad {
+body:has(#view-landing.active) > header #authArea .grad {
   background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
   color: #ffffff !important;
 }
@@ -155,7 +144,7 @@ body > header #authArea .grad {
   color: #94a3b8 !important;
 }
 
-#catalog #grid article {
+#catalog #grid article.bg-white {
   background: linear-gradient(145deg, rgba(15, 23, 42, 0.62), rgba(15, 23, 42, 0.34)) !important;
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
   border-radius: 22px !important;
@@ -166,53 +155,53 @@ body > header #authArea .grad {
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease !important;
 }
 
-#catalog #grid article:hover {
+#catalog #grid article.bg-white:hover {
   transform: translateY(-3px);
   border-color: rgba(147, 197, 253, 0.34) !important;
   box-shadow: 0 28px 70px rgba(37, 99, 235, 0.2) !important;
 }
 
-#catalog #grid article > div:first-child {
+#catalog #grid article.bg-white > div:first-child {
   background: rgba(2, 6, 23, 0.5) !important;
 }
 
-#catalog #grid article > div:last-child {
+#catalog #grid article.bg-white > div:last-child {
   border-color: rgba(148, 163, 184, 0.14) !important;
 }
 
-#catalog #grid article span.absolute {
+#catalog #grid article.bg-white span.absolute {
   background: rgba(15, 23, 42, 0.78) !important;
   border-color: rgba(148, 163, 184, 0.22) !important;
   color: #dbeafe !important;
 }
 
-#catalog #grid article h3,
-#catalog #grid article dd {
+#catalog #grid article.bg-white h3,
+#catalog #grid article.bg-white dd {
   color: #f1f5f9 !important;
 }
 
-#catalog #grid article dt,
-#catalog #grid article .text-slate-400,
-#catalog #grid article .text-slate-500,
-#catalog #grid article .text-slate-700 {
+#catalog #grid article.bg-white dt,
+#catalog #grid article.bg-white .text-slate-400,
+#catalog #grid article.bg-white .text-slate-500,
+#catalog #grid article.bg-white .text-slate-700 {
   color: #94a3b8 !important;
 }
 
-#catalog #grid article .text-emerald-600 {
+#catalog #grid article.bg-white .text-emerald-600 {
   color: #6ee7b7 !important;
 }
 
-#catalog #grid article button {
+#catalog #grid article.bg-white button {
   border-radius: 10px !important;
 }
 
-#catalog #grid article button:not(.grad) {
+#catalog #grid article.bg-white button:not(.grad) {
   background: rgba(30, 41, 59, 0.72) !important;
   border: 1px solid rgba(148, 163, 184, 0.24) !important;
   color: #dbeafe !important;
 }
 
-#catalog #grid article button.grad {
+#catalog #grid article.bg-white button.grad {
   background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
   color: #ffffff !important;
 }
@@ -298,11 +287,9 @@ body > header #authArea .grad {
   border-radius: 10px !important;
 }
 
-body,
-body > header,
+body:has(#view-landing.active) > header,
 #view-landing,
 #contact,
-#view-dash,
 #view-landing h1,
 #view-landing h2,
 #view-landing h3,
@@ -316,11 +303,7 @@ body > header,
 #contact p,
 #contact a,
 #contact button,
-#contact input,
-#view-dash button,
-#view-dash input,
-#view-dash select,
-#view-dash textarea {
+#contact input {
   font-family: Inter, "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
 
@@ -344,187 +327,6 @@ body > header,
 #contact .font-extrabold {
   letter-spacing: 0.08em;
 }
-
-#view-dash.dash-bg {
-  background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.16), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.1), transparent 40%),
-    #070a12 !important;
-  color: #e5e7eb;
-}
-
-#view-dash > div.pointer-events-none.fixed {
-  display: none !important;
-}
-
-#view-dash #side {
-  background: rgba(10, 14, 24, 0.94) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
-  color: #cbd5e1;
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.28) !important;
-}
-
-#view-dash .glass-card,
-#view-dash .glass-side {
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.68), rgba(15, 23, 42, 0.42)) !important;
-  border: 1px solid rgba(148, 163, 184, 0.18) !important;
-  color: #e5e7eb;
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.26) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
-  backdrop-filter: blur(20px) saturate(135%) !important;
-}
-
-#view-dash .dashboard-main-content {
-  color: #e5e7eb;
-}
-
-#view-dash .text-slate-800,
-#view-dash .text-slate-700,
-#view-dash .text-slate-600 {
-  color: #cbd5e1 !important;
-}
-
-#view-dash .text-slate-500,
-#view-dash .text-slate-400 {
-  color: #94a3b8 !important;
-}
-
-#view-dash .text-blue-700,
-#view-dash .text-blue-800,
-#view-dash .text-indigo-600,
-#view-dash .text-indigo-700 {
-  color: #93c5fd !important;
-}
-
-#view-dash .text-emerald-700,
-#view-dash .text-emerald-800 {
-  color: #6ee7b7 !important;
-}
-
-#view-dash .bg-white,
-#view-dash .bg-white\/75,
-#view-dash .bg-white\/70,
-#view-dash .bg-white\/80,
-#view-dash .bg-white\/85,
-#view-dash .bg-slate-50,
-#view-dash .bg-slate-100,
-#view-dash .bg-blue-50,
-#view-dash .bg-emerald-50 {
-  background-color: rgba(15, 23, 42, 0.68) !important;
-}
-
-#view-dash .bg-emerald-50\/80 {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-}
-
-#view-dash .border-slate-200,
-#view-dash .border-slate-300,
-#view-dash .border-sky-200,
-#view-dash .border-white\/80,
-#view-dash .border-white\/90 {
-  border-color: rgba(148, 163, 184, 0.2) !important;
-}
-
-#view-dash input,
-#view-dash select,
-#view-dash textarea {
-  background: rgba(15, 23, 42, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #f1f5f9 !important;
-}
-
-#view-dash input::placeholder,
-#view-dash select::placeholder,
-#view-dash textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-#view-dash .dash-btn-soft {
-  background: rgba(30, 41, 59, 0.62) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  color: #cbd5e1 !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-#view-dash .dash-btn-soft:hover {
-  background: rgba(51, 65, 85, 0.78) !important;
-  border-color: rgba(147, 197, 253, 0.45) !important;
-  color: #f8fafc !important;
-}
-
-#view-dash .dash-btn-primary {
-  background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
-}
-
-#view-dash .nav-i {
-  color: #cbd5e1 !important;
-}
-
-#view-dash .nav-i:hover,
-#view-dash button:hover:not(.dash-btn-primary):not(.dash-btn-soft) {
-  background: rgba(30, 41, 59, 0.72) !important;
-  color: #f8fafc !important;
-}
-
-#view-dash .dash-nav-active,
-#view-dash .nav-i.dash-nav-active {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.5), rgba(56, 189, 248, 0.28)) !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(147, 197, 253, 0.35) !important;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2) !important;
-}
-
-#view-dash button:active:not(.dash-btn-primary),
-#view-dash a:active:not(.dash-btn-primary),
-#view-dash [role="button"]:active:not(.dash-btn-primary) {
-  background: rgba(51, 65, 85, 0.82) !important;
-  color: #f8fafc !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
-}
-
-#view-dash #side .mt-auto .rounded-2xl {
-  background: rgba(15, 23, 42, 0.68) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
-#view-dash #side .mt-auto .border-b {
-  border-color: rgba(148, 163, 184, 0.16) !important;
-}
-
-#view-dash table {
-  color: #cbd5e1;
-}
-
-#view-dash thead {
-  background: rgba(15, 23, 42, 0.62) !important;
-  color: #94a3b8 !important;
-}
-
-#view-dash tbody tr {
-  border-color: rgba(148, 163, 184, 0.14) !important;
-}
-
-#view-dash tbody tr:hover {
-  background: rgba(30, 41, 59, 0.45) !important;
-}
-
-#view-dash td,
-#view-dash th {
-  border-color: rgba(148, 163, 184, 0.14) !important;
-}
-
-#view-dash #dashGrid article {
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease !important;
-}
-
-#view-dash #dashGrid article:hover {
-  transform: translateY(-3px);
-  border-color: rgba(147, 197, 253, 0.32) !important;
-  box-shadow: 0 24px 60px rgba(37, 99, 235, 0.18) !important;
-}
-
 
 .dk-laptop-screen {
   background: linear-gradient(145deg, #9ca3af, #6b7280) !important;
@@ -577,62 +379,6 @@ body > header,
   animation-duration: 3s !important;
 }
 
-#view-dash .dashboard-main-content {
-  padding: 28px !important;
-}
-
-#view-dash h1,
-#view-dash h2,
-#view-dash h3,
-#view-dash h4 {
-  font-family: "Space Grotesk", Inter, "Hind Siliguri", system-ui, sans-serif !important;
-}
-
-#view-dash .glass-card,
-#view-dash .glass-side {
-  border-radius: 14px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
-  transition: box-shadow 180ms ease, transform 180ms ease !important;
-}
-
-#view-dash #dashGrid article,
-#view-dash #myStoreGrid > div,
-#view-dash #ticketList > button {
-  border-radius: 14px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
-  transition: box-shadow 180ms ease, transform 180ms ease !important;
-}
-
-#view-dash #dashGrid article:hover,
-#view-dash #myStoreGrid > div:hover,
-#view-dash #ticketList > button:hover {
-  box-shadow: 0 14px 34px rgba(37, 99, 235, 0.18) !important;
-  transform: translateY(-2px) !important;
-}
-
-#view-dash button {
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease !important;
-}
-
-#view-dash .dash-btn-primary:hover,
-#view-dash .grad:hover,
-#view-dash .bg-emerald-600:hover,
-#view-dash .bg-emerald-700:hover {
-  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.2) !important;
-  transform: translateY(-1px) !important;
-}
-
-@media (max-width: 767px) {
-  #view-dash .dashboard-main-content {
-    padding: 18px !important;
-  }
-
-  #view-dash .glass-card,
-  #view-dash .glass-side {
-    border-radius: 12px !important;
-  }
-}
-
 #catalog,
 #faq {
   background: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.16), transparent 46%),
@@ -640,7 +386,7 @@ body > header,
     #05070d !important;
 }
 
-#catalog #grid article {
+#catalog #grid article.bg-white {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
@@ -648,25 +394,25 @@ body > header,
   backdrop-filter: blur(28px) saturate(160%) !important;
 }
 
-#catalog #grid article:hover {
+#catalog #grid article.bg-white:hover {
   border-color: rgba(255, 255, 255, 0.36) !important;
   box-shadow: 0 28px 70px rgba(37, 99, 235, 0.22) !important;
 }
 
-#catalog #grid article > div:first-child {
+#catalog #grid article.bg-white > div:first-child {
   background: rgba(2, 6, 23, 0.35) !important;
 }
 
-#catalog #grid article > div:last-child {
+#catalog #grid article.bg-white > div:last-child {
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-#catalog #grid article span.absolute {
+#catalog #grid article.bg-white span.absolute {
   background: rgba(15, 23, 42, 0.48) !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
-#catalog #grid article button:not(.grad) {
+#catalog #grid article.bg-white button:not(.grad) {
   background: rgba(255, 255, 255, 0.12) !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
   color: #f1f5f9 !important;
@@ -682,204 +428,4 @@ body > header,
 
 #faq #faqList details:hover {
   background: rgba(255, 255, 255, 0.08) !important;
-}
-
-#view-dash.dash-bg {
-  background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.08), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.06), transparent 40%),
-    #f4f6fb !important;
-  color: #17211c;
-}
-
-#view-dash #side {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-color: rgba(23, 33, 28, 0.12) !important;
-  color: #17211c;
-  box-shadow: 0 10px 30px rgba(23, 33, 28, 0.06) !important;
-}
-
-#view-dash .glass-card,
-#view-dash .glass-side {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border: 1px solid rgba(23, 33, 28, 0.12) !important;
-  color: #17211c;
-  box-shadow: 0 10px 30px rgba(23, 33, 28, 0.06) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
-  backdrop-filter: blur(18px) saturate(140%) !important;
-}
-
-#view-dash .dashboard-main-content,
-#view-dash h1,
-#view-dash h2,
-#view-dash h3,
-#view-dash h4 {
-  color: #17211c !important;
-}
-
-#view-dash .text-slate-800,
-#view-dash .text-slate-700,
-#view-dash .text-slate-600 {
-  color: #17211c !important;
-}
-
-#view-dash .text-slate-500,
-#view-dash .text-slate-400 {
-  color: #68756d !important;
-}
-
-#view-dash .text-blue-700,
-#view-dash .text-blue-800,
-#view-dash .text-indigo-600,
-#view-dash .text-indigo-700 {
-  color: #1d4ed8 !important;
-}
-
-#view-dash .text-emerald-700,
-#view-dash .text-emerald-800 {
-  color: #047857 !important;
-}
-
-#view-dash .bg-white,
-#view-dash [class*="bg-white/"] {
-  background-color: rgba(255, 255, 255, 0.78) !important;
-}
-
-#view-dash .bg-slate-50,
-#view-dash .bg-slate-100,
-#view-dash [class*="bg-slate-50/"] {
-  background-color: #f1f5f9 !important;
-}
-
-#view-dash .bg-blue-50,
-#view-dash [class*="bg-blue-50/"] {
-  background-color: #eff6ff !important;
-}
-
-#view-dash .bg-emerald-50,
-#view-dash [class*="bg-emerald-50/"] {
-  background-color: #ecfdf5 !important;
-}
-
-#view-dash .border-slate-100,
-#view-dash .border-slate-200,
-#view-dash .border-slate-300,
-#view-dash .border-sky-200,
-#view-dash [class*="border-slate-100/"],
-#view-dash [class*="border-slate-200/"],
-#view-dash [class*="border-slate-300/"] {
-  border-color: #e2e8f0 !important;
-}
-
-#view-dash [class*="border-emerald-200/"] {
-  border-color: #bbf7d0 !important;
-}
-
-#view-dash [class*="border-white/"] {
-  border-color: rgba(23, 33, 28, 0.12) !important;
-}
-
-#view-dash input,
-#view-dash select,
-#view-dash textarea {
-  background: #ffffff !important;
-  border-color: #d8dee9 !important;
-  color: #17211c !important;
-}
-
-#view-dash input::placeholder,
-#view-dash select::placeholder,
-#view-dash textarea::placeholder {
-  color: #68756d !important;
-}
-
-#view-dash .dash-btn-soft {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border: 1px solid rgba(23, 33, 28, 0.14) !important;
-  color: #334155 !important;
-}
-
-#view-dash .dash-btn-soft:hover {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #17211c !important;
-}
-
-#view-dash .dash-btn-primary {
-  background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
-}
-
-#view-dash .nav-i {
-  color: #334155 !important;
-}
-
-#view-dash .nav-i:hover,
-#view-dash button:hover:not(.dash-btn-primary):not(.dash-btn-soft) {
-  background: #f1f5f9 !important;
-  color: #17211c !important;
-}
-
-#view-dash button:hover[class*="hover:bg-blue-50/"] {
-  background: #eff6ff !important;
-  color: #1d4ed8 !important;
-}
-
-#view-dash button:hover[class*="hover:bg-emerald-100/"] {
-  background: #d1fae5 !important;
-  color: #047857 !important;
-}
-
-#view-dash .dash-nav-active,
-#view-dash .nav-i.dash-nav-active {
-  background: linear-gradient(135deg, #e4e8ff, #dbe9ff) !important;
-  color: #1d4ed8 !important;
-  border: 1px solid #cbd5ff !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12) !important;
-}
-
-#view-dash button:active:not(.dash-btn-primary),
-#view-dash a:active:not(.dash-btn-primary),
-#view-dash [role="button"]:active:not(.dash-btn-primary) {
-  background: #e5e9ff !important;
-  color: #1d4ed8 !important;
-  border-color: #cbd5ff !important;
-}
-
-#view-dash #side .mt-auto .rounded-2xl {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border: 1px solid rgba(23, 33, 28, 0.12) !important;
-}
-
-#view-dash #side .mt-auto .border-b {
-  border-color: #e5e7eb !important;
-}
-
-#view-dash table {
-  color: #334155;
-}
-
-#view-dash thead {
-  background: #f8fafc !important;
-  color: #68756d !important;
-}
-
-#view-dash tbody tr {
-  border-color: #e5e7eb !important;
-}
-
-#view-dash tbody tr:hover {
-  background: #f8fafc !important;
-}
-
-#view-dash td,
-#view-dash th {
-  border-color: #e5e7eb !important;
-}
-
-#view-dash #dashGrid article:hover,
-#view-dash #myStoreGrid > div:hover,
-#view-dash #ticketList > button:hover {
-  box-shadow: 0 14px 34px rgba(23, 33, 28, 0.1) !important;
-  transform: translateY(-2px) !important;
 }
