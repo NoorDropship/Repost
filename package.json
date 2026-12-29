@@ -1,0 +1,10 @@
+{
+  "name": "dokkanio-repost-tools",
+  "private": true,
+  "scripts": {
+    "unslop": "unslop-mcp refactor-plan . --report UNSLOP-REPORT.md"
+  },
+  "devDependencies": {
+    "unslop-mcp": "2.1.2"
+  }
+}
