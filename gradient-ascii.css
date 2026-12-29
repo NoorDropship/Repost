@@ -530,3 +530,54 @@ body > header,
 #catalog #sdsBar {
   display: none !important;
 }
+
+.dk-laptop-screen {
+  background: linear-gradient(145deg, #9ca3af, #6b7280) !important;
+  box-shadow: 0 40px 90px rgba(31, 41, 55, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
+}
+
+.dk-laptop-display {
+  background: #f3f4f6 !important;
+}
+
+.dk-laptop-bar {
+  background: #e5e7eb !important;
+  border-color: #d1d5db !important;
+}
+
+.dk-laptop-url {
+  background: #f9fafb !important;
+  border-color: #d1d5db !important;
+  color: #4b5563 !important;
+}
+
+.dk-laptop-dots i,
+.dk-laptop-dots i:first-child,
+.dk-laptop-dots i:nth-child(2),
+.dk-laptop-dots i:nth-child(3) {
+  background: #9ca3af !important;
+}
+
+.dk-laptop-base {
+  background: linear-gradient(180deg, #d1d5db, #9ca3af) !important;
+  box-shadow: 0 18px 34px rgba(31, 41, 55, 0.28) !important;
+}
+
+.dk-laptop-notch {
+  background: #6b7280 !important;
+}
+
+*,
+*::before,
+*::after {
+  animation-delay: 0s !important;
+}
+
+.fl,
+.hero-kw {
+  animation-duration: 2s !important;
+}
+
+.dk-phone-toast {
+  animation-duration: 3s !important;
+}
