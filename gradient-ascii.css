@@ -14,7 +14,7 @@
 }
 
 body:has(#view-landing.active) > header {
-  background: rgba(5, 7, 13, 0.84) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
@@ -36,7 +36,7 @@ body:has(#view-landing.active) > header #authArea .grad {
 }
 
 #view-landing {
-  background: #05070d;
+  background: #000000 !important;
   color: #e5e7eb;
 }
 
@@ -46,10 +46,14 @@ body:has(#view-landing.active) > header #authArea .grad {
 #faq {
   position: relative;
   isolation: isolate;
-  background: #05070d !important;
+  background: #000000 !important;
   background-image: none !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #e5e7eb;
+}
+
+#how {
+  background: radial-gradient(circle at 50% 0%, #0c4a6e, #020617 72%) !important;
 }
 
 #view-landing > section.gradient-ascii-hero > .gradient-ascii-container,
@@ -90,9 +94,9 @@ body:has(#view-landing.active) > header #authArea .grad {
 }
 
 #how .grid > div {
-  background: rgba(15, 23, 42, 0.42) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.24) !important;
+  background: linear-gradient(145deg, rgba(8, 47, 73, 0.68), rgba(2, 6, 23, 0.52)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.24) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
   border-radius: 22px !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
@@ -248,7 +252,7 @@ body:has(#view-landing.active) > header #authArea .grad {
 #contact {
   position: relative;
   isolation: isolate;
-  background: #05070d !important;
+  background: #000000 !important;
   background-image: none !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #cbd5e1 !important;
@@ -381,9 +385,7 @@ body:has(#view-landing.active) > header,
 
 #catalog,
 #faq {
-  background: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.16), transparent 46%),
-    radial-gradient(circle at 82% 100%, rgba(56, 189, 248, 0.12), transparent 46%),
-    #05070d !important;
+  background: #000000 !important;
 }
 
 #catalog #grid article.bg-white {
