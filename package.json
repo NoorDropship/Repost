@@ -1,7 +1,0 @@
-{
-  "name": "dokkanio-repost-tools",
-  "private": true,
-  "scripts": {
-    "unslop": "npx -y unslop-mcp refactor-plan . --report UNSLOP-REPORT.md"
-  }
-}
