@@ -2309,27 +2309,17 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="./gradient-ascii.css">
     <link rel="stylesheet" href="./letter-glitch.css">
+    <link rel="stylesheet" href="./homepage-3d.css">
     <link rel="stylesheet" href="./homepage-build.css">
     <link rel="stylesheet" href="./dashboard-unslop.css">
     <link rel="stylesheet" href="./dashboard-blue.css">
-    <link rel="stylesheet" href="./loading-screen.css">
     <script src="./gradient-ascii.js" defer></script>
     <script src="./letter-glitch.js" defer></script>
-    <script src="./loading-screen.js" defer></script>
-    <noscript><style>#dkLoadingScreen{display:none!important}</style></noscript>
+    <script src="./homepage-motion.js" defer></script>
+    <script type="module" src="./homepage-3d.mjs"></script>
   </head>
 
   <body>
-    <div id="dkLoadingScreen" class="dk-loading-screen" role="status" aria-live="polite">
-      <div class="dk-loading-screen__content">
-        <img src="logo.jpeg" alt="" class="dk-loading-screen__logo">
-        <div class="lattice-loader dk-loading-screen__loader" data-status="working" data-shape="round" data-glow style="--ll-n:4;--ll-cell:12px;--ll-gap:4px;--ll-font:16px;--ll-color:#38bdf8;--ll-glow:#38bdf8;--ll-cycle:450ms;">
-          <span class="lattice-loader__grid" aria-hidden="true"><span class="lattice-loader__layer lattice-loader__run" id="dkLoaderCells"></span></span>
-        </div>
-        <div class="dk-loading-screen__brand">Dokkanio<span>.com</span></div>
-        <div class="dk-loading-screen__label">Loading your store experience</div>
-      </div>
-    </div>
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -2388,7 +2378,7 @@
                 <button onclick="openModal('signup')" data-i18n="heroCta1" class="bg-white text-indigo-600 font-bold px-5 sm:px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base hover:scale-[1.02] transition">Create Your Free Store</button>
               </div>
             </div>
-            <div class="relative h-[360px] sm:h-[440px] md:h-[520px] w-full max-w-[420px] mx-auto px-2 md:-translate-x-8 flex items-center justify-center" aria-hidden="true">
+            <div class="relative hero-visual h-[360px] sm:h-[440px] md:h-[520px] w-full max-w-[420px] mx-auto px-2 md:-translate-x-8 flex items-center justify-center" aria-hidden="true">
               <div class="dk-laptop" aria-hidden="true">
                 <div class="dk-laptop-screen">
                   <div class="dk-laptop-display">
@@ -2404,6 +2394,7 @@
                 </div>
                 <div class="dk-laptop-base"><span class="dk-laptop-notch"></span></div>
               </div>
+              <div id="heroThreeModel" class="hero-three-model" aria-hidden="true"></div>
               <div class="fl absolute right-[4%] top-[20%] md:top-[24%] bg-white text-slate-900 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-xl flex items-center gap-2" style="animation-delay:1.6s"><span class="bg-emerald-100 text-emerald-600 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">LIVE</span><span><span data-i18n="heroBadge1" class="block text-[9px] sm:text-[10px] text-slate-500">Free Hosting &amp; AI Builder</span><b class="text-xs sm:text-sm">store.dokkanio.com</b></span></div>
             </div>
           </div>
@@ -4176,7 +4167,7 @@
       } catch (_e) {}
     }
 
-    function showView(v) {
+    function showView(v, smooth = false) {
       document.documentElement.classList.toggle("dk-storefront-request", v === "storefront");
       document.querySelectorAll(".view").forEach(e => e.classList.remove("active"));
       $("view-" + v).classList.add("active");
@@ -4196,7 +4187,11 @@
         $("aiBox").classList.add("hidden");
         $("aiBox").classList.remove("flex");
       }
-      scrollTo(0, 0);
+      if (smooth && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        scrollTo(0, 0);
+      }
     }
 
     function goto(id) {
@@ -5428,7 +5423,7 @@
       activeTicketId = "TK-204";
     }
 
-    async function loadSellerWorkspace(authUser, fallbackShop = "Dokkanio Online Store", fallbackPay = "01712908811") {
+    async function loadSellerWorkspace(authUser, fallbackShop = "Dokkanio Online Store", fallbackPay = "01712908811", smooth = false) {
       isDemoMode = false;
       user = {
         id: authUser.id,
@@ -5504,11 +5499,11 @@
 
       tickets = [];
       dkLoadTickets();
-      enterDashboardUI();
+      enterDashboardUI(smooth);
       subscribeRealtimeOrders();
     }
 
-    function enterDashboardUI() {
+    function enterDashboardUI(smooth = false) {
       closeModal();
       $("uName").textContent = user.name;
       $("topUName").textContent = user.name;
@@ -5521,7 +5516,7 @@
       populateDistrictDropdown();
       syncStoreBuilderInputs();
       if (window.studioPull) window.studioPull();
-      showView("dash");
+      showView("dash", smooth);
       renderDash();
       renderDashCatalog();
       panel("dash");
@@ -5616,7 +5611,7 @@
         phone: "01712908811"
       };
       seedDemoData(user.name, user.shop, user.phone);
-      enterDashboardUI();
+      enterDashboardUI(true);
       toast("Seller Demo Dashboard loaded!");
     }
 
@@ -5653,7 +5648,7 @@
           });
           if (error) throw error;
           if (data.user && data.session) {
-            await loadSellerWorkspace(data.user, shop, pay);
+            await loadSellerWorkspace(data.user, shop, pay, true);
             toast("Account & Dokkanio Store created!");
           } else {
             toast("Signup successful! Check email or click Login.");
@@ -5668,7 +5663,7 @@
             password: pass
           });
           if (error) throw error;
-          await loadSellerWorkspace(data.user, shop, pay || undefined);
+          await loadSellerWorkspace(data.user, shop, pay || undefined, true);
           toast("Welcome back to Dokkanio!");
         }
       } catch (err) {
