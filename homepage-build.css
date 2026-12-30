@@ -9,6 +9,22 @@
   -webkit-text-fill-color: #2563eb !important;
 }
 
+#how > .max-w-5xl > h2 {
+  font-family: Inter, "Hind Siliguri", system-ui, sans-serif !important;
+  font-size: clamp(2.75rem, 5.5vw, 6rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.045em !important;
+}
+
+#how > .max-w-5xl > h2 .grad-text {
+  background: none !important;
+  color: #38bdf8 !important;
+  -webkit-text-fill-color: #38bdf8 !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+}
+
 #how .dk-build-grid {
   align-items: center;
 }
@@ -49,6 +65,10 @@
 }
 
 @media (max-width: 767px) {
+  #how > .max-w-5xl > h2 {
+    font-size: clamp(2.25rem, 10vw, 3.5rem) !important;
+  }
+
   #how .dk-build-grid > .dk-build-visual,
   #how .dk-build-grid > .dk-build-visual:nth-child(2),
   #how .dk-build-grid > .dk-build-visual:nth-child(3) {
