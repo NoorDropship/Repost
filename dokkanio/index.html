@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokkanio – Launch your online store in 60 seconds</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      line-height: 1.6;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+
+    /* Header */
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      background: rgba(10,10,10,0.9);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      padding: 1rem 0;
+      border-bottom: 1px solid #222;
+    }
+    header .container { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: #fff; text-decoration: none; }
+    .logo span { color: #8b5cf6; }
+    nav a { color: #aaa; text-decoration: none; margin-left: 2rem; font-size: 0.95rem; transition: color 0.3s; }
+    nav a:hover { color: #fff; }
+    .cta-btn {
+      background: #8b5cf6;
+      color: #fff;
+      padding: 0.6rem 1.5rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+    .cta-btn:hover { background: #7c3aed; }
+
+    /* Hero */
+    .hero {
+      padding: 8rem 0 4rem;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: 3.5rem;
+      font-weight: 800;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #fff 0%, #8b5cf6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p { font-size: 1.25rem; color: #aaa; max-width: 600px; margin: 0 auto 2rem; }
+    .hero .cta-btn { font-size: 1.1rem; padding: 0.8rem 2rem; }
+
+    /* Scroll-driven visual section */
+    .scroll-visual {
+      height: 300vh;
+      position: relative;
+    }
+    .scroll-visual .sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .scroll-visual img {
+      position: absolute;
+      max-width: 90%;
+      max-height: 80vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+    .scroll-visual img.active { opacity: 1; }
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    /* Features */
+    .features { padding: 6rem 0; }
+    .features h2 {
+      font-size: 2.5rem;
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+    .feature-card {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 2rem;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+    .feature-card:hover {
+      transform: translateY(-5px);
+      border-color: #8b5cf6;
+    }
+    .feature-card .icon { font-size: 2rem; margin-bottom: 1rem; }
+    .feature-card h3 { font-size: 1.3rem; margin-bottom: 0.5rem; color: #8b5cf6; }
+    .feature-card p { color: #aaa; font-size: 0.95rem; }
+
+    /* Stats */
+    .stats {
+      padding: 4rem 0;
+      background: #111;
+      text-align: center;
+    }
+    .stats .container { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 2rem; }
+    .stat .number { font-size: 3rem; font-weight: 800; color: #8b5cf6; }
+    .stat .label { color: #aaa; font-size: 0.9rem; }
+
+    /* CTA */
+    .cta-section { padding: 6rem 0; text-align: center; }
+    .cta-section h2 { font-size: 2.5rem; margin-bottom: 1rem; }
+    .cta-section p { color: #aaa; margin-bottom: 2rem; }
+
+    /* Footer */
+    footer {
+      background: #111;
+      padding: 3rem 0;
+      border-top: 1px solid #222;
+    }
+    footer .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2rem; }
+    footer h4 { margin-bottom: 1rem; color: #8b5cf6; }
+    footer a { color: #aaa; text-decoration: none; display: block; margin-bottom: 0.5rem; font-size: 0.9rem; }
+    footer a:hover { color: #fff; }
+    .copyright { text-align: center; padding-top: 2rem; margin-top: 2rem; border-top: 1px solid #222; color: #666; font-size: 0.85rem; }
+
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 2.5rem; }
+      nav a { display: none; }
+      .stats .container { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <a href="#" class="logo">DOKKANIO<span>.</span></a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a href="#" class="cta-btn">Launch Store</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Launch your online store in 60 seconds.</h1>
+      <p>Build your own branded store with free hosting, zero coding and Cash on Delivery across all 64 districts.</p>
+      <a href="#" class="cta-btn">Create free store</a>
+    </div>
+  </section>
+
+  <section class="scroll-visual" id="scroll-visual">
+    <div class="sticky">
+      <img src="assets/picture1.png" alt="Dokkanio store preview 1" class="active">
+      <img src="assets/picture2.png" alt="Dokkanio store preview 2">
+      <img src="assets/picture3.png" alt="Dokkanio store preview 3">
+      <div class="scroll-indicator">Scroll to explore →</div>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="container">
+      <h2>Everything you need, in one store.</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="icon">🎨</div>
+          <h3>Store Editor</h3>
+          <p>Choose a theme and customize your storefront live. No coding needed.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📦</div>
+          <h3>Product Sourcing</h3>
+          <p>1-click import trending products or upload your own photos.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔄</div>
+          <h3>Shopify & WooCommerce</h3>
+          <p>Push products by API or download ready-to-import CSV files.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">💵</div>
+          <h3>Cash on Delivery</h3>
+          <p>Customers pay on delivery, across all 64 districts of Bangladesh.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📊</div>
+          <h3>Sales Dashboard</h3>
+          <p>Sales charts synced to your real orders. Track everything live.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">☁️</div>
+          <h3>Free Hosting</h3>
+          <p>Your store at yourstore.dokkanio.com with free hosting included.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="container">
+      <div class="stat">
+        <div class="number">60</div>
+        <div class="label">Seconds to launch</div>
+      </div>
+      <div class="stat">
+        <div class="number">64</div>
+        <div class="label">Districts covered</div>
+      </div>
+      <div class="stat">
+        <div class="number">0</div>
+        <div class="label">Coding required</div>
+      </div>
+      <div class="stat">
+        <div class="number">COD</div>
+        <div class="label">Payment on delivery</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <h2>Open your shop today.</h2>
+      <p>Join Dokkanio and launch your own online store with Cash on Delivery across Bangladesh.</p>
+      <a href="#" class="cta-btn">Create free store</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div>
+        <h4>Dokkanio</h4>
+        <a href="#">Catalog</a>
+        <a href="#">How it works</a>
+        <a href="#">Create free store</a>
+        <a href="#">Log in</a>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <a href="tel:+8801633442200">+880 1633-442200</a>
+        <a href="mailto:support@dokkanio.com">support@dokkanio.com</a>
+        <a href="#">Dhaka, Bangladesh</a>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <a href="#features">Features</a>
+        <a href="#">Products</a>
+        <a href="#">Pricing</a>
+      </div>
+    </div>
+    <div class="copyright">
+      © 2026 Dokkanio (dokkanio.com) — আপনার অনলাইন স্টোর
+    </div>
+  </footer>
+
+  <script>
+    const images = document.querySelectorAll('#scroll-visual img');
+    const section = document.getElementById('scroll-visual');
+
+    function updateScrollVisual() {
+      const rect = section.getBoundingClientRect();
+      const total = section.offsetHeight - window.innerHeight;
+      const progress = Math.min(1, Math.max(0, -rect.top / total));
+
+      // Divide progress into segments for each image
+      const segment = 1 / images.length;
+      images.forEach((img, index) => {
+        const start = index * segment;
+        const end = start + segment;
+        if (progress >= start && progress < end) {
+          img.classList.add('active');
+        } else {
+          img.classList.remove('active');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateScrollVisual);
+    window.addEventListener('resize', updateScrollVisual);
+    updateScrollVisual();
+  </script>
+</body>
+</html>
