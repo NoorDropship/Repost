@@ -14,7 +14,7 @@
 }
 
 body:has(#view-landing.active) > header {
-  background: rgba(2, 6, 23, 0.76) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
@@ -47,27 +47,27 @@ body:has(#view-landing.active) > header .dk-site-brand .grad-text {
 }
 
 #view-landing {
-  background: transparent !important;
+  background: #000000 !important;
   color: #e5e7eb;
 }
 
-#view-landing > section,
+#view-landing > section.gradient-ascii-hero,
 #how,
 #catalog,
 #faq {
   position: relative;
   isolation: isolate;
-  background: transparent !important;
+  background: #000000 !important;
   background-image: none !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #e5e7eb;
 }
 
 #how {
-  background: transparent !important;
+  background: #05070d !important;
 }
 
-#view-landing > section > .gradient-ascii-container,
+#view-landing > section.gradient-ascii-hero > .gradient-ascii-container,
 #how > .gradient-ascii-container,
 #contact > .gradient-ascii-container {
   position: absolute;
@@ -76,7 +76,7 @@ body:has(#view-landing.active) > header .dk-site-brand .grad-text {
   pointer-events: none;
 }
 
-#view-landing > section > .max-w-6xl,
+#view-landing > section.gradient-ascii-hero > .max-w-6xl,
 #how > .max-w-5xl,
 #catalog > .max-w-6xl,
 #faq > .max-w-6xl,
@@ -263,7 +263,7 @@ body:has(#view-landing.active) > header .dk-site-brand .grad-text {
 #contact {
   position: relative;
   isolation: isolate;
-  background: transparent !important;
+  background: #000000 !important;
   background-image: none !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #cbd5e1 !important;
@@ -396,28 +396,28 @@ body:has(#view-landing.active) > header,
 
 #catalog,
 #faq {
-  background: transparent !important;
+  background: #000000 !important;
 }
 
 #catalog #grid article.bg-white {
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.62), rgba(30, 64, 175, 0.28)) !important;
-  border: 1px solid rgba(147, 197, 253, 0.24) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
   -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
   backdrop-filter: blur(28px) saturate(160%) !important;
 }
 
 #catalog #grid article.bg-white:hover {
-  border-color: rgba(147, 197, 253, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
   box-shadow: 0 28px 70px rgba(37, 99, 235, 0.22) !important;
 }
 
 #catalog #grid article.bg-white > div:first-child {
-  background: rgba(2, 6, 23, 0.5) !important;
+  background: rgba(2, 6, 23, 0.35) !important;
 }
 
 #catalog #grid article.bg-white > div:last-child {
-  border-color: rgba(147, 197, 253, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 #catalog #grid article.bg-white span.absolute {
@@ -426,19 +426,19 @@ body:has(#view-landing.active) > header,
 }
 
 #catalog #grid article.bg-white button:not(.grad) {
-  background: rgba(30, 41, 59, 0.72) !important;
-  border-color: rgba(147, 197, 253, 0.24) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
   color: #f1f5f9 !important;
 }
 
 #faq #faqList {
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.62), rgba(30, 64, 175, 0.28)) !important;
-  border: 1px solid rgba(147, 197, 253, 0.24) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
   -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
   backdrop-filter: blur(28px) saturate(160%) !important;
 }
 
 #faq #faqList details:hover {
-  background: rgba(30, 64, 175, 0.22) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
 }

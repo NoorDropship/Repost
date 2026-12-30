@@ -2312,31 +2312,12 @@
     <link rel="stylesheet" href="./dashboard-unslop.css">
     <link rel="stylesheet" href="./dashboard-blue.css">
     <link rel="stylesheet" href="./loading-screen.css">
+    <script src="./gradient-ascii.js" defer></script>
     <script src="./loading-screen.js" defer></script>
     <noscript><style>#dkLoadingScreen{display:none!important}</style></noscript>
-    <link rel="stylesheet" href="./relay-background.css">
   </head>
 
   <body>
-    <div class="relay-background" aria-hidden="true">
-      <div class="relay-background__grid"></div>
-      <svg class="relay-background__streams" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <defs>
-          <linearGradient id="dkRelayStream" gradientUnits="userSpaceOnUse" x1="0" y1="900" x2="1600" y2="0">
-            <stop offset="0" stop-color="#1d4ed8" stop-opacity="0"/>
-            <stop offset="0.35" stop-color="#2563eb" stop-opacity="0.65"/>
-            <stop offset="0.55" stop-color="#7dd3fc" stop-opacity="1"/>
-            <stop offset="0.78" stop-color="#38bdf8" stop-opacity="0.7"/>
-            <stop offset="1" stop-color="#1d4ed8" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path class="relay-background__stream relay-background__stream--glow" pathLength="1000" stroke="url(#dkRelayStream)" d="M-220 790 C 180 710 240 250 610 280 C 950 305 1050 740 1450 570 C 1630 490 1720 220 1830 120"/>
-        <path class="relay-background__stream" pathLength="1000" stroke="url(#dkRelayStream)" d="M-220 790 C 180 710 240 250 610 280 C 950 305 1050 740 1450 570 C 1630 490 1720 220 1830 120"/>
-        <path class="relay-background__stream relay-background__stream--secondary" pathLength="1000" stroke="url(#dkRelayStream)" d="M-180 180 C 260 40 420 520 790 500 C 1120 480 1260 120 1780 300"/>
-      </svg>
-      <div class="relay-background__ring"></div>
-      <div class="relay-background__vignette"></div>
-    </div>
     <div id="dkLoadingScreen" class="dk-loading-screen" role="status" aria-live="polite">
       <div class="dk-loading-screen__content">
         <img src="logo.jpeg" alt="" class="dk-loading-screen__logo">
@@ -2390,6 +2371,7 @@
       <!-- ============ LANDING VIEW ============ -->
       <div id="view-landing" class="view active">
         <section class="gradient-ascii-hero text-white overflow-hidden">
+          <div class="gradient-ascii-container" data-gradient-ascii="atmosphere" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-6xl mx-auto px-4 py-16 sm:py-24 md:py-32 grid md:grid-cols-2 gap-12 md:gap-20 items-center">
             <div class="min-w-0">
               <div class="inline-flex items-center gap-2 glass rounded-full px-3.5 py-1.5 text-xs font-bold mb-7 sm:mb-8">
@@ -2426,6 +2408,7 @@
         </section>
 
         <section id="how" class="border-y border-slate-200">
+          <div class="gradient-ascii-container" data-gradient-ascii="lagoon" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
           <div class="max-w-5xl mx-auto px-4 py-16 sm:py-20 md:py-24 text-center">
             <h2 class="text-3xl md:text-5xl font-medium leading-tight"><span data-i18n="howPre">Build &amp; scale on</span><br><span class="font-serif italic font-bold grad-text">Dokkanio</span> <span data-i18n="howPost">in 60 seconds</span></h2>
             <div class="mt-12 sm:mt-16 grid md:grid-cols-3 gap-8 md:gap-14 dk-build-grid">
@@ -2914,6 +2897,7 @@
     </main>
 
     <footer id="contact" class="w-full border-t border-slate-200 overflow-x-hidden">
+      <div class="gradient-ascii-container" data-gradient-ascii="rose" aria-hidden="true"><canvas class="gradient-ascii-canvas"></canvas></div>
       <div class="max-w-6xl mx-auto px-4 pt-14 pb-8">
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
