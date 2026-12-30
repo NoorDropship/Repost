@@ -72,16 +72,13 @@
       justify-content: center;
       overflow: hidden;
     }
-    .scroll-visual img {
+    .scroll-visual video {
       position: absolute;
       max-width: 90%;
       max-height: 80vh;
       border-radius: 12px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-      opacity: 0;
-      transition: opacity 0.1s;
     }
-    .scroll-visual img.active { opacity: 1; }
     .scroll-indicator {
       position: absolute;
       bottom: 2rem;
@@ -175,9 +172,7 @@
 
   <section class="scroll-visual" id="scroll-visual">
     <div class="sticky">
-      <img src="assets/picture1.png" alt="Dokkanio store preview 1" class="active">
-      <img src="assets/picture2.png" alt="Dokkanio store preview 2">
-      <img src="assets/picture3.png" alt="Dokkanio store preview 3">
+      <video id="scroll-video" src="../46f37fc1-03a1-4170-9704-1847a5c5cf00.mp4" muted playsinline preload="auto"></video>
       <div class="scroll-indicator">Scroll to explore →</div>
     </div>
   </section>
@@ -277,29 +272,23 @@
   </footer>
 
   <script>
-    const images = document.querySelectorAll('#scroll-visual img');
+    const video = document.getElementById('scroll-video');
     const section = document.getElementById('scroll-visual');
+
+    video.pause();
 
     function updateScrollVisual() {
       const rect = section.getBoundingClientRect();
       const total = section.offsetHeight - window.innerHeight;
       const progress = Math.min(1, Math.max(0, -rect.top / total));
-
-      // Divide progress into segments for each image
-      const segment = 1 / images.length;
-      images.forEach((img, index) => {
-        const start = index * segment;
-        const end = start + segment;
-        if (progress >= start && progress < end) {
-          img.classList.add('active');
-        } else {
-          img.classList.remove('active');
-        }
-      });
+      if (video.duration) {
+        video.currentTime = progress * video.duration;
+      }
     }
 
     window.addEventListener('scroll', updateScrollVisual);
     window.addEventListener('resize', updateScrollVisual);
+    video.addEventListener('loadedmetadata', updateScrollVisual);
     updateScrollVisual();
   </script>
 </body>
