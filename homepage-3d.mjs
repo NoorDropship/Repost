@@ -242,33 +242,155 @@ const init = async () => {
   const screenMaterial = screenTexture
     ? new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
     : new THREE.MeshStandardMaterial({ color: 0xf3f4f6, metalness: 0.05, roughness: 0.4 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.1, roughness: 0.85 });
+  const portMaterial = new THREE.MeshStandardMaterial({ color: 0x020617, metalness: 0.25, roughness: 0.7 });
+  const keyMaterial = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.4 });
+  const modifierMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.35, roughness: 0.42 });
+  const bezelMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 });
+  const logoMaterial = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide });
   const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 2.3), metal);
   base.position.set(0, -0.78, 0);
   laptop.add(base);
-  const keyboard = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.045, 1.35), darkMetal);
-  keyboard.position.set(0, -0.66, 0.25);
-  laptop.add(keyboard);
-  const keyGeometry = new THREE.BoxGeometry(0.22, 0.035, 0.18);
-  const keyMaterial = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.4 });
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column < 10; column += 1) {
-      const keyCap = new THREE.Mesh(keyGeometry, keyMaterial);
-      keyCap.position.set((column - 4.5) * 0.29, -0.625, -0.25 + row * 0.25);
-      laptop.add(keyCap);
-    }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.018, 2.12), new THREE.MeshStandardMaterial({ color: 0xb6c0cd, metalness: 0.55, roughness: 0.3 }));
+  deck.position.set(0, -0.692, 0);
+  laptop.add(deck);
+  const keyboardWell = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.035, 1.15), darkMetal);
+  keyboardWell.position.set(0, -0.665, -0.02);
+  laptop.add(keyboardWell);
+  const keyGeometry = new THREE.BoxGeometry(1, 0.035, 1);
+  const addKey = (x, z, width = 0.18, depth = 0.16, material = keyMaterial) => {
+    const key = new THREE.Mesh(keyGeometry, material);
+    key.position.set(x, -0.61, z);
+    key.scale.set(width, 1, depth);
+    laptop.add(key);
+  };
+  for (let column = 0; column < 14; column += 1) {
+    addKey((column - 6.5) * 0.19, -0.48, 0.16, 0.11, modifierMaterial);
   }
-  const trackpad = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.025, 0.55), darkMetal);
-  trackpad.position.set(0, -0.625, 0.78);
+  [-0.27, -0.05, 0.17].forEach((z, row) => {
+    const count = row === 2 ? 12 : 13;
+    const spacing = row === 2 ? 0.215 : 0.205;
+    for (let column = 0; column < count; column += 1) {
+      addKey((column - (count - 1) / 2) * spacing, z);
+    }
+  });
+  [-1.15, -0.92, -0.69].forEach(x => addKey(x, 0.39, 0.18, 0.16, modifierMaterial));
+  addKey(0, 0.39, 1.14, 0.16);
+  [0.69, 0.92, 1.15].forEach(x => addKey(x, 0.39, 0.18, 0.16, modifierMaterial));
+  addKey(-1.38, 0.39, 0.18, 0.16, modifierMaterial);
+  addKey(1.38, 0.39, 0.18, 0.16, modifierMaterial);
+  const speakerGeometry = new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8);
+  [-1.53, 1.53].forEach(side => {
+    for (let row = 0; row < 6; row += 1) {
+      for (let column = 0; column < 2; column += 1) {
+        const hole = new THREE.Mesh(speakerGeometry, portMaterial);
+        hole.position.set(side + (column - 0.5) * 0.07, -0.678, -0.42 + row * 0.15);
+        laptop.add(hole);
+      }
+    }
+  });
+  const trackpadBorder = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.018, 0.64), darkMetal);
+  trackpadBorder.position.set(0, -0.682, 0.82);
+  laptop.add(trackpadBorder);
+  const trackpad = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.025, 0.54), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.45, roughness: 0.35 }));
+  trackpad.position.set(0, -0.655, 0.82);
   laptop.add(trackpad);
+  const trackpadLine = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.48), darkMetal);
+  trackpadLine.position.set(0, -0.638, 0.82);
+  laptop.add(trackpadLine);
+  [-1.42, 1.42].forEach(x => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 20), darkMetal);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.set(x, -0.52, -0.88);
+    laptop.add(hinge);
+    const hingeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.3, 16), metal);
+    hingeCap.rotation.z = Math.PI / 2;
+    hingeCap.position.set(x, -0.52, -0.88);
+    laptop.add(hingeCap);
+  });
+  const addSidePort = (side, z, width) => {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.075, width + 0.04), metal);
+    rim.position.set(side * 1.805, -0.78, z);
+    laptop.add(rim);
+    const port = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.045, width), portMaterial);
+    port.position.set(side * 1.812, -0.78, z);
+    laptop.add(port);
+  };
+  addSidePort(-1, -0.45, 0.24);
+  addSidePort(-1, 0.05, 0.18);
+  addSidePort(1, -0.35, 0.24);
+  addSidePort(1, 0.25, 0.18);
+  const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.035, 16), portMaterial);
+  jack.rotation.z = Math.PI / 2;
+  jack.position.set(-1.825, -0.78, 0.62);
+  laptop.add(jack);
+  const jackRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 16), metal);
+  jackRing.rotation.y = Math.PI / 2;
+  jackRing.position.set(-1.845, -0.78, 0.62);
+  laptop.add(jackRing);
+  [-0.9, -0.45, 0, 0.45].forEach((x, index) => {
+    const port = new THREE.Mesh(new THREE.BoxGeometry(index === 2 ? 0.42 : 0.28, 0.065, 0.025), portMaterial);
+    port.position.set(x, -0.78, -1.158);
+    laptop.add(port);
+  });
+  for (let index = 0; index < 9; index += 1) {
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.018, 0.018), portMaterial);
+    vent.position.set((index - 4) * 0.22, -0.69, -1.02);
+    laptop.add(vent);
+  }
+  [[-1.35, -0.82], [1.35, -0.82], [-1.35, 0.82], [1.35, 0.82]].forEach(([x, z]) => {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 16), rubber);
+    foot.position.set(x, -0.89, z);
+    laptop.add(foot);
+  });
 
   const screen = new THREE.Group();
   screen.position.set(0, 0.42, -0.88);
   screen.rotation.x = -0.08;
   laptop.add(screen);
   screen.add(new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.25, 0.14), metal));
+  const lidBack = new THREE.Mesh(new THREE.BoxGeometry(3.42, 2.07, 0.018), darkMetal);
+  lidBack.position.z = -0.079;
+  screen.add(lidBack);
   const display = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), screenMaterial);
   display.position.z = 0.076;
   screen.add(display);
+  const addBezel = (width, height, x, y) => {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.018), bezelMaterial);
+    trim.position.set(x, y, 0.079);
+    screen.add(trim);
+  };
+  addBezel(3.28, 0.12, 0, 1.015);
+  addBezel(3.28, 0.12, 0, -1.015);
+  addBezel(0.12, 1.93, -1.58, 0);
+  addBezel(0.12, 1.93, 1.58, 0);
+  const cameraDot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), portMaterial);
+  cameraDot.position.set(0, 1.035, 0.095);
+  screen.add(cameraDot);
+  const cameraLens = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 6), logoMaterial);
+  cameraLens.position.set(0, 1.035, 0.126);
+  screen.add(cameraLens);
+  [-0.08, 0.08].forEach(x => {
+    const microphone = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), portMaterial);
+    microphone.position.set(x, 1.035, 0.094);
+    screen.add(microphone);
+  });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.055, depthWrite: false }));
+  glass.position.z = 0.084;
+  screen.add(glass);
+  const reflection = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 2.2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false }));
+  reflection.position.set(-0.85, 0, 0.086);
+  reflection.rotation.z = -0.35;
+  screen.add(reflection);
+  const lidLogo = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 24), logoMaterial);
+  lidLogo.position.set(0, 0, -0.093);
+  screen.add(lidLogo);
+  [[-1.55, -0.95], [1.55, -0.95], [-1.55, 0.95], [1.55, 0.95]].forEach(([x, y]) => {
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 10), darkMetal);
+    screw.rotation.x = Math.PI / 2;
+    screw.position.set(x, y, -0.095);
+    screen.add(screw);
+  });
   laptop.rotation.set(-0.12, -0.35, 0.04);
   scene.add(laptop);
 
