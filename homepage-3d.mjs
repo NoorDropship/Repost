@@ -157,6 +157,8 @@ const init = async () => {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.className = 'hero-three-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -166,6 +168,60 @@ const init = async () => {
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   camera.position.set(0, 1.25, 7);
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const roundedBoxGeometry = (width, height, depth, radius = 0.08, bevel = 0.015) => {
+    const shape = new THREE.Shape();
+    const x = -width / 2;
+    const y = -height / 2;
+    const r = Math.min(radius, width / 2, height / 2);
+    shape.moveTo(x + r, y);
+    shape.lineTo(x + width - r, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + r);
+    shape.lineTo(x + width, y + height - r);
+    shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    shape.lineTo(x + r, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - r);
+    shape.lineTo(x, y + r);
+    shape.quadraticCurveTo(x, y, x + r, y);
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: bevel > 0,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      curveSegments: 8
+    });
+    geometry.translate(0, 0, -depth / 2);
+    return geometry;
+  };
+  const roundedBaseGeometry = (width, height, depth, radius = 0.08, bevel = 0.015) => {
+    const geometry = roundedBoxGeometry(width, depth, height, radius, bevel);
+    geometry.rotateX(-Math.PI / 2);
+    return geometry;
+  };
+  const createBrushedMetalTexture = () => {
+    const textureCanvas = document.createElement('canvas');
+    textureCanvas.width = 256;
+    textureCanvas.height = 256;
+    const context = textureCanvas.getContext('2d');
+    if (!context) return null;
+    context.fillStyle = '#808080';
+    context.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 2) {
+      const shade = Math.floor(105 + (Math.abs(Math.sin(y * 12.9898) * 43758.5453) % 1) * 45);
+      context.strokeStyle = `rgb(${shade}, ${shade}, ${shade})`;
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(256, y);
+      context.stroke();
+    }
+    const texture = new THREE.CanvasTexture(textureCanvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(4, 4);
+    texture.anisotropy = 4;
+    return texture;
+  };
   const pmrem = new THREE.PMREMGenerator(renderer);
   const environment = new THREE.Scene();
   environment.background = new THREE.Color(0x111827);
@@ -186,6 +242,8 @@ const init = async () => {
   addEnvironmentPanel(0xdbeafe, [-4, 2, 2], 4, 6);
   addEnvironmentPanel(0xffffff, [0, 5, -3], 4, 3);
   addEnvironmentPanel(0x93c5fd, [0, -4, 4], 6, 3);
+  addEnvironmentPanel(0xffffff, [0, 1, 5], 3, 3);
+  addEnvironmentPanel(0x64748b, [5, -1, -2], 3, 4);
   const environmentTarget = pmrem.fromScene(environment, 0.04);
   scene.environment = environmentTarget.texture;
   pmrem.dispose();
@@ -198,6 +256,9 @@ const init = async () => {
   scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.9));
   const keyLight = new THREE.DirectionalLight(0xffffff, 3.8);
   keyLight.position.set(4, 6, 5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
   const fillLight = new THREE.DirectionalLight(0xbfdbfe, 1.6);
   fillLight.position.set(-4, 3, 4);
@@ -205,10 +266,25 @@ const init = async () => {
   const rimLight = new THREE.DirectionalLight(0x7dd3fc, 2.6);
   rimLight.position.set(-4, 4, -4);
   scene.add(rimLight);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, -0.93, 0);
+  ground.receiveShadow = true;
+  scene.add(ground);
 
   const laptop = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.68, roughness: 0.22 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.3 });
+  const brushedTexture = createBrushedMetalTexture();
+  const metal = new THREE.MeshPhysicalMaterial({
+    color: 0xcbd5e1,
+    metalness: 0.82,
+    roughness: 0.24,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.22,
+    roughnessMap: brushedTexture,
+    bumpMap: brushedTexture,
+    bumpScale: 0.006
+  });
+  const darkMetal = new THREE.MeshPhysicalMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.28, clearcoat: 0.2, clearcoatRoughness: 0.3 });
   const screenCanvas = document.createElement('canvas');
   screenCanvas.width = 1024;
   screenCanvas.height = 600;
@@ -246,18 +322,18 @@ const init = async () => {
   const portMaterial = new THREE.MeshStandardMaterial({ color: 0x020617, metalness: 0.25, roughness: 0.7 });
   const keyMaterial = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.4 });
   const modifierMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.35, roughness: 0.42 });
-  const bezelMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 });
+  const bezelMaterial = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.22, clearcoat: 0.65, clearcoatRoughness: 0.16 });
   const logoMaterial = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 2.3), metal);
+  const base = new THREE.Mesh(roundedBaseGeometry(3.6, 0.16, 2.3, 0.12, 0.025), metal);
   base.position.set(0, -0.78, 0);
   laptop.add(base);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.018, 2.12), new THREE.MeshStandardMaterial({ color: 0xb6c0cd, metalness: 0.55, roughness: 0.3 }));
+  const deck = new THREE.Mesh(roundedBaseGeometry(3.42, 0.018, 2.12, 0.08, 0.006), new THREE.MeshPhysicalMaterial({ color: 0xb6c0cd, metalness: 0.65, roughness: 0.26, clearcoat: 0.25, clearcoatRoughness: 0.25 }));
   deck.position.set(0, -0.692, 0);
   laptop.add(deck);
-  const keyboardWell = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.035, 1.15), darkMetal);
+  const keyboardWell = new THREE.Mesh(roundedBaseGeometry(2.95, 0.035, 1.15, 0.08, 0.008), darkMetal);
   keyboardWell.position.set(0, -0.665, -0.02);
   laptop.add(keyboardWell);
-  const keyGeometry = new THREE.BoxGeometry(1, 0.035, 1);
+  const keyGeometry = roundedBaseGeometry(1, 0.035, 1, 0.08, 0.008);
   const addKey = (x, z, width = 0.18, depth = 0.16, material = keyMaterial) => {
     const key = new THREE.Mesh(keyGeometry, material);
     key.position.set(x, -0.61, z);
@@ -281,18 +357,18 @@ const init = async () => {
   addKey(1.38, 0.39, 0.18, 0.16, modifierMaterial);
   const speakerGeometry = new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8);
   [-1.53, 1.53].forEach(side => {
-    for (let row = 0; row < 6; row += 1) {
-      for (let column = 0; column < 2; column += 1) {
+    for (let row = 0; row < 8; row += 1) {
+      for (let column = 0; column < 3; column += 1) {
         const hole = new THREE.Mesh(speakerGeometry, portMaterial);
-        hole.position.set(side + (column - 0.5) * 0.07, -0.678, -0.42 + row * 0.15);
+        hole.position.set(side + (column - 1) * 0.055, -0.678, -0.46 + row * 0.12);
         laptop.add(hole);
       }
     }
   });
-  const trackpadBorder = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.018, 0.64), darkMetal);
+  const trackpadBorder = new THREE.Mesh(roundedBaseGeometry(1.18, 0.018, 0.64, 0.08, 0.006), darkMetal);
   trackpadBorder.position.set(0, -0.682, 0.82);
   laptop.add(trackpadBorder);
-  const trackpad = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.025, 0.54), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.45, roughness: 0.35 }));
+  const trackpad = new THREE.Mesh(roundedBaseGeometry(1.06, 0.025, 0.54, 0.07, 0.006), new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.24, clearcoat: 0.5, clearcoatRoughness: 0.18 }));
   trackpad.position.set(0, -0.655, 0.82);
   laptop.add(trackpad);
   const trackpadLine = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.48), darkMetal);
@@ -315,6 +391,9 @@ const init = async () => {
     const port = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.045, width), portMaterial);
     port.position.set(side * 1.812, -0.78, z);
     laptop.add(port);
+    const connector = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.018, width * 0.55), metal);
+    connector.position.set(side * 1.83, -0.78, z);
+    laptop.add(connector);
   };
   addSidePort(-1, -0.45, 0.24);
   addSidePort(-1, 0.05, 0.18);
@@ -343,13 +422,20 @@ const init = async () => {
     foot.position.set(x, -0.89, z);
     laptop.add(foot);
   });
+  const powerButton = new THREE.Mesh(roundedBaseGeometry(0.22, 0.025, 0.16, 0.04, 0.005), darkMetal);
+  powerButton.position.set(1.48, -0.665, 0.62);
+  laptop.add(powerButton);
+  const powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 6), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+  powerLed.position.set(1.48, -0.645, 0.62);
+  laptop.add(powerLed);
 
   const screen = new THREE.Group();
   screen.position.set(0, 0.42, -0.88);
   screen.rotation.x = -0.08;
   laptop.add(screen);
-  screen.add(new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.25, 0.14), metal));
-  const lidBack = new THREE.Mesh(new THREE.BoxGeometry(3.42, 2.07, 0.018), darkMetal);
+  const lid = new THREE.Mesh(roundedBoxGeometry(3.6, 2.25, 0.14, 0.12, 0.025), metal);
+  screen.add(lid);
+  const lidBack = new THREE.Mesh(roundedBoxGeometry(3.42, 2.07, 0.018, 0.1, 0.004), darkMetal);
   lidBack.position.z = -0.079;
   screen.add(lidBack);
   const display = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), screenMaterial);
@@ -367,6 +453,9 @@ const init = async () => {
   const cameraDot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), portMaterial);
   cameraDot.position.set(0, 1.035, 0.095);
   screen.add(cameraDot);
+  const cameraRing = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 8, 20), metal);
+  cameraRing.position.set(0, 1.035, 0.096);
+  screen.add(cameraRing);
   const cameraLens = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 6), logoMaterial);
   cameraLens.position.set(0, 1.035, 0.126);
   screen.add(cameraLens);
@@ -375,7 +464,7 @@ const init = async () => {
     microphone.position.set(x, 1.035, 0.094);
     screen.add(microphone);
   });
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.055, depthWrite: false }));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, depthWrite: false }));
   glass.position.z = 0.084;
   screen.add(glass);
   const reflection = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 2.2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false }));
@@ -391,6 +480,16 @@ const init = async () => {
     screw.position.set(x, y, -0.095);
     screen.add(screw);
   });
+  const screenGlow = new THREE.PointLight(0xbfdbfe, 0.45, 4, 2);
+  screenGlow.position.set(0, 0.4, 1.2);
+  laptop.add(screenGlow);
+  const shadowCasters = new Set([base, deck, keyboardWell, trackpadBorder, trackpad, lid, lidBack]);
+  laptop.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = shadowCasters.has(object);
+    object.receiveShadow = true;
+  });
+  display.castShadow = false;
   laptop.rotation.set(-0.12, -0.35, 0.04);
   scene.add(laptop);
 
@@ -471,6 +570,7 @@ const init = async () => {
     hero.removeEventListener('pointerleave', onPointerLeave);
     document.removeEventListener('visibilitychange', onVisibility);
     if (screenTexture) screenTexture.dispose();
+    if (brushedTexture) brushedTexture.dispose();
     environmentTarget.dispose();
     renderer.dispose();
   }, { once: true });
