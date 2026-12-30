@@ -1,3 +1,142 @@
+const roundedRect = (ctx, x, y, width, height, radius) => {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+};
+
+const drawImageCover = (ctx, image, x, y, width, height) => {
+  if (!image.width || !image.height) return;
+  const scale = Math.max(width / image.width, height / image.height);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  const sourceX = (image.width - sourceWidth) / 2;
+  const sourceY = (image.height - sourceHeight) / 2;
+  ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+};
+
+const drawStorefrontScreen = (ctx, width, height, images) => {
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#f3f4f6';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillRect(0, 0, width, 64);
+  ctx.fillStyle = '#9ca3af';
+  [26, 46, 66].forEach(x => {
+    ctx.beginPath();
+    ctx.arc(x, 32, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  roundedRect(ctx, 92, 14, width - 124, 36, 18);
+  ctx.fillStyle = '#f9fafb';
+  ctx.fill();
+  ctx.strokeStyle = '#d1d5db';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(116, 27, 10, 12);
+  ctx.beginPath();
+  ctx.arc(121, 27, 5, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#4b5563';
+  ctx.font = '600 17px Inter, Arial, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('rimonshop.dokkanio.com', 140, 33);
+  const avatar = ctx.createLinearGradient(32, 84, 76, 128);
+  avatar.addColorStop(0, '#4d8bff');
+  avatar.addColorStop(1, '#2d5fe0');
+  ctx.fillStyle = avatar;
+  ctx.beginPath();
+  ctx.arc(54, 108, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 22px Inter, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('R', 54, 109);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 23px Inter, Arial, sans-serif';
+  ctx.fillText("Rima's Store", 92, 109);
+  roundedRect(ctx, 236, 94, 58, 28, 14);
+  ctx.fillStyle = '#ecfdf5';
+  ctx.fill();
+  ctx.strokeStyle = '#a7f3d0';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#059669';
+  ctx.font = '800 13px Inter, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Open', 265, 109);
+  ctx.textAlign = 'left';
+  const margin = 32;
+  const gap = 16;
+  const cardWidth = (width - margin * 2 - gap * 2) / 3;
+  const cardY = 154;
+  const cardHeight = 292;
+  const names = ['COSRX Essence', 'BOJ SPF50+', 'Cica Cream'];
+  const prices = ['৳1,950', '৳1,200', '৳890'];
+  const placeholders = ['#e0f2fe', '#fef3c7', '#ede9fe'];
+  for (let index = 0; index < 3; index += 1) {
+    const x = margin + index * (cardWidth + gap);
+    roundedRect(ctx, x, cardY, cardWidth, cardHeight, 14);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    roundedRect(ctx, x + 8, cardY + 8, cardWidth - 16, 174, 10);
+    ctx.clip();
+    if (images[index]) {
+      drawImageCover(ctx, images[index], x + 8, cardY + 8, cardWidth - 16, 174);
+    } else {
+      const placeholder = ctx.createLinearGradient(x, cardY, x + cardWidth, cardY + 174);
+      placeholder.addColorStop(0, placeholders[index]);
+      placeholder.addColorStop(1, '#f8fafc');
+      ctx.fillStyle = placeholder;
+      ctx.fillRect(x + 8, cardY + 8, cardWidth - 16, 174);
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.28)';
+      ctx.beginPath();
+      ctx.arc(x + cardWidth / 2, cardY + 95, 42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 15px Inter, Arial, sans-serif';
+    ctx.fillText(names[index], x + 14, cardY + 207);
+    ctx.fillStyle = '#2d5fe0';
+    ctx.font = '800 15px Inter, Arial, sans-serif';
+    ctx.fillText(prices[index], x + 14, cardY + 235);
+  }
+  const toastY = height - 88;
+  roundedRect(ctx, 32, toastY, width - 64, 64, 16);
+  const toast = ctx.createLinearGradient(32, toastY, width - 32, toastY + 64);
+  toast.addColorStop(0, '#047857');
+  toast.addColorStop(1, '#059669');
+  ctx.fillStyle = toast;
+  ctx.fill();
+  ctx.fillStyle = '#34d399';
+  ctx.beginPath();
+  ctx.arc(62, toastY + 32, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#064e3b';
+  ctx.font = '900 17px Inter, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✓', 62, toastY + 33);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ecfdf5';
+  ctx.font = '700 16px Inter, Arial, sans-serif';
+  ctx.fillText('COD order confirmed', 88, toastY + 25);
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = '500 13px Inter, Arial, sans-serif';
+  ctx.fillText('৳890 • order confirmed', 88, toastY + 46);
+};
+
 const init = async () => {
   const host = document.getElementById('heroThreeModel');
   const hero = host?.closest('.gradient-ascii-hero');
@@ -17,7 +156,7 @@ const init = async () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.25;
   const canvas = renderer.domElement;
   canvas.className = 'hero-three-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -29,10 +168,10 @@ const init = async () => {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const environment = new THREE.Scene();
-  environment.background = new THREE.Color(0x020617);
+  environment.background = new THREE.Color(0x111827);
   environment.add(new THREE.Mesh(
     new THREE.BoxGeometry(14, 14, 14),
-    new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.BackSide })
+    new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.BackSide })
   ));
   const addEnvironmentPanel = (color, position, width, height) => {
     const mesh = new THREE.Mesh(
@@ -43,10 +182,10 @@ const init = async () => {
     mesh.lookAt(0, 0, 0);
     environment.add(mesh);
   };
-  addEnvironmentPanel(0x7dd3fc, [4, 4, 3], 4, 4);
-  addEnvironmentPanel(0x2563eb, [-4, 2, 2], 3, 5);
-  addEnvironmentPanel(0xffffff, [0, 5, -3], 3, 2);
-  addEnvironmentPanel(0x38bdf8, [0, -4, 4], 5, 2);
+  addEnvironmentPanel(0xffffff, [4, 4, 3], 5, 5);
+  addEnvironmentPanel(0xdbeafe, [-4, 2, 2], 4, 6);
+  addEnvironmentPanel(0xffffff, [0, 5, -3], 4, 3);
+  addEnvironmentPanel(0x93c5fd, [0, -4, 4], 6, 3);
   const environmentTarget = pmrem.fromScene(environment, 0.04);
   scene.environment = environmentTarget.texture;
   pmrem.dispose();
@@ -56,24 +195,53 @@ const init = async () => {
     object.material.dispose();
   });
 
-  scene.add(new THREE.AmbientLight(0x93c5fd, 0.45));
-  const keyLight = new THREE.DirectionalLight(0xe0f2fe, 3.2);
+  scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.9));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 3.8);
   keyLight.position.set(4, 6, 5);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x2563eb, 2.4);
-  rimLight.position.set(-4, 2, -3);
+  const fillLight = new THREE.DirectionalLight(0xbfdbfe, 1.6);
+  fillLight.position.set(-4, 3, 4);
+  scene.add(fillLight);
+  const rimLight = new THREE.DirectionalLight(0x7dd3fc, 2.6);
+  rimLight.position.set(-4, 4, -4);
   scene.add(rimLight);
 
   const laptop = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.78, roughness: 0.26 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.65, roughness: 0.32 });
-  const screenMaterial = new THREE.MeshStandardMaterial({
-    color: 0x0b1220,
-    metalness: 0.35,
-    roughness: 0.25,
-    emissive: 0x0c4a6e,
-    emissiveIntensity: 0.3
-  });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.68, roughness: 0.22 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.3 });
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 1024;
+  screenCanvas.height = 600;
+  const screenContext = screenCanvas.getContext('2d');
+  let screenTexture = null;
+  if (screenContext) {
+    const screenImages = [];
+    const paintScreen = () => {
+      drawStorefrontScreen(screenContext, screenCanvas.width, screenCanvas.height, screenImages);
+      if (screenTexture) screenTexture.needsUpdate = true;
+    };
+    screenTexture = new THREE.CanvasTexture(screenCanvas);
+    screenTexture.colorSpace = THREE.SRGBColorSpace;
+    screenTexture.anisotropy = 4;
+    paintScreen();
+    if (typeof Image !== 'undefined') {
+      [
+        './products/cosrx-snail-96-essence.jpeg',
+        './products/boj-relief-sun-spf50.jpeg',
+        './products/somebymi-cica-cream.jpeg'
+      ].forEach((source, index) => {
+        const image = new Image();
+        image.onload = () => {
+          screenImages[index] = image;
+          paintScreen();
+        };
+        image.src = source;
+      });
+    }
+  }
+  const screenMaterial = screenTexture
+    ? new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })
+    : new THREE.MeshStandardMaterial({ color: 0xf3f4f6, metalness: 0.05, roughness: 0.4 });
   const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 2.3), metal);
   base.position.set(0, -0.78, 0);
   laptop.add(base);
@@ -81,7 +249,7 @@ const init = async () => {
   keyboard.position.set(0, -0.66, 0.25);
   laptop.add(keyboard);
   const keyGeometry = new THREE.BoxGeometry(0.22, 0.035, 0.18);
-  const keyMaterial = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.4, roughness: 0.45 });
+  const keyMaterial = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.4 });
   for (let row = 0; row < 4; row += 1) {
     for (let column = 0; column < 10; column += 1) {
       const keyCap = new THREE.Mesh(keyGeometry, keyMaterial);
@@ -101,30 +269,6 @@ const init = async () => {
   const display = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 1.93), screenMaterial);
   display.position.z = 0.076;
   screen.add(display);
-  const addScreenPanel = (width, height, x, y, color, opacity = 1) => {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, height),
-      new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity })
-    );
-    mesh.position.set(x, y, 0.079);
-    screen.add(mesh);
-  };
-  addScreenPanel(3.28, 0.16, 0, 0.88, 0x1e293b);
-  addScreenPanel(0.18, 0.18, -1.42, 0.88, 0xf87171);
-  addScreenPanel(0.18, 0.18, -1.18, 0.88, 0xfcd34d);
-  addScreenPanel(0.18, 0.18, -0.94, 0.88, 0x86efac);
-  addScreenPanel(1.0, 0.22, -0.95, 0.58, 0x7dd3fc);
-  addScreenPanel(1.0, 0.22, 0.15, 0.58, 0x38bdf8);
-  addScreenPanel(1.0, 0.22, 1.25, 0.58, 0xe0f2fe);
-  [0x38bdf8, 0x7dd3fc, 0xe0f2fe].forEach((color, index) => {
-    addScreenPanel(0.88, 1.0, -1.05 + index * 1.05, -0.12, color, 0.85);
-  });
-  const logo = new THREE.Mesh(
-    new THREE.TorusGeometry(0.16, 0.025, 8, 24),
-    new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
-  );
-  logo.position.set(0, -0.88, 0.085);
-  screen.add(logo);
   laptop.rotation.set(-0.12, -0.35, 0.04);
   scene.add(laptop);
 
@@ -204,6 +348,7 @@ const init = async () => {
     hero.removeEventListener('pointermove', onPointerMove);
     hero.removeEventListener('pointerleave', onPointerLeave);
     document.removeEventListener('visibilitychange', onVisibility);
+    if (screenTexture) screenTexture.dispose();
     environmentTarget.dispose();
     renderer.dispose();
   }, { once: true });
