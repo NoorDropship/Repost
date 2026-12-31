@@ -1,13 +1,13 @@
 :root {
-  --dk-app-bg: #f7f3ea;
-  --dk-app-surface: #fffcf6;
-  --dk-app-raised: #efe7d8;
-  --dk-app-text: #171717;
-  --dk-app-secondary: rgba(23, 23, 23, 0.72);
-  --dk-app-muted: rgba(23, 23, 23, 0.56);
-  --dk-app-border: #eee6db;
-  --dk-app-accent: #ec7d43;
-  --dk-app-accent-hover: #f0935f;
+  --dk-app-bg: #f7f4ee;
+  --dk-app-surface: #fdfbf7;
+  --dk-app-raised: #efe9df;
+  --dk-app-text: #1f1b16;
+  --dk-app-secondary: #5e554a;
+  --dk-app-muted: #7b7266;
+  --dk-app-border: rgba(31, 27, 22, 0.12);
+  --dk-app-accent: #1f5b4a;
+  --dk-app-accent-hover: #174638;
   --dk-app-danger: #b42318;
 }
 body:has(#view-dash.active):not(.store-editor-overlay-open) {
@@ -162,7 +162,7 @@ body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(input
 }
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(input, select, textarea):focus {
   border-color: var(--dk-app-accent) !important;
-  box-shadow: 0 0 0 2px rgba(236, 125, 67, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(31, 91, 74, 0.14) !important;
 }
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(input, textarea)::placeholder {
   color: var(--dk-app-muted) !important;
