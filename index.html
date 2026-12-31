@@ -909,6 +909,13 @@ h1:not(.jp), h2:not(.jp), h3:not(.jp), .display:not(.jp) {
 .fg,#fg-sky,.peek,.glow{display:none !important}
 .display{text-shadow:none !important}.hero-sub.body{color:#d0d9d3}
 #vignette{z-index:1;background:linear-gradient(rgba(3,6,9,.72),rgba(3,6,9,.45) 45%,rgba(3,6,9,.82))}
+#osmo-parallax{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none}
+body.osmo-parallax #osmo-parallax{display:block}
+body.osmo-parallax #bg,body.osmo-parallax #gl{opacity:0}
+.osmo-layer{position:absolute;left:-10%;width:120%;will-change:transform}
+.osmo-sky{top:0;height:72%;background:linear-gradient(#05070a,#0b1220 60%,#111827)}
+.osmo-mountains{bottom:18%;height:46%;background:linear-gradient(135deg,#0b1220,#111827);clip-path:polygon(0 100%,0 62%,12% 38%,24% 58%,38% 22%,52% 55%,66% 30%,80% 60%,92% 40%,100% 62%,100% 100%);opacity:.85}
+.osmo-ground{bottom:0;height:28%;background:linear-gradient(#0b1220,#05070a);clip-path:polygon(0 38%,18% 22%,36% 44%,54% 18%,72% 40%,88% 24%,100% 42%,100% 100%,0 100%)}
 .no-webgl .sec::before,.no-webgl #pathways::before,.no-webgl #eternity::before{inset:0;background:none;-webkit-mask-image:none;mask-image:none}
 body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rgba(3,6,9,.75)),var(--img) var(--at) center/cover no-repeat}
 .card:nth-child(1){--at:65%;--img:url(dokkanio/c1.jpg)}.card:nth-child(2){--at:65%;--img:url(dokkanio/c2.jpg)}.card:nth-child(3){--at:65%;--img:url(dokkanio/c3.jpg)}
@@ -960,6 +967,33 @@ body[data-layout-story="b"] .globe-wrap{grid-column:3;grid-row:1 / 3}
 <canvas id="gl" aria-hidden="true"></canvas>
 <video id="bg" src="dokkanio/sky-4k.mp4?v=3" poster="dokkanio/sky.jpg" muted playsinline preload="auto" aria-hidden="true" decoding="async"></video>
 <div id="vignette"></div>
+<div id="osmo-parallax" aria-hidden="true">
+  <div class="osmo-layer osmo-sky"></div>
+  <div class="osmo-layer osmo-mountains"></div>
+  <div class="osmo-layer osmo-ground"></div>
+</div>
+<script>
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.body.classList.add('osmo-parallax');
+  const mountains = document.querySelector('.osmo-mountains');
+  const ground = document.querySelector('.osmo-ground');
+  let queued = false;
+  const update = () => {
+    queued = false;
+    if (mountains) mountains.style.transform = `translate3d(0,${scrollY * 0.08}px,0)`;
+    if (ground) ground.style.transform = `translate3d(0,${scrollY * 0.16}px,0)`;
+  };
+  const kick = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  };
+  addEventListener('scroll', kick, { passive: true });
+  update();
+})();
+</script>
 <script>
 (()=>{const v=document.getElementById("bg");
 let queued=false;
@@ -989,8 +1023,8 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
     <span class="brand-tx"><b>DOKKANIO</b><i>SHOPIFY FOR BANGLADESH</i></span>
   </a>
   <nav class="nav-links" id="navlinks">
-    <a class="nav-link" href="https://dokkanio.com/" data-cursor><span>Login/Signup</span></a>
-    <a class="nav-link" href="https://dokkanio.com/admin" data-cursor><span>Admin log in</span></a>
+    <a class="nav-link" href="/builder/index.html" data-cursor><span>Login/Signup</span></a>
+    <a class="nav-link" href="/builder/index.html#dashboard" data-cursor><span>Admin log in</span></a>
   </nav>
   <button class="nav-burger" aria-label="Menu" data-cursor><i></i><i></i></button>
 </header>
@@ -1009,7 +1043,7 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
     <p class="hero-sub body" data-rv="up">Build your own branded store with free hosting, zero coding and Cash on Delivery across all 64 districts.</p>
   </div>
 
-  <div class="hero-act"><a class="go" href="https://dokkanio.com/" target="_blank" rel="noopener">Create your free store ↗</a><a href="#pathways">See example stores ↓</a></div>
+  <div class="hero-act"><a class="go" href="/builder/index.html" target="_blank" rel="noopener">Create your free store ↗</a><a href="#pathways">See example stores ↓</a></div>
 
   <div class="hero-spacer"></div>
 
