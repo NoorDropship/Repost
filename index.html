@@ -5161,7 +5161,7 @@ else addEventListener('DOMContentLoaded', boot);
       const done = () => resolve();
       video.addEventListener('canplay', done, { once: true });
       video.addEventListener('loadeddata', done, { once: true });
-      setTimeout(done, 5000);
+      setTimeout(done, 1500);
     });
   };
   const waitForImages = () => Promise.all(Array.from(document.images).map(img => {
@@ -5169,7 +5169,7 @@ else addEventListener('DOMContentLoaded', boot);
     return new Promise(resolve => {
       img.addEventListener('load', resolve, { once: true });
       img.addEventListener('error', resolve, { once: true });
-      setTimeout(resolve, 5000);
+      setTimeout(resolve, 1500);
     });
   }));
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
@@ -5179,8 +5179,8 @@ else addEventListener('DOMContentLoaded', boot);
     if (fill) fill.style.right = `${100 - progress}%`;
     if (pct) pct.textContent = String(progress);
   }, 100);
-  Promise.all([pageLoaded, fontsReady, waitForImages(), waitForVideo()]).then(() => setTimeout(finish, 400));
-  setTimeout(finish, 9000);
+  Promise.all([pageLoaded, fontsReady, waitForImages(), waitForVideo()]).then(() => setTimeout(finish, 200));
+  setTimeout(finish, 3000);
 })();
 </script>
 </body>
