@@ -918,7 +918,7 @@ body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rg
 <style>
 .hero-act{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:26px;font-size:14px}
 .hero-act a{color:#dfe7e0;text-decoration:none}.hero-act .go{background:#e0231c;color:#fff;font-weight:700;padding:14px 26px;border-radius:99px}
-.faq{position:relative;padding:clamp(70px,12vh,140px) clamp(20px,3.4vw,44px);background:linear-gradient(transparent,rgba(4,7,10,.7) 18%,rgba(4,7,10,.7) 75%,transparent)}
+.faq{position:relative;padding:clamp(70px,12vh,140px) clamp(20px,3.4vw,44px);background:#05070a}
 .faq .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#ff5a3c}.faq h2{margin:0 0 30px;text-transform:uppercase;font-size:clamp(30px,4vw,60px);line-height:1.1;font-weight:700}
 .faq details{max-width:860px;border-bottom:1px solid #dfe7e02e;padding:22px 0}.faq summary{cursor:pointer;font-size:18px}.faq details p{color:#b6c0b9;margin:12px 0 0}
 </style>
@@ -970,20 +970,6 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
 kick();})();
 </script>
 <div id="grain"></div>
-
-<!-- ============================================================ preloader -->
-<div id="pre">
-  <div class="pre-in">
-    <div class="pre-mark">
-      <img src="logo.jpeg" alt="" width="34" height="34" style="border-radius:28%">
-    </div>
-    <div class="pre-jp jp">দোকান</div>
-    <div class="pre-bar"><i id="pre-fill"></i></div>
-    <div class="pre-meta">
-      <span>Opening your store</span><b><span id="pre-pct">0</span>%</b>
-    </div>
-  </div>
-</div>
 
 <!-- ============================================================ nav -->
 <header class="nav" id="nav">
@@ -4157,7 +4143,7 @@ function layoutWord() {
 /* =================================================== 11 · page wiring */
 const $  = s => document.querySelector(s);
 const $$ = s => [].slice.call(document.querySelectorAll(s));
-const nav = $('#nav'), preEl = $('#pre'), preFill = $('#pre-fill'), prePct = $('#pre-pct');
+const nav = $('#nav');
 
 function wireReveals() {
   splitHeadingWords();
@@ -4769,15 +4755,11 @@ const JOBS = [
 function boot() {
   makeGrain();
   wireReveals(); wireForegroundStages(); wireNav(); wireHeroExit(); wireFocus(); wireCursor();
-  document.body.classList.add('is-locked');
   let i = 0;
   const step = () => {
     const j = JOBS[i];
     const done = () => {
       i++;
-      const p = i / JOBS.length;
-      preFill.style.right = ((1 - p) * 100).toFixed(1) + '%';
-      prePct.textContent = Math.round(p * 100);
       if (i < JOBS.length) setTimeout(step, 16); else setTimeout(start, 220);
     };
     let r;
@@ -4795,7 +4777,6 @@ function fallback(err) {
   document.documentElement.classList.add('no-webgl');
   document.body.classList.add('no-webgl');
   document.body.classList.remove('is-locked');
-  preEl.classList.add('done');
   $$('[data-rv], .mask-line').forEach(e => e.classList.add('rv-in'));
   window.__kage = window.__secret = { fallback: true, error: String(err && err.message || err) };
 }
@@ -4817,10 +4798,8 @@ function start() {
     RIG.smooth = RIG.prog = progressFor(anchors[n]);
     $$('[data-rv], .mask-line').forEach(e => e.classList.add('rv-in'));
     document.body.classList.remove('is-locked');
-    preEl.classList.add('done');
-  } else {
-    preEl.classList.add('done');
-    setTimeout(() => {
+    } else {
+      setTimeout(() => {
       document.body.classList.remove('is-locked');
       $('#hero').querySelectorAll('[data-rv], .mask-line').forEach((e, i) =>
         setTimeout(() => e.classList.add('rv-in'), REDUCE ? 0 : 120 + i * 95));
