@@ -1,12 +1,311 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
-const demoOrders = [
-  { id: 'HL-48213', customer: 'Maren Okafor', status: 'paid', amount: 24800 },
-  { id: 'HL-48212', customer: 'Tomás Reyes', status: 'pending', amount: 112000 },
-  { id: 'HL-48211', customer: 'Ines Halvorsen', status: 'paid', amount: 18900 },
-  { id: 'HL-48210', customer: 'Noah Williams', status: 'paid', amount: 43200 }
+/* ================= Dashboard shell data & logic ================= */
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ANCHOR = Date.UTC(2026, 9, 8);
+const DAY = 86400000;
+const PAGE_SIZE = 6;
+
+const DASHBOARD_ORDERS = [
+  { id: "HL-48213", customer: "Maren Okafor", email: "maren@fieldnote.studio", status: "paid", channel: "Direct", date: "2026-10-08", amount: 24800 },
+  { id: "HL-48212", customer: "Tomás Reyes", email: "tomas@kilnworks.co", status: "pending", channel: "Partner", date: "2026-10-08", amount: 112000 },
+  { id: "HL-48211", customer: "Ines Halvorsen", email: "ines@northpier.no", status: "paid", channel: "Organic", date: "2026-10-07", amount: 8900 },
+  { id: "HL-48210", customer: "Dev Raman", email: "dev@quietloop.io", status: "refunded", channel: "Paid social", date: "2026-10-07", amount: 31250 },
+  { id: "HL-48209", customer: "Aiko Brandt", email: "aiko@lumenhaus.de", status: "paid", channel: "Direct", date: "2026-10-06", amount: 243000 },
+  { id: "HL-48208", customer: "Callum Ferris", email: "callum@saltmarsh.co.uk", status: "failed", channel: "Email", date: "2026-10-06", amount: 6400 },
+  { id: "HL-48207", customer: "Noor Al-Sayed", email: "noor@cedarline.ae", status: "paid", channel: "Organic", date: "2026-10-05", amount: 57500 },
+  { id: "HL-48206", customer: "Pia Lindqvist", email: "pia@arkivet.se", status: "paid", channel: "Partner", date: "2026-10-05", amount: 186000 },
+  { id: "HL-48205", customer: "Jonah Whitfield", email: "jonah@brightwater.ca", status: "pending", channel: "Direct", date: "2026-10-04", amount: 42000 },
+  { id: "HL-48204", customer: "Sofia Marchetti", email: "sofia@vetro.it", status: "paid", channel: "Email", date: "2026-10-04", amount: 15600 },
+  { id: "HL-48203", customer: "Kwame Asante", email: "kwame@goldcoast.dev", status: "paid", channel: "Paid social", date: "2026-10-03", amount: 99000 },
+  { id: "HL-48202", customer: "Elodie Garnier", email: "elodie@atelier-gris.fr", status: "refunded", channel: "Direct", date: "2026-10-03", amount: 21000 },
+  { id: "HL-48201", customer: "Hugo Ferreira", email: "hugo@marfim.pt", status: "paid", channel: "Organic", date: "2026-10-02", amount: 315000 },
+  { id: "HL-48200", customer: "Yara Lindgren", email: "yara@polarlab.fi", status: "paid", channel: "Partner", date: "2026-10-02", amount: 74000 }
 ];
+
+const RANGE_SHAPE = {
+  "7d": { count: 7, seed: 7, base: 18400, unit: "day" },
+  "30d": { count: 30, seed: 30, base: 17600, unit: "day" },
+  "90d": { count: 13, seed: 90, base: 121000, unit: "week" },
+  "12m": { count: 12, seed: 12, base: 486000, unit: "month" }
+};
+const RANGE_LONG = { "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", "12m": "Last 12 months" };
+
+function mulberry32(seed) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function sampleSeries(range) {
+  const { count, seed, base, unit } = RANGE_SHAPE[range];
+  const rand = mulberry32(seed);
+  const points = [];
+  let level = base * 0.86;
+  let prevLevel = base * 0.8;
+  for (let i = 0; i < count; i += 1) {
+    const progress = i / Math.max(1, count - 1);
+    const weekly = unit === "day" ? Math.sin(((i + 2) / 7) * Math.PI * 2) * 0.07 : 0;
+    level = level * (1 + (rand() - 0.42) * 0.09) + base * 0.012;
+    prevLevel = prevLevel * (1 + (rand() - 0.47) * 0.08) + base * 0.006;
+    const current = Math.round(level * (1 + weekly) * (0.94 + progress * 0.12));
+    const previous = Math.round(prevLevel * (1 + weekly * 0.8));
+    let label;
+    let tick;
+    if (unit === "month") {
+      const m = (9 - (count - 1 - i) + 24) % 12;
+      const y = 2026 - (9 - (count - 1 - i) < 0 ? 1 : 0);
+      label = `${MONTHS[m]} ${y}`;
+      tick = MONTHS[m];
+    } else {
+      const step = unit === "week" ? 7 : 1;
+      const d = new Date(ANCHOR - (count - 1 - i) * step * DAY);
+      const day = d.getUTCDate();
+      const month = MONTHS[d.getUTCMonth()];
+      const year = d.getUTCFullYear();
+      label = unit === "week" ? `Week of ${month} ${day}` : `${month} ${day}, ${year}`;
+      tick = `${month} ${day}`;
+    }
+    points.push({ label, tick, current, previous });
+  }
+  const revenue = points.reduce((s, p) => s + p.current, 0);
+  const revenuePrev = points.reduce((s, p) => s + p.previous, 0);
+  const scale = revenue / 520000;
+  const spark = (k, drift) => {
+    const r = mulberry32(seed * 31 + k);
+    let v = 50;
+    return Array.from({ length: 14 }, () => (v = Math.max(8, v + (r() - 0.5 + drift) * 14)));
+  };
+  return {
+    points,
+    kpis: [
+      { id: "revenue", label: "Net revenue", value: revenue, previous: revenuePrev, format: "currency", spark: points.slice(-14).map((p) => p.current) },
+      { id: "customers", label: "Active customers", value: Math.round(2380 * Math.sqrt(scale)), previous: Math.round(2210 * Math.sqrt(scale)), format: "number", spark: spark(1, 0.12) },
+      { id: "conversion", label: "Conversion", value: 3.84 + (seed % 5) * 0.07, previous: 3.62, format: "percent", spark: spark(2, 0.06) },
+      { id: "churn", label: "Churn", value: 1.92 - (seed % 3) * 0.08, previous: 2.31, format: "percent", lowerIsBetter: true, spark: spark(3, -0.1) }
+    ],
+    channels: [
+      { label: "Direct", value: Math.round(revenue * 0.34) },
+      { label: "Organic search", value: Math.round(revenue * 0.27) },
+      { label: "Partner", value: Math.round(revenue * 0.19) },
+      { label: "Email", value: Math.round(revenue * 0.12) },
+      { label: "Paid social", value: Math.round(revenue * 0.08) }
+    ]
+  };
+}
+
+const money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const money2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const numFmt = new Intl.NumberFormat("en-US");
+
+function kpiFormat(value, format) {
+  if (format === "currency") return money0.format(value);
+  if (format === "percent") return `${value.toFixed(2)}%`;
+  return numFmt.format(value);
+}
+
+function orderDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+function sparklinePath(values, w = 100, h = 34) {
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const range = max - min || 1;
+  return values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h - 4) - 2;
+    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+}
+
+function renderKpis(kpis) {
+  $("#kpiGrid").innerHTML = kpis.map((kpi) => {
+    const delta = kpi.previous ? ((kpi.value - kpi.previous) / kpi.previous) * 100 : 0;
+    const up = delta >= 0;
+    const isGood = kpi.lowerIsBetter ? !up : up;
+    return `<div class="kpi-card">
+      <div class="kpi-label">${kpi.label}</div>
+      <div class="kpi-value">${kpiFormat(kpi.value, kpi.format)}</div>
+      <div class="kpi-delta ${isGood ? "up" : "down"}">${up ? "▲" : "▼"} ${Math.abs(delta).toFixed(1)}%</div>
+      <svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="${sparklinePath(kpi.spark)}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>
+    </div>`;
+  }).join("");
+}
+
+function renderChart(points) {
+  const W = 640;
+  const H = 220;
+  const PAD = { top: 16, right: 12, bottom: 28, left: 52 };
+  const innerW = W - PAD.left - PAD.right;
+  const innerH = H - PAD.top - PAD.bottom;
+  const maxV = Math.max(...points.map((p) => Math.max(p.current, p.previous))) * 1.1 || 1;
+  const x = (i) => PAD.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+  const y = (v) => PAD.top + innerH - (v / maxV) * innerH;
+  const linePath = (key) => points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+  const areaPath = `${linePath("current")} L${x(points.length - 1).toFixed(1)},${(PAD.top + innerH).toFixed(1)} L${x(0).toFixed(1)},${(PAD.top + innerH).toFixed(1)} Z`;
+  let grid = "";
+  for (let t = 0; t <= 4; t += 1) {
+    const v = (maxV / 4) * t;
+    const yy = y(v);
+    grid += `<line x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${t === 0 ? "" : 'stroke-dasharray="2 4"'}/>`;
+    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compact.format(v)}</text>`;
+  }
+  const labelEvery = Math.max(1, Math.ceil(points.length / 6));
+  let labels = "";
+  points.forEach((p, i) => {
+    const show = i === points.length - 1 || (i % labelEvery === 0 && points.length - 1 - i >= labelEvery * 0.7);
+    if (!show) return;
+    labels += `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}" class="axis-text">${p.tick}</text>`;
+  });
+  $("#revenueChart").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue chart">
+      <defs><linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${grid}
+      ${labels}
+      <path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <path d="${areaPath}" fill="url(#revGrad)"/>
+      <path d="${linePath("current")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+}
+
+function renderChannels(channels) {
+  const total = channels.reduce((s, c) => s + c.value, 0);
+  const max = Math.max(...channels.map((c) => c.value));
+  $("#channelTotal").textContent = money0.format(total);
+  $("#channelList").innerHTML = channels.map((c, i) => {
+    const share = Math.round((c.value / total) * 100);
+    return `<li>
+      <div class="ch-row"><b>${c.label}</b><span>${money0.format(c.value)} · ${share}%</span></div>
+      <div class="channel-track"><div class="channel-fill" style="width:${(c.value / max) * 100}%;opacity:${1 - i * 0.14}"></div></div>
+    </li>`;
+  }).join("");
+}
+
+const shellState = { range: "30d", query: "", status: "all", sort: { key: "date", dir: "desc" }, page: 0 };
+
+function filteredOrders() {
+  const q = shellState.query.trim().toLowerCase();
+  const dir = shellState.sort.dir === "asc" ? 1 : -1;
+  const { key } = shellState.sort;
+  return DASHBOARD_ORDERS
+    .filter((o) => (shellState.status === "all" || o.status === shellState.status) &&
+      (!q || o.customer.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || o.email.toLowerCase().includes(q)))
+    .sort((a, b) => {
+      const av = a[key];
+      const bv = b[key];
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+      return String(av).localeCompare(String(bv)) * dir || a.id.localeCompare(b.id) * -1;
+    });
+}
+
+function renderOrders() {
+  const rows = filteredOrders();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(shellState.page, pages - 1);
+  shellState.page = current;
+  const visible = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+  $("#orderCount").textContent = rows.length;
+  $("#ordersBody").innerHTML = visible.length ? visible.map((o) => `
+    <tr>
+      <td>${o.id}</td>
+      <td><span class="cust"><b>${o.customer}</b><span>${o.email}</span></span></td>
+      <td><span class="status-pill ${o.status}">${o.status[0].toUpperCase() + o.status.slice(1)}</span></td>
+      <td>${o.channel}</td>
+      <td>${orderDate(o.date)}</td>
+      <td class="num amount ${o.status === "refunded" ? "refunded" : ""}">${money2.format(o.amount / 100)}</td>
+    </tr>`).join("") : `<tr class="empty-row"><td colspan="6">No orders match. Try another search or clear the filters.</td></tr>`;
+  $("#pageInfo").textContent = rows.length === 0 ? "0 results" : `${current * PAGE_SIZE + 1}–${Math.min(rows.length, (current + 1) * PAGE_SIZE)} of ${rows.length}`;
+  $("#pageNums").textContent = `Page ${current + 1}/${pages}`;
+  $("#prevPage").disabled = current === 0;
+  $("#nextPage").disabled = current >= pages - 1;
+  $$(".sort-btn").forEach((btn) => btn.classList.toggle("sorted", btn.dataset.sort === shellState.sort.key));
+}
+
+function renderDashboard() {
+  const series = sampleSeries(shellState.range);
+  renderKpis(series.kpis);
+  renderChart(series.points);
+  renderChannels(series.channels);
+  $("#chartTotal").textContent = money0.format(series.kpis[0].value);
+  renderOrders();
+}
+
+$$(".range-control button").forEach((btn) => btn.addEventListener("click", () => {
+  $$(".range-control button").forEach((b) => b.classList.toggle("active", b === btn));
+  shellState.range = btn.dataset.range;
+  shellState.page = 0;
+  $("#pageSubtitle").textContent = `${RANGE_LONG[shellState.range]} · compared with the previous period`;
+  renderDashboard();
+}));
+
+$("#collapseBtn").addEventListener("click", () => $("#shell").classList.toggle("collapsed"));
+
+$("#mobileMenuBtn").addEventListener("click", () => {
+  $("#shell").classList.add("drawer-open");
+  $("#sideBackdrop").classList.remove("hidden");
+});
+$("#sideBackdrop").addEventListener("click", () => {
+  $("#shell").classList.remove("drawer-open");
+  $("#sideBackdrop").classList.add("hidden");
+});
+
+$$(".nav-item").forEach((item) => item.addEventListener("click", (event) => {
+  event.preventDefault();
+  $$(".nav-item").forEach((i) => i.classList.toggle("active", i === item));
+  const label = item.querySelector("span").textContent;
+  $("#pageTitle").textContent = label;
+  $("#crumbCurrent").textContent = label;
+  $("#shell").classList.remove("drawer-open");
+  $("#sideBackdrop").classList.add("hidden");
+}));
+
+$("#globalSearch").addEventListener("input", (event) => {
+  shellState.query = event.target.value;
+  shellState.page = 0;
+  renderOrders();
+});
+
+$$(".status-filters button").forEach((btn) => btn.addEventListener("click", () => {
+  $$(".status-filters button").forEach((b) => b.classList.toggle("active", b === btn));
+  shellState.status = btn.dataset.status;
+  shellState.page = 0;
+  renderOrders();
+}));
+
+$$(".sort-btn").forEach((btn) => btn.addEventListener("click", () => {
+  const key = btn.dataset.sort;
+  shellState.sort = { key, dir: shellState.sort.key === key && shellState.sort.dir === "desc" ? "asc" : "desc" };
+  renderOrders();
+}));
+
+$("#prevPage").addEventListener("click", () => { shellState.page -= 1; renderOrders(); });
+$("#nextPage").addEventListener("click", () => { shellState.page += 1; renderOrders(); });
+
+$("#exportBtn").addEventListener("click", () => {
+  const rows = filteredOrders();
+  const csv = ["id,customer,email,status,channel,date,amount", ...rows.map((o) => [o.id, o.customer, o.email, o.status, o.channel, o.date, o.amount].join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dokkanio-orders.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ================= Store editor, themes & auth (unchanged) ================= */
 
 const themes = [
   { id: 'midnight', name: 'Midnight', description: 'Dark premium storefront', colors: ['#111827', '#1f2937'], font: 'Inter' },
@@ -45,11 +344,14 @@ function setUser(user) {
   state.user = user;
   localStorage.setItem('dk-builder-user', JSON.stringify(user));
   $('#authBtn').textContent = user ? user.email : 'Login / Signup';
+  $('#shellUserName').textContent = user && user.email ? user.email : 'Seller';
+  $('#shellAvatar').textContent = user && user.email ? user.email[0].toUpperCase() : 'S';
 }
 
 function showView(name) {
   $$('.view').forEach((view) => view.classList.toggle('active', view.id === name));
   $$('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === name));
+  if (name === 'dashboard') renderDashboard();
   if (name === 'themes') renderThemes();
   if (name === 'editor') renderEditor();
 }
@@ -61,23 +363,6 @@ function openAuth(mode = 'login') {
   $('#nameField').classList.toggle('hidden', mode !== 'signup');
   $('#authSwitch').textContent = mode === 'signup' ? 'Already have an account? Login' : 'Need an account? Sign up';
   $('#authForm').dataset.mode = mode;
-}
-
-function renderKpis() {
-  const revenue = demoOrders.filter((order) => order.status === 'paid').reduce((sum, order) => sum + order.amount, 0);
-  const kpis = [
-    ['Revenue', `$${(revenue / 100).toLocaleString()}`],
-    ['Orders', String(demoOrders.length)],
-    ['Customers', '1,248'],
-    ['Stores', '3']
-  ];
-  $('#kpis').innerHTML = kpis.map(([label, value]) => `<div class="kpi"><span>${label}</span><strong>${value}</strong></div>`).join('');
-  $('#revenueChart').innerHTML = [42, 68, 55, 90, 76, 100].map((height) => `<i style="height:${height}%"></i>`).join('');
-}
-
-function renderOrders(filter = '') {
-  const rows = demoOrders.filter((order) => `${order.id} ${order.customer}`.toLowerCase().includes(filter.toLowerCase()));
-  $('#ordersBody').innerHTML = rows.map((order) => `<tr><td>${order.id}</td><td>${order.customer}</td><td><span class="status ${order.status}">${order.status}</span></td><td>$${(order.amount / 100).toFixed(2)}</td></tr>`).join('');
 }
 
 function renderThemes() {
@@ -167,10 +452,8 @@ $('#demoLogin').addEventListener('click', () => {
   $('#authModal').classList.add('hidden');
 });
 $('#authForm').addEventListener('submit', handleAuth);
-$('#orderFilter').addEventListener('input', (event) => renderOrders(event.target.value));
 $('#newStoreBtn').addEventListener('click', () => showView('editor'));
 $('#saveStoreBtn').addEventListener('click', saveStore);
-$('#backupInfoBtn').addEventListener('click', () => $('#backupInfo').classList.toggle('hidden'));
 ['themeSelect', 'templateSelect', 'fontSelect', 'accentColor', 'storeName'].forEach((id) => {
   $(`#${id}`).addEventListener('input', () => {
     state.store.theme = $('#themeSelect').value;
@@ -182,10 +465,6 @@ $('#backupInfoBtn').addEventListener('click', () => $('#backupInfo').classList.t
   });
 });
 $$('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-$$('.side-link').forEach((button) => button.addEventListener('click', () => {
-  $$('.side-link').forEach((link) => link.classList.toggle('active', link === button));
-  $('#panelTitle').textContent = button.dataset.panel[0].toUpperCase() + button.dataset.panel.slice(1);
-}));
 
 if (supabaseConfig() && !window.supabase) {
   const script = document.createElement('script');
@@ -194,6 +473,5 @@ if (supabaseConfig() && !window.supabase) {
 }
 
 setUser(state.user);
-renderKpis();
-renderOrders();
+renderDashboard();
 renderEditor();

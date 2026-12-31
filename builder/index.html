@@ -6,7 +6,7 @@
   <title>Dokkanio Builder</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -39,49 +39,114 @@
 
   <main>
     <section id="dashboard" class="view active">
-      <aside class="sidebar">
-        <button class="side-link active" data-panel="overview">Overview</button>
-        <button class="side-link" data-panel="orders">Orders</button>
-        <button class="side-link" data-panel="themes">Themes</button>
-        <button class="side-link" data-panel="templates">Templates</button>
-        <button class="side-link" data-panel="fonts">Fonts</button>
-        <button class="side-link" data-panel="settings">Settings</button>
-      </aside>
-      <div class="content">
-        <div class="content-head">
-          <div>
-            <h1 id="panelTitle">Overview</h1>
-            <p class="muted">Your Dokkanio store builder dashboard.</p>
+      <div class="shell" id="shell">
+        <div id="sideBackdrop" class="side-backdrop hidden"></div>
+        <aside class="shell-sidebar" id="shellSidebar" aria-label="Primary">
+          <div class="shell-workspace">
+            <span class="ws-avatar">D</span>
+            <div class="ws-meta"><b>Dokkanio</b><span>Scale plan</span></div>
           </div>
-          <button id="newStoreBtn" class="primary">New store</button>
-        </div>
-
-        <div id="kpis" class="kpis"></div>
-        <div class="grid-2">
-          <div class="card">
-            <h3>Revenue</h3>
-            <div id="revenueChart" class="chart"></div>
-          </div>
-          <div class="card">
-            <h3>Quick actions</h3>
-            <div class="quick-actions">
-              <button data-view="editor">Open Store Editor</button>
-              <button data-view="themes">Browse themes</button>
-              <button id="backupInfoBtn">Backup info</button>
+          <nav class="shell-nav">
+            <div class="nav-group">
+              <a href="#" class="nav-item active" data-panel="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="10" width="7" height="11" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg><span>Overview</span></a>
+              <a href="#" class="nav-item" data-panel="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg><span>Analytics</span></a>
+              <a href="#" class="nav-item" data-panel="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span><span class="badge">12</span></a>
+              <a href="#" class="nav-item" data-panel="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Customers</span></a>
+              <a href="#" class="nav-item" data-panel="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Products</span></a>
+              <a href="#" class="nav-item" data-panel="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Reports</span></a>
             </div>
-            <p id="backupInfo" class="muted hidden">Backups run from the Supabase backup script. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your hosting environment.</p>
+            <div class="nav-group">
+              <p class="nav-label">Workspace</p>
+              <a href="#" class="nav-item" data-panel="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Team</span></a>
+              <a href="#" class="nav-item" data-panel="integrations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="3" width="7" height="7" rx="1"/></svg><span>Integrations</span><span class="badge badge-new">New</span></a>
+              <a href="#" class="nav-item" data-panel="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+            </div>
+          </nav>
+          <div class="shell-user">
+            <span class="avatar" id="shellAvatar">S</span>
+            <div class="user-meta"><b id="shellUserName">Seller</b><span id="shellUserEmail"></span></div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head">
-            <h3>Recent orders</h3>
-            <input id="orderFilter" type="search" placeholder="Filter orders">
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Amount</th></tr></thead>
-              <tbody id="ordersBody"></tbody>
-            </table>
+          <button id="collapseBtn" class="collapse-btn" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+        </aside>
+
+        <div class="shell-main">
+          <header class="shell-header">
+            <button id="mobileMenuBtn" class="icon-btn" aria-label="Open navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+            <nav aria-label="Breadcrumb" class="breadcrumb">
+              <ol><li>Dokkanio</li><li aria-current="page" id="crumbCurrent">Overview</li></ol>
+            </nav>
+            <div class="header-actions">
+              <label class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="globalSearch" type="search" placeholder="Search orders">
+              </label>
+              <button id="exportBtn" class="btn-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Export</button>
+            </div>
+          </header>
+
+          <div class="shell-content">
+            <div class="page-head">
+              <div>
+                <h1 id="pageTitle">Overview</h1>
+                <p class="muted" id="pageSubtitle">Last 30 days · compared with the previous period</p>
+              </div>
+              <div class="page-head-actions">
+                <button id="newStoreBtn" class="primary">New store</button>
+                <div class="range-control" role="group" aria-label="Date range">
+                  <button data-range="7d">7D</button>
+                  <button data-range="30d" class="active">30D</button>
+                  <button data-range="90d">90D</button>
+                  <button data-range="12m">12M</button>
+                </div>
+              </div>
+            </div>
+
+            <section aria-label="Key metrics" class="kpi-grid" id="kpiGrid"></section>
+
+            <div class="shell-grid">
+              <section class="card chart-card">
+                <div class="card-head"><h2>Revenue</h2><span class="muted" id="chartTotal"></span></div>
+                <div id="revenueChart" class="revenue-chart"></div>
+              </section>
+              <section class="card channel-card">
+                <div class="card-head"><h2>Revenue by channel</h2><span class="muted" id="channelTotal"></span></div>
+                <ul class="channel-list" id="channelList"></ul>
+              </section>
+            </div>
+
+            <section class="card orders-card">
+              <div class="card-head">
+                <div class="title-row"><h2>Recent orders</h2><span class="count" id="orderCount"></span></div>
+                <div class="status-filters" role="group" aria-label="Filter by status">
+                  <button data-status="all" class="active">All</button>
+                  <button data-status="paid">Paid</button>
+                  <button data-status="pending">Pending</button>
+                  <button data-status="refunded">Refunded</button>
+                  <button data-status="failed">Failed</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr>
+                    <th><button class="sort-btn" data-sort="id">Order<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button></th>
+                    <th><button class="sort-btn" data-sort="customer">Customer<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button></th>
+                    <th>Status</th>
+                    <th>Channel</th>
+                    <th><button class="sort-btn" data-sort="date">Date<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button></th>
+                    <th class="num"><button class="sort-btn" data-sort="amount">Amount<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button></th>
+                  </tr></thead>
+                  <tbody id="ordersBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <span id="pageInfo" class="muted"></span>
+                <div class="page-btns">
+                  <button id="prevPage" class="icon-btn" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+                  <span id="pageNums" class="muted"></span>
+                  <button id="nextPage" class="icon-btn" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       </div>
