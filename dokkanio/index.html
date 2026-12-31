@@ -5105,6 +5105,7 @@ else addEventListener('DOMContentLoaded', boot);
   if (!pre) return;
   const fill = document.getElementById('pre-fill');
   const pct = document.getElementById('pre-pct');
+  const video = document.getElementById('bg');
   let progress = 0;
   let finished = false;
   let timer = null;
@@ -5115,16 +5116,37 @@ else addEventListener('DOMContentLoaded', boot);
     if (timer) clearInterval(timer);
     if (fill) fill.style.right = '0%';
     if (pct) pct.textContent = '100';
-    pre.classList.add('done');
-    document.body.classList.remove('is-locked');
+    requestAnimationFrame(() => {
+      pre.classList.add('done');
+      document.body.classList.remove('is-locked');
+    });
   };
+  const waitForVideo = () => {
+    if (!video || video.readyState >= 3) return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => resolve();
+      video.addEventListener('canplay', done, { once: true });
+      video.addEventListener('loadeddata', done, { once: true });
+      setTimeout(done, 5000);
+    });
+  };
+  const waitForImages = () => Promise.all(Array.from(document.images).map(img => {
+    if (img.complete) return Promise.resolve();
+    return new Promise(resolve => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+      setTimeout(resolve, 5000);
+    });
+  }));
+  const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  const pageLoaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(resolve => addEventListener('load', resolve, { once: true }));
   timer = setInterval(() => {
-    progress = Math.min(90, progress + 10);
+    progress = Math.min(90, progress + 6);
     if (fill) fill.style.right = `${100 - progress}%`;
     if (pct) pct.textContent = String(progress);
-  }, 80);
-  addEventListener('load', finish, { once: true });
-  setTimeout(finish, 1800);
+  }, 100);
+  Promise.all([pageLoaded, fontsReady, waitForImages(), waitForVideo()]).then(() => setTimeout(finish, 400));
+  setTimeout(finish, 9000);
 })();
 </script>
 </body>
