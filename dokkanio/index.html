@@ -987,9 +987,8 @@ kick();})();
     <span class="brand-tx"><b>DOKKANIO</b><i>SHOPIFY FOR BANGLADESH</i></span>
   </a>
   <nav class="nav-links" id="navlinks">
-    <a class="nav-link" href="#pathways" data-cursor><span>Products</span><span class="alt">পণ্য</span></a>
-    <a class="nav-link" href="#gate" data-cursor><span>Launch</span><span class="alt">দোকান</span></a>
-    <a class="nav-link" href="#lessons" data-cursor><span>Features</span><span class="alt">সুবিধা</span></a>
+    <a class="nav-link" href="https://dokkanio.com/" data-cursor><span>Login/Signup</span></a>
+    <a class="nav-link" href="https://dokkanio.com/admin" data-cursor><span>Admin log in</span></a>
   </nav>
   <button class="nav-burger" aria-label="Menu" data-cursor><i></i><i></i></button>
 </header>
@@ -4381,7 +4380,10 @@ function wireNav() {
      one link per section in matching order. With five links over four chapters
      every entry past the third lit for its neighbour: standing in Afterlight
      highlighted Stories. Reading the destination cannot drift. */
-  const linkSec = links.map(l => SECS.indexOf(document.querySelector(l.getAttribute('href'))));
+  const linkSec = links.map(l => {
+    const href = l.getAttribute('href');
+    return href && href.startsWith('#') ? SECS.indexOf(document.querySelector(href)) : -1;
+  });
   window.addEventListener('scroll', () => {
     const y = scrollY;
     nav.classList.toggle('stuck', y > 40);
