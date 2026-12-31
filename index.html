@@ -909,12 +909,9 @@ h1:not(.jp), h2:not(.jp), h3:not(.jp), .display:not(.jp) {
 .fg,#fg-sky,.peek,.glow{display:none !important}
 .display{text-shadow:none !important}.hero-sub.body{color:#d0d9d3}
 #vignette{z-index:1;background:linear-gradient(rgba(3,6,9,.72),rgba(3,6,9,.45) 45%,rgba(3,6,9,.82))}
-body.prisma-home #gl{opacity:0;pointer-events:none}
+body.prisma-home #bg,body.prisma-home #gl{opacity:0;pointer-events:none}
 body.prisma-home #grain,body.prisma-home #vignette{display:none}
-body.prisma-home .nav{left:var(--pad);right:var(--pad);top:18px;width:auto;height:auto;padding:12px var(--pad);border:1px solid var(--line-soft);border-radius:999px;background:rgba(5,7,10,.55);backdrop-filter:blur(14px)}
-body.prisma-home .hero-top{max-width:min(900px,70vw)}
-body.prisma-home .hero h1{font-size:clamp(42px,7vw,104px);line-height:.98}
-.prisma-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:transparent}
+.prisma-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(110% 75% at 50% 0%,#334155,#0f172a 55%,#05070a 100%)}
 .ground-layer{position:absolute;left:-10%;bottom:-55%;width:120%;height:55%;background:linear-gradient(#0b1220,#05070a);clip-path:polygon(0 100%,0 58%,16% 34%,32% 62%,48% 26%,64% 58%,80% 32%,100% 60%,100% 100%);will-change:transform}
 .scroll-dark{position:fixed;inset:0;z-index:2;pointer-events:none;background:#05070a;opacity:0}
 .no-webgl .sec::before,.no-webgl #pathways::before,.no-webgl #eternity::before{inset:0;background:none;-webkit-mask-image:none;mask-image:none}
