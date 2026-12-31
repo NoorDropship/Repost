@@ -35,20 +35,20 @@
 
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(button, a).dash-btn-primary,
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(button, a)[class*='bg-emerald-'] {
-  background: #bae6fd !important;
+  background: #ec7d43 !important;
   background-image: none !important;
-  color: #0c4a6e !important;
-  border-color: #7dd3fc !important;
+  color: #fff7ed !important;
+  border-color: #ec7d43 !important;
 }
 
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(button, a).dash-btn-primary:hover,
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(button, a)[class*='bg-emerald-']:hover {
-  background: #7dd3fc !important;
-  color: #082f49 !important;
+  background: #f0935f !important;
+  color: #3f2112 !important;
 }
 
 body:has(#view-dash.active):not(.store-editor-overlay-open) #view-dash :is(#openTicketBadge, #uInit) {
-  background: #bae6fd !important;
-  color: #0c4a6e !important;
-  border-color: #7dd3fc !important;
+  background: #ec7d43 !important;
+  color: #fff7ed !important;
+  border-color: #ec7d43 !important;
 }
