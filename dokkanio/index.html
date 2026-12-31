@@ -934,14 +934,13 @@ body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rg
 @media (prefers-reduced-motion:reduce){.perspective-card figcaption{transition:none}}
 body[data-layout-curriculum="b"] .cur,
 body[data-layout-curriculum="b"] .les{background:transparent}
-#lessons{background:none}
-#lessons::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,10,.75),rgba(5,7,10,.68) 55%,rgba(5,7,10,.85));-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
-#lessons .cur{border-top:0}
-#lessons .les{border-bottom:0}
-#lessons .rule{display:none}
-#lessons .bar{display:none}
+#lessons{background:linear-gradient(180deg,rgba(5,7,10,.18),rgba(5,7,10,.28))}
+#lessons .cur{border-top:1px solid rgba(223,231,224,.06)}
+#lessons .les{border-bottom:1px solid rgba(223,231,224,.06)}
+#lessons .rule{display:block;background:linear-gradient(90deg,transparent,rgba(223,231,224,.12),transparent)}
+#lessons .bar{display:block;background:linear-gradient(90deg,transparent,rgba(224,35,28,.35),transparent)}
 .sec::before,#pathways::before,#eternity::before,#faq::before,#lessons::before,.foot::before{background:none!important;-webkit-mask-image:none!important;mask-image:none!important}
-#faq,#lessons,.foot{background:none!important}
+#faq,.foot{background:none!important}
 .globe-wrap{position:relative;width:min(100%,420px);aspect-ratio:1;justify-self:center;align-self:center}
 .globe-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:transparent}
 .globe-hint{position:absolute;left:14px;bottom:12px;padding:5px 8px;border-radius:6px;background:rgba(5,7,10,.72);color:#aab4ad;font-size:11px;letter-spacing:.04em;pointer-events:none}
@@ -975,10 +974,10 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
     <div class="pre-mark">
       <img src="logo.jpeg" alt="" width="34" height="34" style="border-radius:28%">
     </div>
-    <div class="pre-jp jp">দোকান</div>
+    <div class="pre-jp jp">DOKKANIO</div>
     <div class="pre-bar"><i id="pre-fill"></i></div>
     <div class="pre-meta">
-      <span>আপনার অনলাইন স্টোর খুলছে</span><b><span id="pre-pct">0</span>%</b>
+      <span>Opening your store</span><b><span id="pre-pct">0</span>%</b>
     </div>
   </div>
 </div>
