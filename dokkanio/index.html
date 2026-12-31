@@ -922,6 +922,28 @@ body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rg
 .faq .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#ff5a3c}.faq h2{margin:0 0 30px;text-transform:uppercase;font-size:clamp(30px,4vw,60px);line-height:1.1;font-weight:700}
 .faq details{max-width:860px;border-bottom:1px solid #dfe7e02e;padding:22px 0}.faq summary{cursor:pointer;font-size:18px}.faq details p{color:#b6c0b9;margin:12px 0 0}
 </style>
+<style>
+.auto-slider{overflow:hidden;width:100%;margin-top:clamp(24px,4vh,48px)}
+.auto-slider-track{display:flex;width:max-content;animation:autoSlider 24s linear infinite}
+.auto-slider-group{display:flex;gap:14px;padding-right:14px;flex-shrink:0}
+.auto-slider-group img{display:block;width:clamp(280px,46vw,620px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;outline:1px solid var(--line-soft);outline-offset:-1px}
+.auto-slider:hover .auto-slider-track{animation-play-state:paused}
+@keyframes autoSlider{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.auto-slider-track{animation:none}}
+body[data-layout-curriculum="b"] .cur,
+body[data-layout-curriculum="b"] .les{background:transparent}
+.globe-wrap{position:relative;width:min(100%,420px);aspect-ratio:1;justify-self:center;align-self:center}
+.globe-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:18px;background:#000}
+.globe-hint{position:absolute;left:14px;bottom:12px;padding:5px 8px;border-radius:6px;background:rgba(5,7,10,.72);color:#aab4ad;font-size:11px;letter-spacing:.04em;pointer-events:none}
+body[data-layout-story="b"] .gate-grid h2{grid-column:1 / 3;grid-row:1}
+body[data-layout-story="b"] .gate-copy{grid-column:1 / 3;grid-row:2;padding-top:0;max-width:62ch}
+body[data-layout-story="b"] .globe-wrap{grid-column:3;grid-row:1 / 3}
+@media (max-width:900px){
+  body[data-layout-story="b"] .gate-grid h2,
+  body[data-layout-story="b"] .gate-copy,
+  body[data-layout-story="b"] .globe-wrap{grid-column:auto;grid-row:auto}
+}
+</style>
 </head>
 <body data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
@@ -1038,31 +1060,19 @@ kick();})();
   <div class="sec-head" data-rv="fade">
     <span class="k"><b>01</b> — Stores</span><span class="rule"></span><span class="k jp">পণ্য</span>
   </div>
-  <div class="cards" id="cards">
-    <article class="card" data-rv="up" data-view="0" data-cursor>
-      <div class="card-fr" data-frame>
-                <span class="card-ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
-        <i class="glow" style="--gx:80.2%; --gy:23.9%; --gr:22%; --gt:6.1s; --gt2:9.7s; --gc1:rgba(255,142,108,.50); --gc2:rgba(212,56,38,.24)"></i>
-        <div class="card-lab"><b>Electronics</b></div>
+  <div class="auto-slider" id="auto-slider" aria-label="Store previews">
+    <div class="auto-slider-track">
+      <div class="auto-slider-group">
+        <img src="c1.jpg" alt="Electronics store preview" decoding="async">
+        <img src="c2.jpg" alt="Home décor store preview" decoding="async">
+        <img src="c3.jpg" alt="Beauty store preview" decoding="async">
       </div>
-      <div class="card-meta"><span>Electronics store</span><span>01 / 03</span></div>
-    </article>
-    <article class="card" data-rv="up" data-view="1" data-cursor>
-      <div class="card-fr" data-frame>
-                <span class="card-ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
-        <i class="glow glow--flame" style="--gx:70.5%; --gy:47.2%; --gr:14%; --gt:3.7s; --gt2:5.3s; --gc1:rgba(255,198,124,.62); --gc2:rgba(226,118,40,.30)"></i>
-        <div class="card-lab"><b>Home</b></div>
+      <div class="auto-slider-group" aria-hidden="true">
+        <img src="c1.jpg" alt="" decoding="async">
+        <img src="c2.jpg" alt="" decoding="async">
+        <img src="c3.jpg" alt="" decoding="async">
       </div>
-      <div class="card-meta"><span>Home décor store</span><span>02 / 03</span></div>
-    </article>
-    <article class="card" data-rv="up" data-view="2" data-cursor>
-      <div class="card-fr" data-frame>
-                <span class="card-ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
-        <i class="glow" style="--gx:48.0%; --gy:16.8%; --gr:20%; --gt:7.3s; --gt2:11.2s; --gc1:rgba(255,138,104,.52); --gc2:rgba(208,54,36,.24)"></i>
-        <div class="card-lab"><b>Beauty</b></div>
-      </div>
-      <div class="card-meta"><span>Beauty store</span><span>03 / 03</span></div>
-    </article>
+    </div>
   </div>
 </section>
 
@@ -1096,12 +1106,10 @@ kick();})();
         <span class="ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
       </a>
     </div>
-  </div>
-  <div class="gate-stats" data-rv="up">
-    <div><b>60</b><span>Seconds</span></div>
-    <div><b>64</b><span>Districts</span></div>
-    <div><b>0</b><span>Coding</span></div>
-    <div><b>COD</b><span>Payment</span></div>
+    <div class="globe-wrap">
+      <canvas id="wireframe-globe" role="img" aria-label="Interactive wireframe dotted globe"></canvas>
+      <span class="globe-hint">Drag to rotate • Scroll to zoom</span>
+    </div>
   </div>
 </section>
 
@@ -4823,6 +4831,176 @@ function start() {
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 0);
 else addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<script src="vendor/d3.min.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('wireframe-globe');
+  if (!canvas || !window.d3) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const size = 420;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  ctx.scale(dpr, dpr);
+  const radius = size / 2.5;
+  const projection = d3.geoOrthographic().scale(radius).translate([size / 2, size / 2]).clipAngle(90);
+  const path = d3.geoPath().projection(projection).context(ctx);
+  const rotation = [0, 0];
+  let landFeatures = null;
+  let dots = [];
+  let autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible = true;
+  let lastFrame = 0;
+  let resumeTimer = null;
+
+  const pointInPolygon = (point, polygon) => {
+    const [x, y] = point;
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+
+  const pointInFeature = (point, feature) => {
+    const geometry = feature.geometry;
+    if (!geometry) return false;
+    if (geometry.type === 'Polygon') {
+      if (!pointInPolygon(point, geometry.coordinates[0])) return false;
+      for (let i = 1; i < geometry.coordinates.length; i++) {
+        if (pointInPolygon(point, geometry.coordinates[i])) return false;
+      }
+      return true;
+    }
+    if (geometry.type === 'MultiPolygon') {
+      return geometry.coordinates.some(polygon => {
+        if (!pointInPolygon(point, polygon[0])) return false;
+        for (let i = 1; i < polygon.length; i++) {
+          if (pointInPolygon(point, polygon[i])) return false;
+        }
+        return true;
+      });
+    }
+    return false;
+  };
+
+  const generateDots = (feature, dotSpacing = 16) => {
+    const result = [];
+    const [[minLng, minLat], [maxLng, maxLat]] = d3.geoBounds(feature);
+    const step = dotSpacing * 0.08;
+    for (let lng = minLng; lng <= maxLng; lng += step) {
+      for (let lat = minLat; lat <= maxLat; lat += step) {
+        const point = [lng, lat];
+        if (pointInFeature(point, feature)) result.push({ lng, lat });
+      }
+    }
+    return result;
+  };
+
+  const render = () => {
+    ctx.clearRect(0, 0, size, size);
+    const currentScale = projection.scale();
+    const scaleFactor = currentScale / radius;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, currentScale, 0, 2 * Math.PI);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2 * scaleFactor;
+    ctx.stroke();
+    if (!landFeatures) return;
+    ctx.beginPath();
+    path(d3.geoGraticule()());
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = scaleFactor;
+    ctx.globalAlpha = 0.25;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    landFeatures.features.forEach(feature => path(feature));
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = scaleFactor;
+    ctx.stroke();
+    const visibleCenter = [-rotation[0], -rotation[1]];
+    ctx.fillStyle = '#999999';
+    dots.forEach(dot => {
+      if (d3.geoDistance([dot.lng, dot.lat], visibleCenter) > Math.PI / 2) return;
+      const projected = projection([dot.lng, dot.lat]);
+      if (!projected) return;
+      ctx.beginPath();
+      ctx.arc(projected[0], projected[1], 1.2 * scaleFactor, 0, 2 * Math.PI);
+      ctx.fill();
+    });
+  };
+
+  const load = async () => {
+    try {
+      const response = await fetch('data/ne_110m_land.json');
+      if (!response.ok) return;
+      landFeatures = await response.json();
+      dots = landFeatures.features.flatMap(feature => generateDots(feature));
+      render();
+    } catch {}
+  };
+
+  const frame = time => {
+    if (autoRotate && visible && time - lastFrame > 33) {
+      rotation[0] += 0.18;
+      projection.rotate(rotation);
+      render();
+      lastFrame = time;
+    }
+    requestAnimationFrame(frame);
+  };
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    autoRotate = false;
+    clearTimeout(resumeTimer);
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startRotation = [...rotation];
+    const pointerId = event.pointerId;
+    const move = moveEvent => {
+      if (moveEvent.pointerId !== pointerId) return;
+      rotation[0] = startRotation[0] + (moveEvent.clientX - startX) * 0.5;
+      rotation[1] = Math.max(-90, Math.min(90, startRotation[1] - (moveEvent.clientY - startY) * 0.5));
+      projection.rotate(rotation);
+      render();
+    };
+    const up = upEvent => {
+      if (upEvent.pointerId !== pointerId) return;
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+      resumeTimer = setTimeout(() => { autoRotate = true; }, 1200);
+    };
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    try { canvas.setPointerCapture(pointerId); } catch {}
+  });
+
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    const zoom = event.deltaY > 0 ? 0.9 : 1.1;
+    projection.scale(Math.max(radius * 0.5, Math.min(radius * 3, projection.scale() * zoom)));
+    render();
+  }, { passive: false });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }, { threshold: 0.05 }).observe(canvas);
+  }
+
+  load();
+  render();
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
