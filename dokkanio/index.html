@@ -908,7 +908,7 @@ h1:not(.jp), h2:not(.jp), h3:not(.jp), .display:not(.jp) {
 .no-webgl body{background:#05070a}
 .fg,#fg-sky,.peek,.glow{display:none !important}
 .display{text-shadow:none !important}.hero-sub.body{color:#d0d9d3}
-#vignette{z-index:1;background:linear-gradient(rgba(3,6,9,.6),rgba(3,6,9,.3) 45%,rgba(3,6,9,.75))}
+#vignette{z-index:1;background:linear-gradient(rgba(3,6,9,.72),rgba(3,6,9,.45) 45%,rgba(3,6,9,.82))}
 .no-webgl .sec::before,.no-webgl #pathways::before,.no-webgl #eternity::before{inset:0;background:none;-webkit-mask-image:none;mask-image:none}
 body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rgba(3,6,9,.75)),var(--img) var(--at) center/cover no-repeat}
 .card:nth-child(1){--at:65%;--img:url(c1.jpg)}.card:nth-child(2){--at:65%;--img:url(c2.jpg)}.card:nth-child(3){--at:65%;--img:url(c3.jpg)}
@@ -940,6 +940,8 @@ body[data-layout-curriculum="b"] .les{background:transparent}
 #lessons .les{border-bottom:0}
 #lessons .rule{display:none}
 #lessons .bar{display:none}
+.sec::before,#pathways::before,#eternity::before,#faq::before,#lessons::before,.foot::before{background:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+#faq,#lessons,.foot{background:none!important}
 .globe-wrap{position:relative;width:min(100%,420px);aspect-ratio:1;justify-self:center;align-self:center}
 .globe-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:transparent}
 .globe-hint{position:absolute;left:14px;bottom:12px;padding:5px 8px;border-radius:6px;background:rgba(5,7,10,.72);color:#aab4ad;font-size:11px;letter-spacing:.04em;pointer-events:none}
@@ -976,7 +978,7 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
     <div class="pre-jp jp">দোকান</div>
     <div class="pre-bar"><i id="pre-fill"></i></div>
     <div class="pre-meta">
-      <span>Opening your store</span><b><span id="pre-pct">0</span>%</b>
+      <span>আপনার অনলাইন স্টোর খুলছে</span><b><span id="pre-pct">0</span>%</b>
     </div>
   </div>
 </div>
@@ -1098,7 +1100,7 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
       <p class="lead" data-rv="up">Sign up free, open the Store Editor in your dashboard, pick your yourstore.dokkanio.com address and save. Your storefront goes live with free hosting.</p>
       <p class="body" data-rv="up">No coding needed. Import products or upload your own photos, choose a theme, and customize your storefront live with the Shopify-like editor.</p>
       <a class="arrowlink" href="#pathways" data-rv="fade" data-cursor>
-        <span>See the products</span>
+        <span>See the templates</span>
         <span class="ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
       </a>
     </div>
