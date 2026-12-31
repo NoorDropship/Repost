@@ -416,7 +416,8 @@ h1,h2,h3{ font-weight:400; margin:0; letter-spacing:-.005em; }
 .les .k{ font-size:11px; letter-spacing:.16em; color:var(--muted); font-variant-numeric:tabular-nums; transition:color .4s; }
 .les:hover .k{ color:var(--vermilion); }
 .les h3{ font-size:clamp(16px,1.5vw,23px); font-weight:400; letter-spacing:-.005em; }
-.les h3 em{ font-style:normal; font-family:'NotoJP',sans-serif; font-size:.72em; color:var(--muted); margin-left:12px; letter-spacing:.24em; }
+#lessons{ font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
+#lessons h3{ font-family:inherit; letter-spacing:-.02em; }
 .les p{ margin:0; font-size:13px; line-height:1.6; color:#909b95; text-shadow:0 1px 16px rgba(3,6,8,.92); }
 .les .t{ text-align:right; font-size:11px; letter-spacing:.14em; color:#8b958f; font-variant-numeric:tabular-nums; text-shadow:0 1px 16px rgba(3,6,8,.92); }
 .les .bar{ position:absolute; left:0; bottom:-1px; height:1px; width:100%; background:var(--vermilion);
@@ -462,14 +463,6 @@ h1,h2,h3{ font-weight:400; margin:0; letter-spacing:-.005em; }
 .rail i{ display:block; width:14px; height:1px; background:rgba(223,231,224,.26); transition:.5s var(--ease-out); }
 .rail button.on i{ width:22px; background:var(--bone); }
 .rail button:hover i{ width:22px; background:var(--bone-dim); }
-
-/* ============================================================= cursor */
-.cur-dot{ position:fixed; z-index:80; top:0; left:0; width:26px; height:26px; margin:-13px 0 0 -13px;
-  border:1px solid rgba(223,231,224,.42); border-radius:50%; pointer-events:none;
-  transition:width .35s var(--ease-out), height .35s var(--ease-out), margin .35s var(--ease-out),
-             background .35s, border-color .35s, opacity .3s; opacity:0; }
-.cur-dot.act{ width:52px; height:52px; margin:-26px 0 0 -26px; background:rgba(223,231,224,.07); border-color:rgba(223,231,224,.6); }
-@media (hover:hover) and (pointer:fine){ .cur-dot{ opacity:1 } }
 
 /* ============================================================= responsive */
 @media (max-width:1080px){
@@ -934,7 +927,7 @@ body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rg
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
 
 <canvas id="gl" aria-hidden="true"></canvas>
-<video id="bg" src="sky-4k.mp4" poster="sky.jpg" muted playsinline preload="metadata" aria-hidden="true" decoding="async"></video>
+<video id="bg" src="sky-4k.mp4" poster="sky.jpg" muted playsinline preload="auto" aria-hidden="true" decoding="async"></video>
 <div id="vignette"></div>
 <script>
 (()=>{const v=document.getElementById("bg");
@@ -946,14 +939,9 @@ function step(){const g=goal();cur+=(g-cur)*.18;if(Math.abs(g-cur)<.01)cur=g;
   if(cur!==g||v.seeking)requestAnimationFrame(step);else{if(Math.abs(v.currentTime-cur)>.02)v.currentTime=cur;run=false}}
 const kick=()=>{if(!run&&v.duration){run=true;requestAnimationFrame(step)}};
 addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v.addEventListener("loadedmetadata",kick);
-/* iPhones only draw seeked frames after one muted play */
-addEventListener("touchstart",()=>{const p=v.play();if(p)p.then(()=>{v.pause();kick()}).catch(()=>{})},{once:true,passive:true});
-/* hold the whole file in memory so seeking stays smooth */
-fetch("sky-4k.mp4").then(r=>{if(!r.ok)throw 0;return r.blob()}).then(x=>{v.src=URL.createObjectURL(x);v.load()}).catch(()=>{});
 kick();})();
 </script>
 <div id="grain"></div>
-<div class="cur-dot" id="cursor"></div>
 
 <!-- ============================================================ preloader -->
 <div id="pre">
@@ -1132,36 +1120,36 @@ kick();})();
     </span>
   </div>
   <div class="sec-head" data-rv="fade">
-    <span class="k"><b>03</b> — Features</span><span class="rule"></span><span class="k jp">সুবিধা</span>
+    <span class="k"><b>03</b> — Features</span><span class="rule"></span>
   </div>
   <div class="cur" id="cur">
     <div class="les" data-les="0" data-cursor>
       <span class="k">01</span>
-      <h3>Store Editor<em class="jp">এডিটর</em></h3>
+      <h3>Store Editor</h3>
       <p>Choose a theme and customize your storefront live.</p>
       <span class="t">Themes</span><i class="bar"></i>
     </div>
     <div class="les" data-les="1" data-cursor>
       <span class="k">02</span>
-      <h3>Product Sourcing<em class="jp">পণ্য</em></h3>
+      <h3>Product Sourcing</h3>
       <p>1-click import trending products or upload your own photos.</p>
       <span class="t">1-click</span><i class="bar"></i>
     </div>
     <div class="les" data-les="2" data-cursor>
       <span class="k">03</span>
-      <h3>Shopify &amp; WooCommerce<em class="jp">এক্সপোর্ট</em></h3>
+      <h3>Shopify &amp; WooCommerce</h3>
       <p>Push products by API or download ready-to-import CSV files.</p>
       <span class="t">CSV / API</span><i class="bar"></i>
     </div>
     <div class="les" data-les="3" data-cursor>
       <span class="k">04</span>
-      <h3>Cash on Delivery<em class="jp">ডেলিভারি</em></h3>
+      <h3>Cash on Delivery</h3>
       <p>Customers pay on delivery, across all 64 districts.</p>
       <span class="t">COD</span><i class="bar"></i>
     </div>
     <div class="les" data-les="4" data-cursor>
       <span class="k">05</span>
-      <h3>Sales Dashboard<em class="jp">বিক্রি</em></h3>
+      <h3>Sales Dashboard</h3>
       <p>Sales charts synced to your real orders.</p>
       <span class="t">Live</span><i class="bar"></i>
     </div>
@@ -1199,6 +1187,21 @@ kick();})();
 </footer>
 
 </div><!-- /.page -->
+
+<script>
+(() => {
+  const page = document.querySelector('.page');
+  const brand = document.getElementById('gate');
+  const pictures = document.getElementById('pathways');
+  const questions = document.getElementById('faq');
+  const services = document.getElementById('lessons');
+  if (!page || !brand || !pictures || !questions || !services) return;
+
+  page.insertBefore(brand, pictures);
+  page.insertBefore(pictures, questions);
+  page.insertBefore(services, questions);
+})();
+</script>
 
 <!-- The near plane of the active chapter is parked here rather than inside its
      section: .page is a stacking context at z-index 10, so nothing living in it
@@ -4334,7 +4337,7 @@ function wireHeroExit() {
 function wireNav() {
   let last = 0;
   const rail = $('#rail');
-  const names = ['Start', 'Stores', 'Your store', 'Features', 'Get started', 'Contact'];
+  const names = ['Start', 'Your store', 'Stores', 'Features', 'Get started', 'Contact'];
   SECS.forEach((s, i) => {
     const b = document.createElement('button');
     b.innerHTML = '<i></i>'; b.title = names[i] || '';
@@ -4412,7 +4415,7 @@ function wireFocus() {
 
 function wireCursor() {
   const dot = $('#cursor');
-  if (COARSE) { dot.style.display = 'none'; return; }
+  if (!dot || COARSE) return;
   let x = vpW() / 2, y = vpH() / 2, tx2 = x, ty = y;
   addEventListener('pointermove', e => {
     tx2 = e.clientX; ty = e.clientY;
@@ -4820,20 +4823,6 @@ function start() {
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 0);
 else addEventListener('DOMContentLoaded', boot);
-})();
-</script>
-<script>
-(() => {
-  const page = document.querySelector('.page');
-  const brand = document.getElementById('gate');
-  const pictures = document.getElementById('pathways');
-  const questions = document.getElementById('faq');
-  const services = document.getElementById('lessons');
-  if (!page || !brand || !pictures || !questions || !services) return;
-
-  page.insertBefore(brand, pictures);
-  page.insertBefore(pictures, questions);
-  page.insertBefore(questions, services);
 })();
 </script>
 </body>
