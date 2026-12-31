@@ -923,13 +923,14 @@ body .card:nth-child(n) .card-fr{background:linear-gradient(rgba(3,6,9,0) 40%,rg
 .faq details{max-width:860px;border-bottom:1px solid #dfe7e02e;padding:22px 0}.faq summary{cursor:pointer;font-size:18px}.faq details p{color:#b6c0b9;margin:12px 0 0}
 </style>
 <style>
-.auto-slider{overflow:hidden;width:100%;margin-top:clamp(24px,4vh,48px)}
-.auto-slider-track{display:flex;width:max-content;animation:autoSlider 24s linear infinite}
-.auto-slider-group{display:flex;gap:14px;padding-right:14px;flex-shrink:0}
-.auto-slider-group img{display:block;width:clamp(280px,46vw,620px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;outline:1px solid var(--line-soft);outline-offset:-1px}
-.auto-slider:hover .auto-slider-track{animation-play-state:paused}
-@keyframes autoSlider{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.auto-slider-track{animation:none}}
+.perspective-slider{overflow:hidden;width:100%;margin-top:clamp(24px,4vh,48px);perspective:2200px;touch-action:pan-y}
+.perspective-track{display:flex;gap:24px;width:max-content;will-change:transform}
+.perspective-card{position:relative;flex:0 0 320px;aspect-ratio:4/5;margin:0;overflow:hidden;border-radius:12px;outline:1px solid var(--line-soft);outline-offset:-1px;transform-style:preserve-3d;will-change:transform}
+.perspective-card img{display:block;width:100%;height:100%;object-fit:cover}
+.perspective-card figcaption{position:absolute;left:14px;bottom:14px;padding:6px 10px;border-radius:6px;background:rgba(5,7,10,.72);color:#dfe7e0;font-size:12px;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}
+.perspective-card:hover figcaption{opacity:1;transform:translateY(0)}
+@media (max-width:700px){.perspective-card{flex-basis:240px}}
+@media (prefers-reduced-motion:reduce){.perspective-card figcaption{transition:none}}
 body[data-layout-curriculum="b"] .cur,
 body[data-layout-curriculum="b"] .les{background:transparent}
 .globe-wrap{position:relative;width:min(100%,420px);aspect-ratio:1;justify-self:center;align-self:center}
@@ -1060,18 +1061,13 @@ kick();})();
   <div class="sec-head" data-rv="fade">
     <span class="k"><b>01</b> — Stores</span><span class="rule"></span><span class="k jp">পণ্য</span>
   </div>
-  <div class="auto-slider" id="auto-slider" aria-label="Store previews">
-    <div class="auto-slider-track">
-      <div class="auto-slider-group">
-        <img src="c1.jpg" alt="Electronics store preview" decoding="async">
-        <img src="c2.jpg" alt="Home décor store preview" decoding="async">
-        <img src="c3.jpg" alt="Beauty store preview" decoding="async">
-      </div>
-      <div class="auto-slider-group" aria-hidden="true">
-        <img src="c1.jpg" alt="" decoding="async">
-        <img src="c2.jpg" alt="" decoding="async">
-        <img src="c3.jpg" alt="" decoding="async">
-      </div>
+  <div class="perspective-slider" id="perspective-slider" aria-label="Picture gallery">
+    <div class="perspective-track" id="perspective-track">
+      <figure class="perspective-card"><img src="slider/slider-1.jpeg" alt="Clothing rail" decoding="async"><figcaption>Clothing rail</figcaption></figure>
+      <figure class="perspective-card"><img src="slider/slider-2.jpeg" alt="Red static" decoding="async"><figcaption>Red static</figcaption></figure>
+      <figure class="perspective-card"><img src="slider/slider-3.jpeg" alt="Horizon" decoding="async"><figcaption>Horizon</figcaption></figure>
+      <figure class="perspective-card"><img src="slider/slider-4.jpeg" alt="Workflow orbit" decoding="async"><figcaption>Workflow orbit</figcaption></figure>
+      <figure class="perspective-card"><img src="slider/slider-5.jpeg" alt="Astro association" decoding="async"><figcaption>Astro association</figcaption></figure>
     </div>
   </div>
 </section>
@@ -4831,6 +4827,109 @@ function start() {
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 0);
 else addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<script>
+(() => {
+  const slider = document.getElementById('perspective-slider');
+  const track = document.getElementById('perspective-track');
+  if (!slider || !track) return;
+  const originals = Array.from(track.children);
+  for (let copy = 1; copy < 4; copy++) {
+    originals.forEach(card => track.appendChild(card.cloneNode(true)));
+  }
+  const cards = Array.from(track.children);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gap = 24;
+  let cardWidth = 320;
+  let step = cardWidth + gap;
+  let setWidth = step * originals.length;
+  let containerWidth = slider.clientWidth;
+  let target = 0;
+  let current = 0;
+  let visible = true;
+  let dragging = false;
+  let lastX = 0;
+  let lastTime = 0;
+
+  const measure = () => {
+    cardWidth = cards[0].offsetWidth || 320;
+    step = cardWidth + gap;
+    setWidth = step * originals.length;
+    containerWidth = slider.clientWidth;
+  };
+
+  const wrap = value => ((value % setWidth) + setWidth) % setWidth;
+
+  const render = () => {
+    const offset = wrap(current);
+    track.style.transform = `translate3d(${-offset}px,0,0)`;
+    if (reduceMotion || containerWidth < 700) {
+      cards.forEach(card => { card.style.transform = 'none'; });
+      return;
+    }
+    cards.forEach((card, index) => {
+      const left = index * step - offset;
+      if (left + cardWidth < -80 || left > containerWidth + 80) {
+        card.style.transform = 'none';
+        return;
+      }
+      const center = left + cardWidth / 2;
+      const normalized = Math.max(-1, Math.min(1, (center - containerWidth / 2) / (containerWidth / 2)));
+      card.style.transform = `rotateY(${(normalized * 80).toFixed(2)}deg)`;
+    });
+  };
+
+  const frame = time => {
+    if (!visible && !dragging) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (!dragging && visible && !document.hidden && !reduceMotion && time - lastTime > 16) {
+      target += 0.35;
+      lastTime = time;
+    }
+    current += (target - current) * (reduceMotion ? 1 : 0.1);
+    if (Math.abs(target - current) < 0.01) current = target;
+    render();
+    requestAnimationFrame(frame);
+  };
+
+  slider.addEventListener('wheel', event => {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    target += event.deltaX;
+  }, { passive: false });
+
+  slider.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    dragging = true;
+    lastX = event.clientX;
+    try { slider.setPointerCapture(event.pointerId); } catch {}
+  });
+
+  slider.addEventListener('pointermove', event => {
+    if (!dragging) return;
+    target -= event.clientX - lastX;
+    lastX = event.clientX;
+  });
+
+  const stop = event => {
+    if (!dragging) return;
+    dragging = false;
+    try { slider.releasePointerCapture(event.pointerId); } catch {}
+  };
+  slider.addEventListener('pointerup', stop);
+  slider.addEventListener('pointercancel', stop);
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }, { threshold: 0.05 }).observe(slider);
+  }
+
+  addEventListener('resize', measure, { passive: true });
+  measure();
+  render();
+  requestAnimationFrame(frame);
 })();
 </script>
 <script src="vendor/d3.min.js"></script>
