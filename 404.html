@@ -1663,6 +1663,11 @@
     box-shadow: var(--shadow-elev, 0 24px 60px rgba(0,0,0,0.45));
   }
   .dk-checkout-sheet .view-panel { display: block !important; }
+  /* r128: product category chip + filter */
+  .dk-cat-chip { position: absolute; left: 10px; top: 10px; z-index: 2; background: rgba(255,255,255,0.92); border: 1px solid rgba(0,0,0,0.08); border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: #1f2329; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-cat-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  .dk-cat-btn { border: 1px solid var(--glass-border, rgba(0,0,0,0.12)); background: var(--glass-bg, rgba(255,255,255,0.6)); color: var(--ink, #1f2329); border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+  .dk-cat-btn.active { background: var(--accent, #14532d); color: var(--accent-ink, #fff); border-color: transparent; }
   .dk-card-photo-real {
     height: auto; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; margin-bottom: 14px;
     background: radial-gradient(circle at 30% 20%, rgba(103,88,223,0.25), transparent 60%), #131317;
@@ -7499,6 +7504,23 @@
       }
 
       /* r79: shared tier-card builder for owner-custom bundles (dkMirrorView static markup + mSync live rebuild) */
+      /* r128: category filter clicks (delegated, works for every store) */
+      if (!window.dkMirrorCatBound) {
+        window.dkMirrorCatBound = true;
+        document.addEventListener('click', function (e) {
+          var b = e.target && e.target.closest ? e.target.closest('.dk-cat-btn') : null;
+          if (!b) return;
+          var bar = b.closest('.dk-cat-filter');
+          if (!bar) return;
+          bar.querySelectorAll('.dk-cat-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+          var cat = b.getAttribute('data-cat');
+          var scope = bar.closest('section') || document;
+          scope.querySelectorAll('.dk-catalog-grid [data-dk-cat]').forEach(function (card) {
+            var c = card.getAttribute('data-dk-cat') || '';
+            card.style.display = (cat === '*' || c === cat) ? '' : 'none';
+          });
+        });
+      }
       function tierCards(arr, basePrice) {
         if (!arr || !arr.length) return '';
         const fmt = v => '\u09f3' + Math.round(v).toLocaleString('en-US');
@@ -7555,8 +7577,9 @@
           const img = (window.dkProductImageList ? window.dkProductImageList(title, p.image_url)[0] : (safeStoreImage(p.image_url) || (window.dkCatalogPhotoFor ? window.dkCatalogPhotoFor(title) : '')));
           const base = Math.round(Number(p.price) || 0);
           const pid = dkEsc(String(p.id ?? title));
-          return '<article class="product-config-card dk-mirror-card" data-product-id="' + pid + '" data-card-base="' + base + '">' +
+          return '<article class="product-config-card dk-mirror-card" data-product-id="' + pid + '" data-card-base="' + base + '" data-dk-cat="' + dkEsc(String(p.category || '').trim()) + '">' +
             (img ? '<div class="dk-card-photo-real"><img src="' + dkEsc(img) + '" alt="' + dkEsc(title) + '" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'dk-photo-broken\')" /></div>' : '') +
+            (String(p.category || '').trim() ? '<span class="dk-cat-chip">' + dkEsc(String(p.category).trim()) + '</span>' : '') +
             '<span class="sync-tag">' + dkEsc(seq3(ci + 1)) + ' \u2022 ' + dkEsc(dkProductStock(p).label) + '</span>' +
             '<h3 class="product-title" style="font-size: 24px;">' + dkEsc(title) + '</h3>' +
             priceRow('<div class="product-price-display" data-base="' + base + '" style="margin-bottom:0;">' + priceNow(effBase(poptFor(poptPidOf(p)), base)) + '</div>' + discTag(poptFor(poptPidOf(p)), base), 14) +
@@ -7566,6 +7589,13 @@
             (context === 'preview' ? '<button type="button" class="btn-primary dk-cat-cta" style="margin-top:10px;">Configure This Product</button>' : '') +
             '</article>';
         }).join('') : '<article class="product-config-card"><span class="sync-tag">CATALOG \u2022 SYNCED</span><h3 class="product-title" style="font-size:24px;">Products coming soon</h3><div class="product-price-display">\u2014</div></article>';
+        /* r128: category filter bar for the store's own products (data-driven, every store) */
+        var dkCats = [];
+        prods.forEach(function (p) { var c = String(p.category || '').trim(); if (c && dkCats.indexOf(c) === -1) dkCats.push(c); });
+        var dkCatBar = dkCats.length ? '<div class="dk-cat-filter">' +
+          '<button type="button" class="dk-cat-btn active" data-cat="*">All</button>' +
+          dkCats.map(function (c) { return '<button type="button" class="dk-cat-btn" data-cat="' + dkEsc(c) + '">' + dkEsc(c) + '</button>'; }).join('') +
+          '</div>' : '';
         /* r78: per-product display options — owner can turn OFF variations/colors or bundles per product, or set custom option labels */
         const custPills = o => {
           const cs = (o && typeof o.custom === 'string') ? o.custom.split(',').map(s => s.trim()).filter(Boolean) : null;
@@ -7679,6 +7709,7 @@
                   '<div class="hero-eyebrow">' + ai.collEyebrow + '</div>' +
                   '<h2 style="font-family: var(--font-display); font-size: 34px; margin-top: 8px;">' + ai.collTitle + '</h2>' +
                 '</div>' +
+                (dkCatBar) +
                 '<div class="dk-catalog-grid">' + cards + '</div>' +
               '</section>')) +
             '</div>' +

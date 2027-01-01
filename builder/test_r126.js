@@ -53,7 +53,7 @@ t('tab bar exists with Parts / Colors / Templates', () => {
   }
 });
 t('all control groups are tagged to a tab', () => {
-  for (const g of ['Preview Page', 'Full-System Themes (10)', 'Optional Hero Photo', 'Mohasagor Catalog', 'Synced Product Feed Demo']) {
+  for (const g of ['Editing Tools', 'Preview Page', 'Full-System Themes (10)', 'Fonts', 'Optional Hero Photo', 'Mohasagor Catalog']) {
     const re = new RegExp('<div class="control-group" data-etab="[^"]*"[^>]*>\\s*<div class="control-title">' + g.replace(/[()]/g, m => '\\' + m));
     assert(re.test(editor), 'untagged group: ' + g);
   }

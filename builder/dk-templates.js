@@ -2547,10 +2547,49 @@ void main(){
     '[data-dk-tpl="rail"] .dk-catalog-grid > * { flex: 0 0 262px; scroll-snap-align: start; }'
   ].join('\n');
 
+  /* r128: the three official demo configs from https://reactbits.dev/backgrounds/grainient
+     (props verbatim from the owner's pasted demo code — default/Ember, violet, teal lagoon) */
+  var GRAINIENT_DEMO_PRESETS = {
+    'grainient-ember': {
+      colors: ['#120f17', '#2a0f0a', '#9a3412', '#f97316', '#fed7aa'], angle: 55, flow: 0.8, silk: 0.35,
+      grainAmount: 0.08, type: 'linear', bands: 1, softness: 1, scale: 1, speed: 1, grainSize: 1.2,
+      grainAnimated: true, contrast: 1, saturation: 1, variation: 0, interactive: true, stir: 1,
+      clickSwirl: true, intro: true, lightMode: false
+    },
+    'grainient-violet': {
+      colors: ['#601ea0', '#7c3aed', '#6366f1', '#a855f7', '#6366f1'], angle: 55, flow: 0.8, silk: 0.35,
+      grainAmount: 0.08, type: 'linear', bands: 1, softness: 1, scale: 1, speed: 1, grainSize: 1.2,
+      grainAnimated: true, contrast: 1, saturation: 1, variation: 0, interactive: true, stir: 1,
+      clickSwirl: true, intro: true, lightMode: false
+    },
+    'grainient-lagoon': {
+      colors: ['#071318', '#0e7490', '#2dd4bf', '#ccfbf1'], angle: 20, flow: 0.9, silk: 0.35,
+      grainAmount: 0.08, type: 'linear', bands: 1, softness: 1, scale: 1, speed: 1, grainSize: 1.2,
+      grainAnimated: true, contrast: 1, saturation: 1, variation: 0, interactive: true, stir: 1,
+      clickSwirl: true, intro: true, lightMode: false
+    }
+  };
+
+  /* r128: presets are first-class mounts too — the editor's live-thumbnail gate checks
+     MOUNTS[id], so without this the preset cards would never show a live engine preview */
+  Object.keys(GRAINIENT_DEMO_PRESETS).forEach(function (pid) {
+    MOUNTS[pid] = function (host, opts) {
+      return mountGrainient(host, Object.assign({}, GRAINIENT_DEMO_PRESETS[pid], opts || {}));
+    };
+  });
+
   function mount(host, tplId, opts) {
     if (!host) return null;
     var id = String(tplId || '').trim().toLowerCase();
     id = ALIASES[id] || id;
+    /* r128: the three OFFICIAL reactbits.dev/Grainient demo configs, verbatim props —
+       each is the real Grainient engine wearing the exact demo the author published */
+    var demoPreset = GRAINIENT_DEMO_PRESETS[id];
+    if (demoPreset) {
+      destroyHost(host);
+      try { return mountGrainient(host, Object.assign({}, demoPreset, opts || {})); }
+      catch (e) { console.error('dk-templates: mount failed for "' + tplId + '":', e && e.message); return null; }
+    }
     var fn = MOUNTS[id];
     if (!fn) return null;
     destroyHost(host);
@@ -2573,6 +2612,7 @@ void main(){
     IPS_CONSTANTS: IPS_CONSTANTS,
     MOUNTS: MOUNTS,
     ALIASES: ALIASES,
+    GRAINIENT_DEMO_PRESETS: GRAINIENT_DEMO_PRESETS,
     MAX_STIRS: MAX_STIRS,
     MAX_TWIRLS: MAX_TWIRLS,
     STIR_LIFE: STIR_LIFE,
