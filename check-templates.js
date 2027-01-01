@@ -59,6 +59,17 @@ const log = (m) => console.log('[' + new Date().toISOString().slice(11, 19) + ']
   log('THUMBNAIL ENGINES MOUNTED: ' + (thumbs.join(',') || 'none'));
   try { await page.screenshot({ path: path.join(SHOTS, 'thumbnails.png'), timeout: 20000, fullPage: false }); log('thumbnails screenshot saved'); }
   catch (e) { log('thumbnails screenshot failed: ' + e.message.slice(0, 80)); }
+  /* free the CPU: 8 simultaneous software-GL engines starve the main thread and make
+     every later check unreliable. The mounts were verified; now stop them via the
+     public destroy() API. */
+  const killed = await page.evaluate(() => {
+    let n = 0;
+    document.querySelectorAll('.tpl-art').forEach(a => { try { window.dkTemplates.destroy(a); n++; } catch (e) {} });
+    return n;
+  });
+  log('thumbnail engines destroyed: ' + killed);
+  await page.waitForTimeout(800);
+  await alive('after freeing thumbnails');
 
   const results = {};
   for (const id of ['shader-hero', 'rail-gallery']) {
@@ -102,7 +113,7 @@ const log = (m) => console.log('[' + new Date().toISOString().slice(11, 19) + ']
         });
         await page.waitForTimeout(600);
         if (heroEl) await heroEl.screenshot({ path: path.join(SHOTS, 'shader-hero.png'), timeout: 20000 });
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(2500);
         if (heroEl) await heroEl.screenshot({ path: path.join(SHOTS, 'shader-hero-2.png'), timeout: 20000 });
         const a = fs.readFileSync(path.join(SHOTS, 'shader-hero.png'));
         const b = fs.readFileSync(path.join(SHOTS, 'shader-hero-2.png'));

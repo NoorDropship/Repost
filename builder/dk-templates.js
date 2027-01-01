@@ -2552,7 +2552,7 @@ void main(){
     var fn = MOUNTS[id];
     if (!fn) return null;
     destroyHost(host);
-    try { return fn(host, opts || {}); } catch (_e) { return null; }
+    try { return fn(host, opts || {}); } catch (e) { console.error('dk-templates: mount failed for "' + tplId + '":', e && e.message); return null; }
   }
 
   window.dkTemplates = {
