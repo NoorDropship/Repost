@@ -77,7 +77,8 @@ ok(css.includes('[data-dk-tpl="aurora"]') && css.includes('[data-dk-tpl="rail"]'
 
 /* 4. editor.html wiring */
 const ed = fs.readFileSync(path.join(__dirname, 'editor.html'), 'utf8');
-ok(ed.includes('src="builder/dk-templates.js"'), 'editor.html loads dk-templates.js');
+ok(/<script src="dk-templates\.js"><\/script>/.test(ed) && !ed.includes('src="builder/dk-templates.js"'),
+  'editor.html loads dk-templates.js with the CORRECT relative path (editor lives inside /builder/)');
 ok(ed.includes('window.dkTemplates.canvasCss()'), 'editor template CSS comes from the real engines');
 ok(ed.includes("'shader-hero'") && ed.includes("'rail-gallery'"),
   'shader-hero + rail-gallery listed (unlocked after the owner supplied their real code)');

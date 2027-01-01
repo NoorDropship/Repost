@@ -1,0 +1,35 @@
+name: template-check
+on:
+  push:
+    paths:
+      - '.github/workflows/template-check.yml'
+      - 'check-templates.js'
+      - 'builder/dk-templates.js'
+      - 'builder/editor.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install playwright@1.49.1 --no-save
+          npx playwright install --with-deps chromium
+      - name: Serve repo
+        run: |
+          python3 -m http.server 8077 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+      - name: Run runtime template check
+        run: node check-templates.js http://127.0.0.1:8077
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: template-check-shots
+          path: template-check-shots/

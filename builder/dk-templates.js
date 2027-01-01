@@ -2031,6 +2031,7 @@ void main(){
       });
     }
     Object.defineProperty(PointerHandler.prototype, 'count', { get: function () { return this.pointers.size; } });
+    Object.defineProperty(PointerHandler.prototype, 'move', { get: function () { return this.moves; } });
     Object.defineProperty(PointerHandler.prototype, 'coords', {
       get: function () { return this.pointers.size > 0 ? Array.from(this.pointers.values()).flat() : [0, 0]; }
     });
@@ -2149,6 +2150,7 @@ void main(){
       slot.type = 'button';
       slot.setAttribute('aria-label', 'Product ' + (i + 1));
       slot.style.cssText = 'position:absolute;left:0;cursor:pointer;border:0;background:none;padding:0;outline-offset:4px;';
+      var frontShade = null; /* the front face's shade element (declared in the faces loop) */
       var swing = document.createElement('span');
       swing.style.cssText = 'position:absolute;inset:0;display:block;';
       var blurWrap = document.createElement('span');
@@ -2181,13 +2183,13 @@ void main(){
         drape.appendChild(shade);
         f.appendChild(drape);
         turn.appendChild(f);
-        if (fi === 0) drapes[i] = drape;
+        if (fi === 0) { drapes[i] = drape; frontShade = shade; }
       });
       swing.appendChild(blurWrap);
       swing.appendChild(turn);
       slot.appendChild(swing);
       stage.appendChild(slot);
-      slots[i] = slot; swings[i] = swing; turns[i] = turn; shades[i] = shade; shadows[i] = shadow;
+      slots[i] = slot; swings[i] = swing; turns[i] = turn; shades[i] = frontShade; shadows[i] = shadow;
     });
     function setMask(el, src) {
       var m = 'url("' + src + '") top center / contain no-repeat';
@@ -2552,7 +2554,7 @@ void main(){
     var fn = MOUNTS[id];
     if (!fn) return null;
     destroyHost(host);
-    try { return fn(host, opts || {}); } catch (_e) { return null; }
+    try { return fn(host, opts || {}); } catch (e) { console.error('dk-templates: mount failed for "' + tplId + '":', e && e.message); return null; }
   }
 
   window.dkTemplates = {

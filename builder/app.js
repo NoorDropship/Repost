@@ -834,7 +834,8 @@ function sendContext() {
     heroPhoto: meta.banner_url || "",
     featuredId: meta.featured_product_id || "",
     storeMode: meta.store_mode || "normal",
-    productOptions: meta.product_options || {}
+    productOptions: meta.product_options || {},
+    dkTheme: meta.dk_theme || null /* r127d: so the editor restores the saved template + its real engine on load */
   });
 }
 

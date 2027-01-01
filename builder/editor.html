@@ -2909,6 +2909,36 @@ const HERO_PRESETS = [
       /* r74: adopt the saved store category from the parent so later saves keep it (per-store, server-side) */
       try { if (!window.dkWizardNiche && d.storeCategory && (window.DK_AI_NICHES || {})[d.storeCategory]) window.dkWizardNiche = d.storeCategory; } catch (_) {}
       try { if (typeof d.heroPhoto === 'string' && typeof setHeroPhoto === 'function') setHeroPhoto(d.heroPhoto); } catch (_e) {}
+      /* r127d: RESTORE THE SAVED TEMPLATE on editor load \u2014 re-apply its vars, mark the card,
+         and mount the REAL engine from dk-templates.js into the preview hero. Before this fix a
+         saved template vanished (blank look) whenever the editor reloaded. */
+      try {
+        const dkT = d.dkTheme && d.dkTheme.vars;
+        if (dkT && typeof dkT === 'object') {
+          const rs = document.documentElement.style;
+          Object.keys(dkT).forEach(function (k) { if (dkT[k]) rs.setProperty(k, String(dkT[k])); });
+          const tplId = String(dkT['--dk-tpl'] || '').trim().toLowerCase();
+          if (tplId && /^[a-z0-9-]+$/.test(tplId)) {
+            const cv = document.getElementById('storeCanvas');
+            if (cv) {
+              cv.setAttribute('data-dk-tpl', tplId);
+              if (window.dkTemplates && typeof window.dkTemplates.canvasCss === 'function' && !document.getElementById('dkTplStyle')) {
+                const st = document.createElement('style');
+                st.id = 'dkTplStyle';
+                st.textContent = window.dkTemplates.canvasCss();
+                document.head.appendChild(st);
+              }
+              const heroEl = cv.querySelector('.hero');
+              if (heroEl && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
+                window.dkTemplates.mount(heroEl, tplId, { images: function () {
+                  return (window.DK_REAL_PRODUCTS || []).map(function (p) { return p && p.image_url; }).filter(Boolean).slice(0, 12);
+                } });
+              }
+            }
+            document.querySelectorAll('.tpl-card').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tpl') === tplId); });
+          }
+        }
+      } catch (_eTpl) {}
       try { if (d.storeName && typeof syncText === 'function') { syncText('brandName', d.storeName); const ib = document.getElementById('inputBrand'); if (ib) ib.value = d.storeName; } } catch (_e) {}
       /* r94: the AI asks what the store should be like ONLY the first time \u2014 once completed in this browser it
          never auto-opens again (owner can still reopen it any time from the AI button) */
@@ -4809,7 +4839,7 @@ const HERO_PRESETS = [
   })();
 </script>
 
-<script src="builder/dk-templates.js"></script>
+<script src="dk-templates.js"></script>
 <script>
   /* --- r127 EDITOR TABS + PAGE PARTS + GRADIENT BACKDROPS + ACCENT + TEMPLATES (exact author code via dkTemplates) --- */
   (function dkInitEditorTabs() {
