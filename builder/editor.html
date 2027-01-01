@@ -149,11 +149,12 @@
     transition: 0.2s;
   }
 
-  .theme-btn:hover { border-color: #4c4c5c; }
+  /* r129: .theme-btn is a Reading Morph Card now (.tpl-card supplies the card look);
+     only the active highlight and column stretch remain theme-specific */
+  .theme-btn.tpl-card { align-items: stretch; }
   .theme-btn.active {
     border-color: #7c6ef0;
-    background: rgba(103, 88, 223, 0.14);
-    color: #fff;
+    box-shadow: 0 0 0 2px rgba(124, 110, 240, 0.35), 0 28px 60px -24px rgba(0,0,0,.45);
   }
 
   .theme-swatch {
@@ -852,6 +853,27 @@
         <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:8px;">Real supplier products with pictures — one click imports them into YOUR store with your markup.</div>
       </div>
 
+      <!-- r129 EFFECT PLACEMENT + PICTURES: choose where an effect goes, what pictures it
+           uses, and stack several effects at once. Saved with the store via --dk-effects. -->
+      <div class="control-group" data-etab="templates">
+        <div class="control-title">Effect Placement &amp; Pictures</div>
+        <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin-bottom:4px;">Put the effect on</label>
+        <select id="dkEffectTarget" class="studio-input" aria-label="Effect placement">
+          <option value="hero">Hero banner</option>
+          <option value="products">Product section</option>
+          <option value="all">Whole store (hero + products)</option>
+        </select>
+        <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin:10px 0 4px;">Pictures the effect uses</label>
+        <select id="dkEffectImages" class="studio-input" aria-label="Effect pictures">
+          <option value="products">My product photos</option>
+          <option value="hero">My hero photo</option>
+          <option value="url">A custom picture URL</option>
+        </select>
+        <input type="url" id="dkEffectImageUrl" class="studio-input" placeholder="https://…/picture.jpg" style="display:none; margin-top:6px;" aria-label="Custom picture URL" />
+        <div id="dkEffectList" class="dk-effect-list" aria-live="polite"></div>
+        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Each spot holds one effect \u2014 put one on the hero and one on the products to stack two. Remove any with the ✕.</div>
+      </div>
+
       <!-- r126 TEMPLATES: full store looks (picture + text cards) -->
       <div class="control-group" data-etab="templates">
         <div class="control-title">Store Templates</div>
@@ -1288,11 +1310,28 @@ const HERO_PRESETS = [
   };
 
   function initStudio() {
+    /* r129: theme cards are Reading Morph Cards now (same aesthetic as the template cards):
+       a real gradient picture from the theme's own background + name + one-line description */
+    const THEME_DESC = {
+      'obsidian-noir': 'Deep black with violet glass \u2014 the signature dark look.',
+      'alabaster-vogue': 'Bright, airy white \u2014 clean gallery feel.',
+      'rose-atelier': 'Soft rose tones \u2014 gentle and boutique.',
+      'maison-espresso': 'Warm coffee browns \u2014 rich and cozy.',
+      'botanical-sage': 'Calm sage greens \u2014 natural and fresh.',
+      'ethereal-frost': 'Icy pale blues \u2014 crisp and minimal.',
+      'swiss-brutalist': 'Bold stark contrast \u2014 poster-like and direct.',
+      'midnight-cobalt': 'Midnight blue with electric cobalt accents.',
+      'gilded-velvet': 'Dark velvet with gold highlights \u2014 premium feel.',
+      'archive-mono': 'Pure monochrome \u2014 timeless and neutral.'
+    };
     const themeGrid = document.getElementById('themeGrid');
     THEMES.forEach((t, idx) => {
       const btn = document.createElement('button');
-      btn.className = 'theme-btn' + (idx === 0 ? ' active' : '');
-      btn.innerHTML = `<span class="theme-swatch" style="background:${t.swatch}"></span><span>${t.name}</span>`;
+      btn.type = 'button';
+      btn.className = 'theme-btn tpl-card' + (idx === 0 ? ' active' : '');
+      const grad = (t.vars && t.vars['--bg-gradient']) || t.swatch;
+      btn.innerHTML = '<span class="tpl-art" style="background-color:' + t.swatch + ';background-image:' + grad.replace(/"/g, '&quot;') + '"></span>' +
+        '<span class="tpl-meta"><strong>' + t.name + '</strong><em>' + (THEME_DESC[t.id] || 'Full-store color system \u2014 colors, glass, buttons, fonts.') + '</em></span>';
       btn.onclick = () => applyTheme(t, btn);
       themeGrid.appendChild(btn);
     });
@@ -2251,11 +2290,10 @@ const HERO_PRESETS = [
   .dk-part-btn.dk-on { background: rgba(28,140,90,0.18); border-color: rgba(60,200,130,0.5); color: #7ce0ae; }
 
   /* r126 GRADIENT BACKDROPS */
-  .grad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .grad-swatch { position: relative; border: 2px solid #282830; border-radius: 8px; cursor: pointer; aspect-ratio: 1/0.72; overflow: hidden; padding: 0; background: transparent; transition: 0.18s; }
-  .grad-swatch:hover { border-color: #5a5a6e; transform: translateY(-1px); }
-  .grad-swatch.active { border-color: #7c6ef0; box-shadow: 0 0 0 2px rgba(124,110,240,0.35); }
-  .grad-swatch span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,0.55); padding: 2px 3px; text-align: center; white-space: nowrap; overflow: hidden; }
+  /* r129: gradient backdrops are morph cards \u2014 grid widened to 2 columns like themes */
+  .grad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grad-swatch.tpl-card { aspect-ratio: auto; padding: 8px; }
+  .grad-swatch.active { border-color: #7c6ef0; }
   .dk-accent-row { display: flex; align-items: center; gap: 10px; }
   #dkAccentPicker { width: 44px; height: 32px; border: 1px solid #2a2a33; border-radius: 7px; background: #18181d; padding: 2px; cursor: pointer; }
 
@@ -2285,6 +2323,16 @@ const HERO_PRESETS = [
   .tpl-meta { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 2px; }
   .tpl-meta strong { font-size: 11.5px; color: #f0f0f5; font-weight: 600; }
   .tpl-meta em { font-style: normal; font-size: 10px; color: #9e9ea9; line-height: 1.35; }
+
+  /* r129 ACTIVE EFFECTS list (stacked effects, one row each, Reading Morph styling) */
+  .dk-effect-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .dk-effect-row { display: flex; align-items: center; gap: 8px; background: #18181d; border: 1px solid #282830; border-radius: 12px; padding: 7px 9px; font-size: 11px; color: #e4e4e9; }
+  .dk-effect-row .dk-eff-dot { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 12px; }
+  .dk-effect-row strong { font-weight: 600; color: #f0f0f5; }
+  .dk-effect-row .dk-eff-where { margin-left: auto; font-size: 10px; color: #9e9ea9; white-space: nowrap; }
+  .dk-effect-row .dk-eff-x { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 11px; line-height: 1; cursor: pointer; }
+  .dk-effect-row .dk-eff-x:hover { border-color: #e2763f; color: #e2763f; }
+  .dk-effect-empty { font-size: 10.5px; color: #9e9ea9; }
 </style>
 <script>
   /* --- ADDITIVE: AUTO-CHECKOUT OVERLAY + SAVE & PREVIEW + LIVE DOKKANIO CATALOG (no existing lines changed) --- */
@@ -2542,11 +2590,17 @@ const HERO_PRESETS = [
       try { const ms = document.getElementById('dkStoreModeSelect'); if (ms) storeMode = ms.value || 'normal'; } catch (_) {}
       let themeName = '';
       const activeBtn = document.querySelector('.theme-btn.active');
-      if (activeBtn) { const spans = activeBtn.querySelectorAll('span'); themeName = spans.length ? spans[spans.length - 1].textContent.trim() : activeBtn.textContent.trim(); }
+      if (activeBtn) {
+        /* r129: theme cards are Reading Morph cards now \u2014 the name lives in .tpl-meta strong */
+        const nameEl = activeBtn.querySelector('.tpl-meta strong');
+        if (nameEl) themeName = nameEl.textContent.trim();
+        else { const spans = activeBtn.querySelectorAll('span'); themeName = spans.length ? spans[spans.length - 1].textContent.trim() : activeBtn.textContent.trim(); }
+      }
       const dkVars = {};
       try {
         const cs = getComputedStyle(document.documentElement);
-        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
+        /* r129: --dk-effects carries the full effect stack (id/target/pictures) through the same dk_theme save path */
+        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
       } catch (_) {}
       return {
         heroHeadline: grab('heroHeadline'),
@@ -2943,6 +2997,19 @@ const HERO_PRESETS = [
           if (tplId && /^[a-z0-9-]+$/.test(tplId)) {
             const cv = document.getElementById('storeCanvas');
             if (cv) {
+              /* r129: rebuild the FULL effect stack from --dk-effects (id/target/pictures);
+                 falls back to the legacy single-hero mount when only --dk-tpl exists */
+              try {
+                const effRaw = String(dkT['--dk-effects'] || '').trim();
+                const parsed = effRaw ? JSON.parse(effRaw) : null;
+                if (Array.isArray(parsed)) {
+                  window.dkEffects = parsed.filter(function (e) {
+                    return e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id);
+                  }).map(function (e) {
+                    return { id: e.id, name: String(e.name || e.id), target: ['hero', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: String(e.images || 'products') };
+                  });
+                }
+              } catch (_eE) { /* malformed saved effects: fall back to the legacy single mount */ }
               cv.setAttribute('data-dk-tpl', tplId);
               if (window.dkTemplates && typeof window.dkTemplates.canvasCss === 'function' && !document.getElementById('dkTplStyle')) {
                 const st = document.createElement('style');
@@ -2950,11 +3017,15 @@ const HERO_PRESETS = [
                 st.textContent = window.dkTemplates.canvasCss();
                 document.head.appendChild(st);
               }
-              const heroEl = cv.querySelector('.hero');
-              if (heroEl && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
-                window.dkTemplates.mount(heroEl, tplId, { images: function () {
-                  return (window.DK_REAL_PRODUCTS || []).map(function (p) { return p && p.image_url; }).filter(Boolean).slice(0, 12);
-                } });
+              if (window.dkEffects.length && typeof window.dkApplyAllEffects === 'function') {
+                window.dkApplyAllEffects();
+              } else {
+                const heroEl = cv.querySelector('.hero');
+                if (heroEl && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
+                  window.dkTemplates.mount(heroEl, tplId, { images: function () {
+                    return (window.DK_REAL_PRODUCTS || []).map(function (p) { return p && p.image_url; }).filter(Boolean).slice(0, 12);
+                  } });
+                }
               }
             }
             document.querySelectorAll('.tpl-card').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-tpl') === tplId); });
@@ -4988,11 +5059,10 @@ const HERO_PRESETS = [
       GRADIENTS.forEach(function (g, i) {
         const sw = document.createElement('button');
         sw.type = 'button';
-        sw.className = 'grad-swatch';
-        sw.style.background = g.base + ' ' + g.grad;
-        sw.style.backgroundImage = g.grad;
-        sw.style.backgroundColor = g.base;
-        sw.innerHTML = '<span>' + g.name + '</span>';
+        /* r129: gradient backdrops are Reading Morph Cards too \u2014 picture + text */
+        sw.className = 'grad-swatch tpl-card';
+        sw.innerHTML = '<span class="tpl-art" style="background-color:' + g.base + ';background-image:' + g.grad.replace(/"/g, '&quot;') + '"></span>' +
+          '<span class="tpl-meta"><strong>' + g.name + '</strong><em>Backdrop \u2014 pairs with any theme.</em></span>';
         sw.addEventListener('click', function () {
           gradGrid.querySelectorAll('.grad-swatch').forEach(function (x) { x.classList.remove('active'); });
           sw.classList.add('active');
@@ -5107,6 +5177,107 @@ const HERO_PRESETS = [
       note.style.display = msg ? 'block' : 'none';
     }
 
+    /* r129 MULTI-EFFECT ENGINE \u2014 effects stack, go anywhere, and pick their own pictures.
+       window.dkEffects = [{ id, target: 'hero'|'products'|'all', images: 'products'|'hero'|'<url>' }]
+       Persisted as the --dk-effects CSS var (flows through the existing dk_theme save path);
+       --dk-tpl keeps the FIRST effect id so pre-r129 saved stores still render identically. */
+    window.dkEffects = window.dkEffects || [];
+    window.dkEffectHosts = window.dkEffectHosts || [];
+
+    function dkTargetLabel(t) {
+      return t === 'products' ? 'Product section' : t === 'all' ? 'Whole store' : 'Hero banner';
+    }
+    function dkImagesLabel(im) {
+      if (im === 'hero') return 'hero photo';
+      if (/^https?:\/\//.test(String(im))) return 'custom picture';
+      return 'product photos';
+    }
+    function dkEffectImagesFn(im) {
+      return function () {
+        if (im === 'hero') {
+          let hp = '';
+          try { hp = (typeof state !== 'undefined' && state && state.heroPhoto) || ''; } catch (_) {}
+          return hp ? [hp] : [];
+        }
+        if (/^https?:\/\//.test(String(im))) return [String(im)];
+        return dkHeroImages();
+      };
+    }
+    window.dkResolveEffectTargets = function (canvas, target) {
+      if (!canvas) return [];
+      const out = [];
+      const hero = canvas.querySelector('.hero');
+      const grid = canvas.querySelector('.dk-catalog-grid');
+      const products = grid ? (grid.closest('.section-container') || grid.parentElement) : null;
+      if (target === 'hero' && hero) out.push(hero);
+      if (target === 'products' && products) out.push(products);
+      if (target === 'all') { if (hero) out.push(hero); if (products && products !== hero) out.push(products); }
+      return out.filter(function (el, i) { return out.indexOf(el) === i; });
+    };
+    window.dkApplyAllEffects = function () {
+      const canvas = document.getElementById('storeCanvas');
+      if (!canvas) return;
+      ensureTplStyle(canvas, 'dkTplStyle');
+      /* destroy previously mounted effect engines so re-applying never stacks duplicates */
+      window.dkEffectHosts.forEach(function (h) {
+        try { if (window.dkTemplates && window.dkTemplates.destroy) window.dkTemplates.destroy(h); } catch (_) {}
+        try { h.removeAttribute('data-dk-engine'); h.classList.remove('dk-engine-target'); } catch (_) {}
+      });
+      window.dkEffectHosts = [];
+      const first = window.dkEffects[0];
+      canvas.setAttribute('data-dk-tpl', first ? first.id : '');
+      if (!first) { canvas.removeAttribute('data-dk-tpl'); }
+      window.dkEffects.forEach(function (eff) {
+        if (!eff || !eff.id) return;
+        window.dkResolveEffectTargets(canvas, eff.target).forEach(function (tgt) {
+          if (!tgt || window.dkEffectHosts.indexOf(tgt) !== -1) return;
+          tgt.classList.add('dk-engine-target');
+          try {
+            if (window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
+              window.dkTemplates.mount(tgt, eff.id, { images: dkEffectImagesFn(eff.images) });
+              window.dkEffectHosts.push(tgt);
+            }
+          } catch (_eM) {}
+        });
+      });
+      dkRenderEffectList();
+    };
+    window.dkRenderEffectList = function () {
+      const list = document.getElementById('dkEffectList');
+      if (!list) return;
+      if (!window.dkEffects.length) {
+        list.innerHTML = '<div class="dk-effect-empty">No effects yet \u2014 pick a template card below.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      window.dkEffects.forEach(function (eff, i) {
+        const row = document.createElement('div');
+        row.className = 'dk-effect-row';
+        const dotColor = (function () {
+          const t = TEMPLATES.filter(function (x) { return x.id === eff.id; })[0];
+          return (t && t.accent) || '#7c6ef0';
+        })();
+        row.innerHTML = '<span class="dk-eff-dot" style="background:' + dotColor + '"></span>' +
+          '<span><strong>' + (eff.name || eff.id) + '</strong></span>' +
+          '<span class="dk-eff-where">' + dkTargetLabel(eff.target) + ' \u00b7 ' + dkImagesLabel(eff.images) + '</span>' +
+          '<button type="button" class="dk-eff-x" aria-label="Remove ' + (eff.name || eff.id) + '" data-dk-eff-i="' + i + '">\u2715</button>';
+        row.querySelector('.dk-eff-x').addEventListener('click', function () { window.dkRemoveEffect(i); });
+        list.appendChild(row);
+      });
+    };
+    window.dkRemoveEffect = function (i) {
+      window.dkEffects.splice(i, 1);
+      const rootStyle = document.documentElement.style;
+      const first = window.dkEffects[0];
+      rootStyle.setProperty('--dk-tpl', first ? first.id : '');
+      rootStyle.setProperty('--dk-effects', window.dkEffects.length ? JSON.stringify(window.dkEffects) : '');
+      window.dkApplyAllEffects();
+      document.querySelectorAll('.tpl-card').forEach(function (c) {
+        c.classList.toggle('active', !!first && c.getAttribute('data-tpl') === first.id);
+      });
+      if (typeof window.dkPostSavePreview === 'function') { try { window.dkPostSavePreview(true); } catch (_) {} }
+    };
+
     function applyTemplate(tpl, cardEl) {
       /* r127: locked cards never apply \u2014 their authors hide the real code behind a
          free 21st.dev login; we do NOT ship invented substitutes for them. */
@@ -5117,21 +5288,36 @@ const HERO_PRESETS = [
         return;
       }
       dkTplLockNote('');
+      /* r129: the clicked template becomes the ACTIVE look (its colors paint the store)
+         and its effect joins the stack at the chosen placement with the chosen pictures.
+         Re-picking the same template MOVES its effect instead of duplicating it. */
       document.querySelectorAll('.tpl-card').forEach(function (c) { c.classList.remove('active'); });
       if (cardEl) cardEl.classList.add('active');
       const rootStyle = document.documentElement.style;
       Object.keys(tpl.vars).forEach(function (k) { rootStyle.setProperty(k, tpl.vars[k]); });
-      rootStyle.setProperty('--dk-tpl', tpl.id);
-      const canvas = document.getElementById('storeCanvas');
-      if (canvas) {
-        ensureTplStyle(canvas, 'dkTplStyle');
-        canvas.setAttribute('data-dk-tpl', tpl.id);
-        const heroEl = canvas.querySelector('.hero');
-        if (heroEl && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
-          /* mounts the REAL component engine (aliases grain/stream/bubble/slider automatically) */
-          window.dkTemplates.mount(heroEl, tpl.id, { images: dkHeroImages });
-        }
-      }
+      let target = 'hero', images = 'products';
+      try {
+        const ts = document.getElementById('dkEffectTarget'); if (ts) target = ts.value || 'hero';
+        const ims = document.getElementById('dkEffectImages'); if (ims) images = ims.value || 'products';
+        const iu = document.getElementById('dkEffectImageUrl');
+        if (images === 'url' && iu && /^https?:\/\//.test(iu.value.trim())) images = iu.value.trim();
+      } catch (_) {}
+      const eff = { id: tpl.id, name: tpl.name, target: target, images: images };
+      /* r129: each spot (hero / products) holds ONE engine. A new effect takes over the
+         spots it covers and displaces any effect that occupied them \u2014 so stacking means
+         "one effect on the hero + one on the products", never two engines fighting in
+         the same section. Re-picking the same template just moves its entry. */
+      const effSpots = target === 'all' ? ['hero', 'products'] : [target];
+      window.dkEffects = window.dkEffects.filter(function (e) {
+        if (!e) return false;
+        if (e.id === tpl.id) return false; /* moved, not duplicated */
+        const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];
+        return eSpots.every(function (sp) { return effSpots.indexOf(sp) === -1; });
+      });
+      window.dkEffects.push(eff);
+      rootStyle.setProperty('--dk-tpl', window.dkEffects[0].id);
+      rootStyle.setProperty('--dk-effects', JSON.stringify(window.dkEffects));
+      window.dkApplyAllEffects();
       /* the canvas now renders with the template \u2014 quietly save the look */
       if (typeof window.dkPostSavePreview === 'function') { try { window.dkPostSavePreview(true); } catch (_) {} }
     }
@@ -5170,6 +5356,15 @@ const HERO_PRESETS = [
         tplGrid.querySelectorAll('.tpl-card:not(.locked)').forEach(function (c) { io.observe(c); });
       }
     }
+    /* r129: picture-source select shows the custom-URL field only when needed */
+    const imSel = document.getElementById('dkEffectImages');
+    const imUrl = document.getElementById('dkEffectImageUrl');
+    if (imSel && imUrl) {
+      const syncIm = function () { imUrl.style.display = imSel.value === 'url' ? 'block' : 'none'; };
+      imSel.addEventListener('change', syncIm);
+      syncIm();
+    }
+    if (typeof window.dkRenderEffectList === 'function') window.dkRenderEffectList();
     /* the live "Save & Preview" path picks --dk-tpl up from the saved vars \u2014 make sure the
        template effect CSS is on the canvas even before a template is picked (cheap, scoped) */
     const canvas0 = document.getElementById('storeCanvas');

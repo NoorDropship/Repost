@@ -2531,6 +2531,11 @@ void main(){
     '[data-dk-engine]{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;}',
     '[data-dk-engine][data-interactive="1"]{pointer-events:auto;touch-action:none;}',
     '.hero > *:not([data-dk-engine]){position:relative;z-index:1;}',
+    /* r129: any section can host an effect (not just .hero) — the orchestrator adds the
+       .dk-engine-target class to the chosen section. :where() keeps specificity at zero
+       so the store's own CSS always wins over these defaults. */
+    '.dk-engine-target{position:relative;overflow:hidden;}',
+    ':where(.dk-engine-target) > :where(*:not([data-dk-engine])){position:relative;z-index:1;}',
     '[data-dk-tpl="grainient"] .hero,[data-dk-tpl="image-stream"] .hero,[data-dk-tpl="halftone"] .hero,[data-dk-tpl="beams"] .hero,[data-dk-tpl="astro"] .hero,[data-dk-tpl="ips"] .hero{position:relative;overflow:hidden;}',
     /* Grainient's own CSS file, verbatim */
     '.grainient-container{position:relative;width:100%;height:100%;overflow:hidden;}',
