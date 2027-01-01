@@ -90,6 +90,10 @@ ok(ed.includes('dkTemplates.mount'), 'editor mounts the real engine on template 
 ok(ed.includes('tpl-lock') && ed.includes('dkTplLockNote'),
   'editor shows the lock badge + honest lock note');
 ok(ed.includes('dkHeroImages'), 'editor feeds real product images to the engines');
+ok(/LIVE THUMBNAILS/.test(ed) && ed.includes("tpl-card:not(.locked)"),
+  'template cards show the REAL engine as a live thumbnail (unlocked only)');
+ok(ed.includes("window.dkTemplates.MOUNTS && window.dkTemplates.MOUNTS[id]"),
+  'locked templates get NO invented thumbnail preview');
 ok(ed.includes('Reading Morph Card') || ed.includes('reading-morph'),
   'picker card styling credited to Reading Morph Card source');
 
