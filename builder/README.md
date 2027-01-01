@@ -1,6 +1,10 @@
 # Dokkanio Builder
 
-Multi-tenant store builder UI with an Isaiah-style dashboard, store editor, themes, templates, fonts, and Supabase backup tooling.
+Multi-tenant store builder UI with a per-user dashboard, the classic store editor, and Supabase backup tooling.
+
+## Dashboard
+
+The dashboard is connected to the signed-in user's own store data and starts empty for everyone (no sample orders, revenue, or products). Sections: Overview (KPIs and revenue computed from real orders), Orders (search, status filters, CSV export), Products (your products, synced with the editor catalog, plus an import form), Tickets (support tickets: delivery, refund, product, Take & Pay), and Settings (store profile, Cash on Delivery payment and notification preferences, and a dark/light appearance toggle). Per-user data (orders, tickets, settings) is stored in `localStorage` under `dk-builder-data-<user id>`; the store profile and editor data sync to Supabase `builder_stores` when configured. Live order sync from the storefront needs the old app's Supabase `orders` schema.
 
 ## Store editor
 
