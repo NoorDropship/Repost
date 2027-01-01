@@ -182,5 +182,38 @@ ok(live.includes('dk-cat-chip') && live.includes('data-dk-cat'),
 ok(live.includes('dkCatBar') && live.includes('dk-cat-btn'),
   'live store builds a category filter bar above the catalog grid');
 
+/* 10. r129: multi-effect engine (placement, pictures, stacking) + morph-styled colors */
+ok(src.includes('.dk-engine-target{position:relative;overflow:hidden;}') &&
+   src.includes(':where(.dk-engine-target) > :where(*:not([data-dk-engine])){position:relative;z-index:1;}'),
+  'dk-templates ships generic engine-target CSS so any section can host an effect');
+ok(editor.includes('id="dkEffectTarget"') && editor.includes('value="all"') &&
+   editor.includes('Whole store (hero + products)'),
+  'editor has the placement picker incl. Whole store');
+ok(editor.includes('id="dkEffectImages"') && editor.includes('id="dkEffectImageUrl"') &&
+   editor.includes('My product photos') && editor.includes('My hero photo') &&
+   editor.includes('A custom picture URL'),
+  'editor has the pictures picker (products / hero photo / custom URL)');
+ok(editor.includes('id="dkEffectList"') && editor.includes('window.dkRemoveEffect') &&
+   editor.includes('window.dkApplyAllEffects') && editor.includes('window.dkResolveEffectTargets'),
+  'editor stacks effects: apply/remove/apply-all machinery present');
+ok(editor.includes("window.dkEffects.findIndex") && editor.includes("window.dkEffects.push(eff)"),
+  're-picking a template moves its effect instead of duplicating (stacking works)');
+ok(editor.includes("String(dkT['--dk-effects'] || '')"),
+  'editor restore rebuilds the full effect stack from --dk-effects');
+ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&
+   live.includes("'--font-display','--font-body','--dk-effects']"),
+  'live store parses --dk-effects and mounts the full stack (meta passed for hero photo)');
+ok(live.includes('mounted >= 4'),
+  'live store caps engines at 4 to keep customer phones fast');
+ok(editor.includes("btn.className = 'theme-btn tpl-card'") &&
+   editor.includes("sw.className = 'grad-swatch tpl-card'") &&
+   editor.includes("THEME_DESC[t.id]"),
+  'theme + gradient cards are Reading Morph Cards (picture + text)');
+ok(editor.includes(".theme-btn.tpl-card { align-items: stretch; }") &&
+   editor.includes(".grad-swatch.tpl-card { aspect-ratio: auto; padding: 8px; }"),
+  'morph card overrides keep theme/gradient card layout clean');
+ok(editor.includes("activeBtn.querySelector('.tpl-meta strong')"),
+  'save reads the theme name from the morph card (themeName stays correct)');
+
 console.log('\nr127: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

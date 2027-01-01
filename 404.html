@@ -7420,7 +7420,8 @@
         };
       } catch (_e) {}
 
-      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body'];
+      /* r129: --dk-effects carries the full effect stack (id/target/pictures) */
+      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-effects'];
 
       /* r127: template effect CSS — now served by builder/dk-templates.js (HOST_CSS + LEGACY_CSS).
          The old r126 interpreted array below is kept ONLY as a fallback if dk-templates.js fails to load,
@@ -7462,7 +7463,7 @@
         document.head.appendChild(st);
       }
 
-      function dkApplyRootTheme(root, dk) {
+      function dkApplyRootTheme(root, dk, meta) {
         if (!root || !dk || typeof dk !== 'object') return;
         const set = (k, v) => { if (v) root.style.setProperty(k, v); };
         EDITOR_VARS.forEach(k => set(k, dk[k] && String(dk[k]).trim()));
@@ -7475,18 +7476,62 @@
           if (tpl && /^[a-z0-9-]+$/.test(tpl)) {
             root.setAttribute('data-dk-tpl', tpl);
             dkEnsureTplStyle();
+            /* r129: mount the FULL effect stack from --dk-effects (each effect picks its own
+               section and its own pictures). Falls back to the legacy single-hero mount when
+               no saved stack exists, so pre-r129 stores render exactly as before. Engines
+               are capped at 4 on the live store to keep customer phones fast. */
+            let effects = null;
             try {
-              if (window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
-                const heroEl = root.querySelector('.hero');
-                if (heroEl) window.dkTemplates.mount(heroEl, tpl, { images: function () {
-                  try {
-                    return (typeof storeProducts !== 'undefined' ? storeProducts : [])
-                      .map(function (p) { return p && (p.image_url || p.image || p.img); })
-                      .filter(Boolean).slice(0, 12);
-                  } catch (_eP) { return []; }
-                } });
+              const effRaw = String(dk['--dk-effects'] || '').trim();
+              const parsed = effRaw ? JSON.parse(effRaw) : null;
+              if (Array.isArray(parsed)) {
+                effects = parsed.filter(function (e) {
+                  return e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id);
+                }).map(function (e) {
+                  return { id: e.id, target: ['hero', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: String(e.images || 'products') };
+                });
               }
-            } catch (_eM) {}
+            } catch (_eE) { effects = null; }
+            const dkStoreImages = function (im) {
+              return function () {
+                try {
+                  if (im === 'hero') {
+                    const b = (meta && (meta.banner_url || meta.heroPhoto)) || '';
+                    return b ? [String(b)] : [];
+                  }
+                  if (/^https?:\/\//.test(im)) return [String(im)];
+                  return (typeof storeProducts !== 'undefined' ? storeProducts : [])
+                    .map(function (p) { return p && (p.image_url || p.image || p.img); })
+                    .filter(Boolean).slice(0, 12);
+                } catch (_eP) { return []; }
+              };
+            };
+            const dkMountInto = function (tgt, id, im) {
+              if (!tgt || !window.dkTemplates || typeof window.dkTemplates.mount !== 'function') return;
+              tgt.classList.add('dk-engine-target');
+              try { window.dkTemplates.mount(tgt, id, { images: dkStoreImages(im) }); } catch (_eM2) {}
+            };
+            if (effects && effects.length && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
+              const heroEl = root.querySelector('.hero');
+              const gridEl = root.querySelector('.dk-catalog-grid');
+              const productsEl = gridEl ? (gridEl.closest('section') || gridEl.closest('.section-container') || gridEl.parentElement) : null;
+              let mounted = 0;
+              effects.forEach(function (eff) {
+                if (mounted >= 4) return;
+                const targets = [];
+                if (eff.target === 'hero' && heroEl) targets.push(heroEl);
+                if (eff.target === 'products' && productsEl) targets.push(productsEl);
+                if (eff.target === 'all') { if (heroEl) targets.push(heroEl); if (productsEl && productsEl !== heroEl) targets.push(productsEl); }
+                targets.forEach(function (t) { if (mounted < 4) { dkMountInto(t, eff.id, eff.images); mounted++; } });
+              });
+              if (!mounted) {
+                /* stack existed but no targets resolved (e.g. catalog hidden) \u2014 hero fallback */
+                if (heroEl) dkMountInto(heroEl, effects[0].id, effects[0].images);
+              }
+            } else {
+              const heroEl = root.querySelector('.hero');
+              if (heroEl) window.dkTemplates.mount(heroEl, tpl, { images: dkStoreImages('products') });
+            }
           } else {
             root.removeAttribute('data-dk-tpl');
           }
@@ -7832,7 +7877,7 @@
                   if (r) {
                     r.__dkProducts = Array.isArray(products) ? products.slice() : [];
                     r.__dkMeta = (meta && typeof meta === 'object') ? meta : {}; /* r78: per-product display options read from store meta */
-                    try { if (meta && meta.dk_theme && meta.dk_theme.vars) dkApplyRootTheme(r, meta.dk_theme.vars); } catch (_e1) {}
+                    try { if (meta && meta.dk_theme && meta.dk_theme.vars) dkApplyRootTheme(r, meta.dk_theme.vars, meta); } catch (_e1) {}
                     /* r96: if an earlier pass already wired this canvas (meta landed late), re-apply the owner lists now */
                     try {
                       const cv0 = r.querySelector('#storeCanvas[data-dk-mirror="1"]');
@@ -7850,7 +7895,7 @@
             const dk = meta && meta.dk_theme && meta.dk_theme.vars;
             if (dk && typeof dk === 'object' && rootId) {
               setTimeout(() => {
-                try { dkApplyRootTheme(document.getElementById(rootId), dk); } catch (_e) {}
+                try { dkApplyRootTheme(document.getElementById(rootId), dk, meta); } catch (_e) {}
               }, 60);
             }
           } catch (_e) {}
