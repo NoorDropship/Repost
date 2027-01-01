@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dokkanio – Launch your online store in 60 seconds</title>
-<meta name="claude:search" content="Landing page for Dokkanio, an online store builder for Bangladesh, over a video of a city skyline at sunset.">
+<meta name="claude:search" content="Landing page for Dokkanio, an online store builder for Bangladesh, with a Prisma-style hero video.">
 <meta name="description" content="Build your own online store in Bangladesh with free hosting and Cash on Delivery across all 64 districts.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070a'/%3E%3Ccircle cx='16' cy='17' r='8' fill='%23e0231c'/%3E%3Crect x='4' y='8' width='24' height='2.6' fill='%23dfe7e0'/%3E%3Crect x='7' y='13' width='18' height='2' fill='%23dfe7e0'/%3E%3C/svg%3E">
 <style>
@@ -959,46 +959,49 @@ body[data-layout-story="b"] .globe-wrap{grid-column:3;grid-row:1 / 3}
   body[data-layout-story="b"] .globe-wrap{grid-column:auto;grid-row:auto}
 }
 </style>
+<style id="prisma-hero-styles">
+body.prisma-home{background:#05070a}
+body.prisma-home .nav{display:none!important}
+body.prisma-home #gl,body.prisma-home #vignette,body.prisma-home #grain{display:none!important}
+body.prisma-home .hero.prisma-hero{position:relative;min-height:100svh;padding:0;display:block}
+body.prisma-home .hero.prisma-hero::before{display:none}
+.prisma-hero-frame{position:relative;height:100svh;width:100%;overflow:hidden;background:#05070a;isolation:isolate}
+.prisma-hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.prisma-noise{position:absolute;inset:0;pointer-events:none;opacity:.7;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+.prisma-gradient{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.3),transparent,rgba(0,0,0,.6))}
+.prisma-nav{position:absolute;left:50%;top:0;z-index:20;transform:translateX(-50%);max-width:100%}
+.prisma-nav-links{display:flex;align-items:center;gap:12px;background:#000;padding:8px 16px;border-radius:0 0 16px 16px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+.prisma-nav-links::-webkit-scrollbar{display:none}
+.prisma-nav-links a{flex:0 0 auto;color:rgba(225,224,204,.8);font-size:10px;line-height:1.2;text-decoration:none;transition:color .2s;white-space:nowrap}
+.prisma-nav-links a:hover{color:#E1E0CC}
+.prisma-hero-content{position:absolute;left:0;right:0;bottom:0;z-index:10;padding:0 16px 8px}
+.prisma-hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;gap:16px}
+.prisma-hero-title{grid-column:span 12;min-width:0}
+.prisma-hero-title h1{margin:0;font-weight:500;line-height:.85;letter-spacing:-.07em;color:#E1E0CC;font-size:20vw}
+.prisma-word{position:relative;display:inline-block;opacity:0;transform:translateY(20px);animation:prisma-word-in .6s cubic-bezier(.16,1,.3,1) forwards}
+.prisma-asterisk{position:absolute;top:.65em;right:-.3em;font-size:.31em}
+.prisma-hero-copy{grid-column:span 12;display:flex;flex-direction:column;gap:20px;padding-bottom:24px}
+.prisma-hero-copy p{margin:0;color:rgba(225,224,204,.75);font-size:12px;line-height:1.2;opacity:0;transform:translateY(20px);animation:prisma-copy-in .8s cubic-bezier(.16,1,.3,1) .5s forwards}
+.prisma-cta{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;border-radius:9999px;background:#E1E0CC;color:#05070a;padding:4px 4px 4px 20px;font-size:14px;font-weight:500;text-decoration:none;transition:gap .2s,background .2s;opacity:0;transform:translateY(20px);animation:prisma-copy-in .8s cubic-bezier(.16,1,.3,1) .7s forwards}
+.prisma-cta:hover{gap:12px;background:#fff}
+.prisma-cta-icon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9999px;background:#000;color:#E1E0CC;transition:transform .2s}
+.prisma-cta:hover .prisma-cta-icon{transform:scale(1.1)}
+.prisma-cta-icon svg{width:16px;height:16px}
+@keyframes prisma-word-in{to{opacity:1;transform:translateY(0)}}
+@keyframes prisma-copy-in{to{opacity:1;transform:translateY(0)}}
+@media(min-width:640px){.prisma-nav-links{gap:24px;padding:8px 24px}.prisma-nav-links a{font-size:12px}.prisma-hero-content{padding:0 24px 8px}.prisma-hero-title h1{font-size:20vw}.prisma-hero-copy p{font-size:14px}.prisma-cta{font-size:16px}}
+@media(min-width:768px){.prisma-nav-links{gap:48px;padding:8px 32px;border-radius:0 0 24px 24px}.prisma-nav-links a{font-size:14px}.prisma-hero-title h1{font-size:20vw}.prisma-hero-copy p{font-size:16px}.prisma-cta-icon{width:40px;height:40px}}
+@media(min-width:1024px){.prisma-nav-links{gap:56px}.prisma-hero-title{grid-column:span 8}.prisma-hero-title h1{font-size:16vw}.prisma-hero-copy{grid-column:span 4;padding-bottom:40px}}
+@media(min-width:1280px){.prisma-hero-title h1{font-size:15vw}}
+@media(min-width:1536px){.prisma-hero-title h1{font-size:16vw}}
+@media(prefers-reduced-motion:reduce){.prisma-word,.prisma-hero-copy p,.prisma-cta{opacity:1;transform:none;animation:none}}
+</style>
 </head>
 <body class="prisma-home" data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
 
 <canvas id="gl" aria-hidden="true"></canvas>
-<video id="bg" src="dokkanio/sky-4k.mp4?v=3" poster="dokkanio/sky.jpg" muted playsinline preload="auto" aria-hidden="true" decoding="async"></video>
 <div id="vignette"></div>
-<div class="prisma-bg" aria-hidden="true"><div class="ground-layer"></div></div>
-<div class="scroll-dark" aria-hidden="true"></div>
-<script>
-(() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ground = document.querySelector('.ground-layer');
-  const dark = document.querySelector('.scroll-dark');
-  let queued = false;
-  const update = () => {
-    queued = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const p = max > 0 ? Math.min(1, Math.max(0, (scrollY - innerHeight * 0.2) / max)) : 0;
-    if (ground) ground.style.transform = `translate3d(0,${-p * 55}vh,0)`;
-    if (dark) dark.style.opacity = (p * 0.82).toFixed(3);
-  };
-  const kick = () => {
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(update);
-    }
-  };
-  addEventListener('scroll', kick, { passive: true });
-  addEventListener('resize', kick);
-  update();
-})();
-</script>
-<script>
-(()=>{const v=document.getElementById("bg");
-let queued=false;
-const seek=()=>{queued=false;if(!v.duration)return;const m=document.documentElement.scrollHeight-innerHeight;const p=m>0?Math.min(1,Math.max(0,scrollY/m)):0;const t=p*Math.max(0,v.duration-.05);if(Math.abs(v.currentTime-t)>.04)v.currentTime=t};
-const kick=()=>{if(!queued){queued=true;requestAnimationFrame(seek)}};
-addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v.addEventListener("loadedmetadata",kick);v.addEventListener("canplay",kick);kick();})();
-</script>
 <div id="grain"></div>
 
 <div id="pre">
@@ -1030,47 +1033,43 @@ addEventListener("scroll",kick,{passive:true});addEventListener("resize",kick);v
 <div class="page" id="top">
 
 <!-- ============================================================ hero -->
-<section class="hero" id="hero" data-cam="0">
-  <div class="hero-top">
-    <div class="eyebrow" data-rv="fade"><span class="dot"></span> Shopify for Bangladesh</div>
-    <h1 class="display h-hero">
-      <span class="mask-line"><span>Launch your</span></span>
-      <span class="mask-line"><span>online store in</span></span>
-      <span class="mask-line"><span>60 seconds.</span></span>
-    </h1>
-    <p class="hero-sub body" data-rv="up">Build your own branded store with free hosting, zero coding and Cash on Delivery across all 64 districts.</p>
-  </div>
+<section class="hero prisma-hero" id="hero" data-cam="0">
+  <div class="prisma-hero-frame">
+    <video class="prisma-hero-video" poster="prisma-hero.jpg" autoPlay loop muted playsInline preload="auto" aria-hidden="true">
+      <source src="prisma-hero.webm" type="video/webm">
+      <source src="prisma-hero.mp4" type="video/mp4">
+    </video>
+    <div class="prisma-noise" aria-hidden="true"></div>
+    <div class="prisma-gradient" aria-hidden="true"></div>
 
-  <div class="hero-act"><a class="go" href="/builder/index.html" target="_blank" rel="noopener">Create your free store ↗</a><a href="#pathways">See example stores ↓</a></div>
+    <nav class="prisma-nav" aria-label="Main navigation">
+      <div class="prisma-nav-links">
+        <a href="#pathways">Features</a>
+        <a href="#pathways">Stores</a>
+        <a href="#gate">Pricing</a>
+        <a href="#faq">Support</a>
+        <a href="mailto:support@dokkanio.com">Contact</a>
+        <a href="/builder/index.html">Login / Signup</a>
+        <a href="/builder/index.html#dashboard">Admin</a>
+      </div>
+    </nav>
 
-  <div class="hero-spacer"></div>
-
-  <div class="hero-foot">
-    <div class="hero-cue" data-rv="fade"><span>Scroll to explore</span><span class="track"><i></i></span></div>
-    <div class="chapters" id="chips">
-      <div class="chip" data-chip="0" data-rv="up" data-cursor><span class="num">01</span>
-        <span class="tx"><b>Free hosting</b><p>Your store at yourstore.dokkanio.com.</p></span></div>
-      <div class="chip" data-chip="1" data-rv="up" data-cursor><span class="num">02</span>
-        <span class="tx"><b>Sourcing</b><p>Import local products in one click.</p></span></div>
-      <div class="chip" data-chip="2" data-rv="up" data-cursor><span class="num">03</span>
-        <span class="tx"><b>AI builder</b><p>Choose a theme and customize it live.</p></span></div>
-      <div class="chip" data-chip="3" data-rv="up" data-cursor><span class="num">04</span>
-        <span class="tx"><b>COD delivery</b><p>Cash on Delivery in all 64 districts.</p></span></div>
+    <div class="prisma-hero-content">
+      <div class="prisma-hero-grid">
+        <div class="prisma-hero-title">
+          <h1><span class="prisma-word">Dokkanio<span class="prisma-asterisk">*</span></span></h1>
+        </div>
+        <div class="prisma-hero-copy">
+          <p>Dokkanio is Bangladesh&apos;s simplest store builder. Launch your branded online store with free hosting, zero coding, and Cash on Delivery across all 64 districts.</p>
+          <a class="prisma-cta" href="/builder/index.html" target="_blank" rel="noopener">
+            <span>Create your free store</span>
+            <span class="prisma-cta-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </span>
+          </a>
+        </div>
+      </div>
     </div>
-  </div>
-
-  <a class="peek" href="#pathways" data-view="3" data-rv="fade" data-cursor aria-label="Preview: your store">
-    <!-- data-frame, or the live view is blitted over the whole anchor and
-         runs on down behind the caption instead of stopping at the frame -->
-    <span class="peek-fr" data-frame></span>
-    <span class="peek-play"><svg viewBox="0 0 22 22" fill="none"><path d="M8 5.6 16.4 11 8 16.4z" fill="#dfe7e0"/></svg></span>
-    <span class="peek-cap"><b class="jp">দোকান</b><i>Your store</i></span>
-  </a>
-
-  <div class="word-fb" aria-hidden="true">DOKKANIO</div>
-
-  <div class="hero-side" data-rv="up">
-    <span class="v jp">COD</span>
   </div>
 </section>
 
@@ -4798,6 +4797,10 @@ const JOBS = [
 function boot() {
   makeGrain();
   wireReveals(); wireForegroundStages(); wireNav(); wireHeroExit(); wireFocus(); wireCursor();
+  if (!window.THREE || typeof window.THREE.WebGLRenderer !== 'function') {
+    fallback(new Error('webgl disabled'));
+    return;
+  }
   let i = 0;
   const step = () => {
     const j = JOBS[i];
