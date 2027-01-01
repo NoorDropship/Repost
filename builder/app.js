@@ -235,6 +235,7 @@ function renderPanel(name) {
   if (name === "orders") renderOrders();
   if (name === "products") {
     renderProducts();
+    renderCatalogCategories();
     /* r125: catalog is right there — load it as soon as the panel opens */
     if (!supplierCatalogUi.loaded) loadSupplierCatalog(true);
     else renderSupplierCatalog();
@@ -565,7 +566,18 @@ function renderProducts() {
 
 /* r125: the Mohasagor catalog lives DIRECTLY in the dashboard Products panel —
    no clicking into the editor required. Search + paginated Load more + Import. */
-const supplierCatalogUi = { loaded: false, loading: false, products: [], total: null, offset: 0, limit: 60, query: "", error: "", queryTimer: null };
+const supplierCatalogUi = { loaded: false, loading: false, products: [], total: null, offset: 0, limit: 60, query: "", category: "", error: "", queryTimer: null };
+
+/* r126: broad Mohasagor category chips — the same buckets the supplier sync writes.
+   "All" clears the filter; picking a chip filters by category prefix in live.js. */
+const CATALOG_CATEGORIES = ["All", "Men", "Women", "Electronics", "Home & Kitchen", "Health & Beauty", "Mom & Baby", "Kids & Toys", "Bags & Shoes", "Jewelry", "Accessories", "Winter", "Food", "Perfumes", "Pet Supplies", "Cat Food", "Other"];
+
+function renderCatalogCategories() {
+  const bar = $("#catalogCats");
+  if (!bar) return;
+  bar.innerHTML = CATALOG_CATEGORIES.map((cat) => `
+    <button type="button" class="catalog-cat${(supplierCatalogUi.category || "") === (cat === "All" ? "" : cat) ? " active" : ""}" data-catalog-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join("");
+}
 
 async function loadSupplierCatalog(reset) {
   const listEl = $("#supplierCatalog");
@@ -587,7 +599,7 @@ async function loadSupplierCatalog(reset) {
   supplierCatalogUi.loading = true;
   if (!supplierCatalogUi.products.length) listEl.innerHTML = "Loading catalog…";
   try {
-    const result = await api.fetchSupplierCatalog({ offset: supplierCatalogUi.offset, limit: supplierCatalogUi.limit, query: supplierCatalogUi.query, category: "" });
+    const result = await api.fetchSupplierCatalog({ offset: supplierCatalogUi.offset, limit: supplierCatalogUi.limit, query: supplierCatalogUi.query, category: supplierCatalogUi.category || "" });
     const fresh = result.products || [];
     supplierCatalogUi.products = reset ? fresh : supplierCatalogUi.products.concat(fresh);
     if (typeof result.total === "number") supplierCatalogUi.total = result.total;
@@ -615,6 +627,7 @@ function renderSupplierCatalog() {
       <figure class="catalog-item">
         <div class="catalog-thumb">${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="" loading="lazy">` : ""}</div>
         <figcaption class="catalog-title" title="${escapeHtml(product.title)}">${escapeHtml(product.title)}</figcaption>
+        ${product.category ? `<span class="catalog-cat-label">${escapeHtml(String(product.category).split("|")[0])}</span>` : ""}
         <span class="catalog-price">${bdt(product.price)}</span>
         <button type="button" class="primary catalog-import" data-catalog-index="${index}">Import</button>
       </figure>`).join("");
@@ -1211,6 +1224,16 @@ $("#catalogSearch").addEventListener("input", (event) => {
 });
 
 $("#catalogMore").addEventListener("click", () => loadSupplierCatalog(false));
+
+/* r126: category chips — pick a bucket, the catalog refilters from page one */
+$("#catalogCats").addEventListener("click", (event) => {
+  const chip = event.target.closest("[data-catalog-cat]");
+  if (!chip) return;
+  const cat = chip.dataset.catalogCat;
+  supplierCatalogUi.category = cat === "All" ? "" : cat;
+  renderCatalogCategories();
+  loadSupplierCatalog(true);
+});
 
 $("#supplierCatalog").addEventListener("click", async (event) => {
   const btn = event.target.closest(".catalog-import");
