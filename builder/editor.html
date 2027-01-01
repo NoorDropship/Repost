@@ -4245,10 +4245,15 @@ const HERO_PRESETS = [
     if (window.dkSupplierCatalogInit === '1') return;
     window.dkSupplierCatalogInit = '1';
 
-    const DK_CAT_MAX = 500;
+    let DK_CAT_MAX = 100;
     let catItems = [];
     let catLoaded = false;
     let catLoading = false;
+    let catTotal = null;
+    let catHasMore = false;
+    let catOffset = 0;
+    let catRequest = 0;
+    let catSearchTimer = null;
     let pendingImports = 0;
     const importedTitles = new Set();
     const normTitle = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -4260,8 +4265,34 @@ const HERO_PRESETS = [
       if (!isFinite(v) || v < 0) v = 10;
       return v;
     };
-    const priceWithMarkup = (raw) => Math.ceil((Number(raw) || 0) * (1 + markupPct() / 100) / 10) * 10;
+    const priceWithMarkup = (raw) => Math.ceil((Number(raw) || 0) * (100 + markupPct()) / 1000 - 0.000000001) * 10;
     const setStatus = (t) => { try { const el = document.getElementById('dkCatStatus'); if (el) el.textContent = t || ''; } catch (_) {} };
+
+    function loadCatalog(reset) {
+      if (catLoading && !reset) return;
+      const requestId = ++catRequest;
+      if (reset) {
+        catOffset = 0;
+        DK_CAT_MAX = 100;
+        catItems = [];
+        catLoaded = false;
+      }
+      catLoading = true;
+      const query = document.getElementById('dkCatSearch') ? document.getElementById('dkCatSearch').value : '';
+      const category = document.getElementById('dkCatCategory') ? document.getElementById('dkCatCategory').value : '';
+      setStatus('Loading catalog…');
+      try {
+        window.parent.postMessage({ type: 'dk-supplier-catalog-request', offset: catOffset, limit: 100, query, category, requestId }, '*');
+      } catch (_) {
+        catLoading = false;
+        setStatus('Could not request the Supplier Catalog.');
+      }
+    }
+
+    function queueCatalogReload() {
+      clearTimeout(catSearchTimer);
+      catSearchTimer = setTimeout(() => loadCatalog(true), 250);
+    }
 
     function ensureModal() {
       let ov = document.getElementById('dkCatOverlay');
@@ -4281,15 +4312,16 @@ const HERO_PRESETS = [
         + '<input id="dkCatMarkup" type="number" min="0" max="200" step="1" value="10" style="width:58px; padding:5px 6px; border:1px solid #d1d5db; border-radius:6px; font-size:12px;" />'
         + '<span>%</span>'
         + '<button id="dkCatImportAll" style="margin-left:auto; padding:7px 12px; border:none; border-radius:8px; background:#2d5fe0; color:#fff; font-size:12px; font-weight:600; cursor:pointer;">Import all shown</button>'
-        + '<span id="dkCatStatus" style="font-size:12px; color:#6b7280;"></span>'
+        + '<button id="dkCatLoadMore" style="display:none; padding:7px 12px; border:1px solid #d1d5db; border-radius:8px; background:#fff; color:#2d5fe0; font-size:12px; font-weight:600; cursor:pointer;">Load more</button><span id="dkCatStatus" style="font-size:12px; color:#6b7280;"></span>'
         + '</div>'
         + '<div id="dkCatList" style="flex:1; overflow-y:auto; padding:10px 16px; -webkit-overflow-scrolling:touch;"></div>'
         + '</div>';
       document.body.appendChild(ov);
       ov.addEventListener('click', (e) => { if (e.target === ov) dkCloseSupplierCatalog(); });
       document.getElementById('dkCatClose').addEventListener('click', dkCloseSupplierCatalog);
-      document.getElementById('dkCatSearch').addEventListener('input', renderList);
-      document.getElementById('dkCatCategory').addEventListener('change', renderList);
+      document.getElementById('dkCatSearch').addEventListener('input', queueCatalogReload);
+      document.getElementById('dkCatCategory').addEventListener('change', queueCatalogReload);
+      document.getElementById('dkCatLoadMore').addEventListener('click', () => loadCatalog(false));
       const mk = document.getElementById('dkCatMarkup');
       try { const saved = localStorage.getItem('dk_cat_markup'); if (saved) mk.value = saved; } catch (_) {}
       mk.addEventListener('input', () => {
@@ -4371,7 +4403,7 @@ const HERO_PRESETS = [
       pendingImports++;
       setStatus('Importing “' + String(p.title).slice(0, 40) + '”…');
       try {
-        window.parent.postMessage({ type: 'dk-catalog-import', id: p.id, title: p.title, price: Number(p.price) || 0, image_url: p.image_url || '', description: p.description || '', category: p.category || '', markup: markupPct() }, '*');
+        window.parent.postMessage({ type: 'dk-catalog-import', id: p.id, title: p.title, price: Number(p.price) || 0, image_url: p.image_url || '', description: p.description || '', category: p.category || '', stock: p.stock, stock_status: p.stock_status, markup: markupPct() }, '*');
       } catch (_) {}
       if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; btn.style.background = '#9ca3af'; }
     }
@@ -4392,10 +4424,8 @@ const HERO_PRESETS = [
       // seed "already in store" state from the live catalog the editor already has
       renderList();
       if (!catLoaded && !catLoading) {
-        catLoading = true;
-        setStatus('Loading catalog…');
-        try { window.parent.postMessage({ type: 'dk-supplier-catalog-request' }, '*'); } catch (_) {}
-        setTimeout(() => { if (!catLoaded) { setStatus('Could not load the catalog — open the editor from your Dokkanio dashboard and try again.'); catLoading = false; } }, 9000);
+        loadCatalog(true);
+        setTimeout(() => { if (catLoading) { setStatus('Could not load the catalog — open the editor from your Dokkanio dashboard and try again.'); catLoading = false; } }, 15000);
       }
     };
     window.dkCloseSupplierCatalog = function () {
@@ -4406,12 +4436,34 @@ const HERO_PRESETS = [
       const d = e && e.data;
       if (!d) return;
       if (d.type === 'dk-supplier-catalog-data' && Array.isArray(d.products)) {
-        catItems = d.products.filter((p) => p && p.title);
+        if (d.requestId != null && Number(d.requestId) !== catRequest) return;
+        if (d.error) {
+          catLoaded = false;
+          catLoading = false;
+          setStatus(d.error);
+          const loadMore = document.getElementById('dkCatLoadMore');
+          if (loadMore) loadMore.style.display = 'none';
+          return;
+        }
+        const offset = Number(d.offset) || 0;
+        const incoming = d.products.filter((p) => p && p.title);
+        if (offset === 0 || !catLoaded) {
+          catItems = incoming;
+          DK_CAT_MAX = Math.max(100, Math.min(500, incoming.length));
+        } else {
+          catItems = catItems.concat(incoming);
+          DK_CAT_MAX = Math.min(catItems.length, DK_CAT_MAX + 100);
+        }
+        catOffset = offset + incoming.length;
+        catTotal = typeof d.total === 'number' ? d.total : null;
+        catHasMore = !!d.hasMore;
         catLoaded = true;
         catLoading = false;
         buildCategories();
         renderList();
-        setStatus(d.products.length + ' products from suppliers');
+        const loadMore = document.getElementById('dkCatLoadMore');
+        if (loadMore) loadMore.style.display = catHasMore ? 'inline-block' : 'none';
+        setStatus((d.message || `${catItems.length}${catTotal == null ? '' : ` of ${catTotal}`} products from suppliers`));
       }
       if (d.type === 'dk-catalog-import-done') {
         pendingImports = Math.max(0, pendingImports - 1);

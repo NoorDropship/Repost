@@ -1,6 +1,33 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function liveApi() {
+  return window.DokkanioLive || null;
+}
+
+function setSyncStatus(text, error = false) {
+  const element = $("#syncStatus");
+  if (!element) return;
+  element.textContent = text || "";
+  element.classList.toggle("hidden", !text);
+  element.style.color = error ? "var(--error)" : "";
+}
+
+function readJson(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value == null ? fallback : value;
+  } catch (_) {
+    return fallback;
+  }
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function bdt(value) {
@@ -8,8 +35,14 @@ function bdt(value) {
 }
 
 function orderDate(iso) {
-  const [y, m, d] = String(iso).split("-").map(Number);
-  if (!y || !m || !d) return iso || "";
+  const value = String(iso || "");
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+  }
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return value;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
@@ -33,12 +66,61 @@ const defaultSettings = {
   paymentMethod: "COD"
 };
 
+const STATUS_META = {
+  pending: { label: "Pending", className: "pending" },
+  paid: { label: "Paid", className: "paid" },
+  confirmed: { label: "Confirmed", className: "paid" },
+  processing: { label: "Processing", className: "processing" },
+  "hub processing (dokkanio)": { label: "Hub Processing", className: "processing" },
+  packed: { label: "Packed", className: "packed" },
+  shipped: { label: "Shipped", className: "shipped" },
+  delivered: { label: "Delivered", className: "delivered" },
+  refunded: { label: "Refunded", className: "refunded" },
+  returned: { label: "Returned", className: "returned" },
+  "returned (customer sent back)": { label: "Returned", className: "returned" },
+  failed: { label: "Failed", className: "failed" },
+  cancelled: { label: "Cancelled", className: "failed" },
+  canceled: { label: "Cancelled", className: "failed" }
+};
+
+const STATUS_GROUPS = {
+  "hub processing (dokkanio)": "processing",
+  "returned (customer sent back)": "returned",
+  cancelled: "failed",
+  canceled: "failed"
+};
+
+function normalizeStatus(value) {
+  return String(value || "pending").toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function statusGroup(value) {
+  const key = normalizeStatus(value);
+  return STATUS_GROUPS[key] || key;
+}
+
+function orderStatus(order) {
+  const raw = String(order.fulfillment_status || order.status || "pending");
+  const key = normalizeStatus(raw);
+  const meta = STATUS_META[key] || STATUS_META[statusGroup(raw)] || { label: raw, className: "unknown" };
+  return { key: statusGroup(raw), label: meta.label, className: meta.className };
+}
+
+function orderStatusKeys(order) {
+  const statuses = [order.status, order.fulfillment_status].filter(Boolean);
+  return (statuses.length ? statuses : ["pending"]).map(statusGroup);
+}
+
+function isRevenueOrder(order) {
+  return orderStatusKeys(order).some((key) => ["paid", "confirmed", "shipped", "delivered"].includes(key));
+}
+
 function freshStore() {
   return Object.assign({}, defaultStore, { meta: {}, products: [] });
 }
 
 const state = {
-  user: JSON.parse(localStorage.getItem("dk-builder-user") || "null"),
+  user: readJson("dk-builder-user", null),
   store: freshStore(),
   data: { orders: [], tickets: [], settings: Object.assign({}, defaultSettings) },
   panel: "overview"
@@ -49,8 +131,8 @@ function storeKey() {
 }
 
 function loadStore() {
-  const saved = JSON.parse(localStorage.getItem(storeKey()) || "null");
-  const legacy = JSON.parse(localStorage.getItem("dk-builder-store") || "null");
+  const saved = readJson(storeKey(), null);
+  const legacy = readJson("dk-builder-store", null);
   const source = state.user ? (saved || legacy) : null;
   state.store = Object.assign(freshStore(), source || {});
   if (state.user && !saved && source) {
@@ -74,10 +156,10 @@ function dataKey() {
 }
 
 function loadData() {
-  const saved = JSON.parse(localStorage.getItem(dataKey()) || "null");
+  const saved = readJson(dataKey(), null);
   state.data = {
-    orders: (saved && saved.orders) || [],
-    tickets: (saved && saved.tickets) || [],
+    orders: saved && Array.isArray(saved.orders) ? saved.orders : [],
+    tickets: saved && Array.isArray(saved.tickets) ? saved.tickets : [],
     settings: Object.assign({}, defaultSettings, (saved && saved.settings) || {})
   };
 }
@@ -110,11 +192,15 @@ function setUser(user) {
   $("#shellUserName").textContent = user && user.email ? user.email : "Seller";
   $("#shellUserEmail").textContent = user && user.email ? user.email : "";
   $("#shellAvatar").textContent = user && user.email ? user.email[0].toUpperCase() : "S";
+  const api = liveApi();
+  $("#adminTicketsNav").classList.toggle("hidden", !(api && api.isAdmin(user) && api.isLiveUser(user)));
   loadStore();
   loadData();
   syncDashboardStore();
   renderDashboard();
   if (user) showView("editor");
+  if (api && api.isLiveUser(user)) loadLiveWorkspace();
+  else setSyncStatus("");
 }
 
 const PANEL_META = {
@@ -122,10 +208,13 @@ const PANEL_META = {
   orders: { title: "Orders", subtitle: "Orders for your store" },
   products: { title: "Products", subtitle: "Your products and imports" },
   tickets: { title: "Tickets", subtitle: "Support tickets" },
+  adminTickets: { title: "Admin tickets", subtitle: "All seller support tickets" },
   settings: { title: "Settings", subtitle: "Store profile, payments and appearance" }
 };
 
 function showPanel(name) {
+  const api = liveApi();
+  if (name === "adminTickets" && !(api && api.isAdmin(state.user) && api.isLiveUser(state.user))) name = "overview";
   state.panel = name;
   $$(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.panel === name));
   $$("[data-panel-page]").forEach((page) => page.classList.toggle("hidden", page.dataset.panelPage !== name));
@@ -144,6 +233,7 @@ function renderPanel(name) {
   if (name === "orders") renderOrders();
   if (name === "products") renderProducts();
   if (name === "tickets") renderTickets();
+  if (name === "adminTickets") renderAdminTickets();
   if (name === "settings") renderSettings();
 }
 
@@ -159,83 +249,170 @@ function showView(name) {
 }
 
 function sparklinePath(values, w = 100, h = 34) {
+  if (!values || !values.length) return "";
+  if (values.length === 1) return `M0,${h / 2} L${w},${h / 2}`;
   const max = Math.max(...values);
   const min = Math.min(...values);
-  const range = max - min || 1;
-  return values.map((v, i) => {
-    const x = (i / (values.length - 1)) * w;
-    const y = h - ((v - min) / range) * (h - 4) - 2;
-    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+  if (max === min) return `M0,${h / 2} L${w},${h / 2}`;
+  const range = max - min;
+  return values.map((value, index) => {
+    const x = (index / (values.length - 1)) * w;
+    const y = h - ((value - min) / range) * (h - 4) - 2;
+    return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
 }
 
-function renderKpis() {
-  const revenue = state.data.orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
-  const kpis = [
-    { label: "Net revenue", value: bdt(revenue) },
-    { label: "Active customers", value: "0" },
-    { label: "Conversion", value: "0.00%" },
-    { label: "Churn", value: "0.00%" }
-  ];
-  $("#kpiGrid").innerHTML = kpis.map((kpi) => `<div class="kpi-card">
-      <div class="kpi-label">${kpi.label}</div>
-      <div class="kpi-value">${kpi.value}</div>
-      <div class="kpi-delta">▲ 0.0%</div>
-      <svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="${sparklinePath(Array(14).fill(0))}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>
-    </div>`).join("");
+function orderTimestamp(order) {
+  const value = order && (order.date || order.created_at);
+  if (!value) return null;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? null : time;
 }
 
-function compactNumber(value) {
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+function makePeriodBuckets(range, previous = false) {
+  const conf = RANGE_CONF[range];
+  const DAY = 86400000;
+  const now = new Date();
+  let start = new Date(now);
+  start.setUTCHours(0, 0, 0, 0);
+  if (conf.unit === "month") {
+    start.setUTCDate(1);
+    if (previous) start.setUTCMonth(start.getUTCMonth() - conf.count);
+  } else {
+    if (conf.unit === "week") {
+      const day = start.getUTCDay();
+      start.setUTCDate(start.getUTCDate() - ((day + 6) % 7));
+    }
+    const step = conf.unit === "week" ? 7 : 1;
+    const offset = (conf.count - 1) * step + (previous ? conf.count * step : 0);
+    start.setUTCDate(start.getUTCDate() - offset);
+  }
+  const buckets = [];
+  for (let index = 0; index < conf.count; index += 1) {
+    const bucketStart = new Date(start);
+    if (conf.unit === "month") bucketStart.setUTCMonth(start.getUTCMonth() + index);
+    else bucketStart.setTime(start.getTime() + index * (conf.unit === "week" ? 7 : 1) * DAY);
+    const bucketEnd = new Date(bucketStart);
+    if (conf.unit === "month") bucketEnd.setUTCMonth(bucketEnd.getUTCMonth() + 1);
+    else bucketEnd.setTime(bucketEnd.getTime() + (conf.unit === "week" ? 7 : 1) * DAY);
+    const month = MONTHS[bucketStart.getUTCMonth()];
+    const label = conf.unit === "month" ? `${month} ${bucketStart.getUTCFullYear()}` : conf.unit === "week" ? `Week of ${month} ${bucketStart.getUTCDate()}` : `${month} ${bucketStart.getUTCDate()}, ${bucketStart.getUTCFullYear()}`;
+    const tick = conf.unit === "month" ? month : `${month} ${bucketStart.getUTCDate()}`;
+    buckets.push({ start: bucketStart.getTime(), end: bucketEnd.getTime(), label, tick, current: 0, previous: 0 });
+  }
+  return buckets;
+}
+
+function ordersForBuckets(orders, buckets) {
+  if (!buckets.length) return [];
+  const first = buckets[0];
+  const last = buckets[buckets.length - 1];
+  return orders.filter((order) => {
+    const time = orderTimestamp(order);
+    return time != null && time >= first.start && time < last.end;
+  });
+}
+
+function metricValue(orders, metric) {
+  if (metric === "revenue") return orders.filter(isRevenueOrder).reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
+  if (metric === "customers") return new Set(orders.map((order) => String(order.customer_phone || order.email || order.customer || order.customer_name || "").trim().toLowerCase()).filter(Boolean)).size;
+  if (!orders.length) return 0;
+  if (metric === "conversion") return (orders.filter(isRevenueOrder).length / orders.length) * 100;
+  if (metric === "churn") return (orders.filter((order) => ["refunded", "returned", "failed"].includes(orderStatus(order).className)).length / orders.length) * 100;
+  return 0;
+}
+
+function buildMetricSeries(range, metric) {
+  const current = makePeriodBuckets(range, false);
+  const previous = makePeriodBuckets(range, true);
+  return current.map((bucket, index) => ({
+    current: metricValue(ordersForBuckets(state.data.orders, [bucket]), metric),
+    previous: metricValue(ordersForBuckets(state.data.orders, [previous[index]]), metric)
+  }));
+}
+
+function kpiDelta(current, previous, metric) {
+  if (current === 0 && previous === 0) return { text: "—", className: "neutral" };
+  const difference = current - previous;
+  if (difference === 0) return { text: "— 0.0%", className: "neutral" };
+  const percent = previous === 0 ? 100 : Math.abs((difference / Math.abs(previous)) * 100);
+  const positive = metric === "churn" ? difference < 0 : difference > 0;
+  return { text: `${difference > 0 ? "▲" : "▼"} ${percent.toFixed(1)}%`, className: positive ? "positive" : "negative" };
+}
+
+function renderKpis() {
+  const currentBuckets = makePeriodBuckets(rangeState.range, false);
+  const previousBuckets = makePeriodBuckets(rangeState.range, true);
+  const currentOrders = ordersForBuckets(state.data.orders, currentBuckets);
+  const previousOrders = ordersForBuckets(state.data.orders, previousBuckets);
+  const definitions = [
+    { label: "Net revenue", metric: "revenue" },
+    { label: "Active customers", metric: "customers" },
+    { label: "Conversion", metric: "conversion" },
+    { label: "Churn", metric: "churn" }
+  ];
+  const kpis = definitions.map((definition) => {
+    const current = metricValue(currentOrders, definition.metric);
+    const previous = metricValue(previousOrders, definition.metric);
+    const series = buildMetricSeries(rangeState.range, definition.metric);
+    const value = definition.metric === "revenue" ? bdt(current) : definition.metric === "customers" ? String(current) : `${current.toFixed(2)}%`;
+    return Object.assign({}, definition, { value, current, previous, values: series.map((point) => point.current), delta: kpiDelta(current, previous, definition.metric) });
+  });
+  $("#kpiGrid").innerHTML = kpis.map((kpi) => {
+    const hasActivity = kpi.values.some((value) => value !== 0) || kpi.current !== 0 || kpi.previous !== 0;
+    const spark = hasActivity ? `<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="${kpi.label} trend"><path d="${sparklinePath(kpi.values)}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
+    return `<div class="kpi-card">
+      <div class="kpi-label">${kpi.label}</div>
+      <div class="kpi-value">${kpi.value}</div>
+      <div class="kpi-delta ${kpi.delta.className}">${kpi.delta.text}</div>
+      ${spark}
+    </div>`;
+  }).join("");
+}
+
+function compactNumber(value, maximumFractionDigits = 0) {
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits }).format(value);
+}
+
+function niceAxisMax(value) {
+  if (value <= 0) return 4;
+  const roughStep = value / 4;
+  const power = 10 ** Math.floor(Math.log10(roughStep));
+  const fraction = roughStep / power;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+  return niceFraction * power * 4;
 }
 
 function buildSeries(range) {
-  const conf = RANGE_CONF[range];
-  const now = Date.now();
-  const DAY = 86400000;
-  const buckets = [];
-  for (let i = 0; i < conf.count; i += 1) {
-    let start;
-    if (conf.unit === "month") {
-      const d = new Date(now);
-      d.setUTCDate(1);
-      d.setUTCMonth(d.getUTCMonth() - (conf.count - 1 - i));
-      start = d.getTime();
-    } else {
-      const step = conf.unit === "week" ? 7 : 1;
-      start = now - (conf.count - 1 - i) * step * DAY;
-    }
-    const d = new Date(start);
-    const month = MONTHS[d.getUTCMonth()];
-    const label = conf.unit === "month" ? `${month} ${d.getUTCFullYear()}` : conf.unit === "week" ? `Week of ${month} ${d.getUTCDate()}` : `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-    const tick = conf.unit === "month" ? month : `${month} ${d.getUTCDate()}`;
-    buckets.push({ start, label, tick, current: 0, previous: 0 });
-  }
-  state.data.orders.filter((o) => o.status === "paid").forEach((o) => {
-    const t = new Date(o.date).getTime();
-    if (Number.isNaN(t)) return;
-    for (let i = buckets.length - 1; i >= 0; i -= 1) {
-      if (t >= buckets[i].start) {
-        buckets[i].current += Number(o.amount) || 0;
-        break;
-      }
-    }
-  });
-  return buckets;
+  const current = makePeriodBuckets(range, false);
+  const previous = makePeriodBuckets(range, true);
+  const addRevenue = (buckets) => {
+    state.data.orders.filter(isRevenueOrder).forEach((order) => {
+      const time = orderTimestamp(order);
+      if (time == null) return;
+      const bucket = buckets.find((point) => time >= point.start && time < point.end);
+      if (bucket) bucket.current += Number(order.amount) || 0;
+    });
+  };
+  addRevenue(current);
+  addRevenue(previous);
+  return current.map((bucket, index) => Object.assign(bucket, { previous: previous[index].current }));
 }
 
 function renderRevenueChart() {
   const points = buildSeries(rangeState.range);
   const total = points.reduce((sum, p) => sum + p.current, 0);
   $("#chartTotal").textContent = bdt(total);
-  $("#revenueTableBody").innerHTML = points.map((p) => `<tr><th scope="row">${p.label}</th><td>${bdt(p.current)}</td><td>${bdt(p.previous)}</td></tr>`).join("");
+  $("#revenueTableBody").innerHTML = points.map((p) => `<tr><th scope="row">${escapeHtml(p.label)}</th><td>${bdt(p.current)}</td><td>${bdt(p.previous)}</td></tr>`).join("");
 
   const W = 640;
   const H = 240;
   const PAD = { top: 16, right: 12, bottom: 28, left: 52 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
-  const maxV = Math.max(...points.map((p) => Math.max(p.current, p.previous))) * 1.1 || 1;
+  const maxV = niceAxisMax(Math.max(...points.map((p) => Math.max(p.current, p.previous))));
+  const hasCurrent = points.some((p) => p.current !== 0);
+  const hasPrevious = points.some((p) => p.previous !== 0);
   const x = (i) => PAD.left + (points.length === 1 ? innerW / 2 : (i * innerW) / (points.length - 1));
   const y = (v) => PAD.top + innerH - (v / maxV) * innerH;
   const linePath = (key) => points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
@@ -245,7 +422,7 @@ function renderRevenueChart() {
     const v = (maxV / 4) * t;
     const yy = y(v);
     grid += `<line x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${t === 0 ? "" : 'stroke-dasharray="2 4"'}/>`;
-    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compactNumber(v)}</text>`;
+    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compactNumber(v, maxV < 4 ? 1 : 0)}</text>`;
   }
   const labelEvery = Math.max(1, Math.ceil(points.length / 6));
   let labels = "";
@@ -263,9 +440,9 @@ function renderRevenueChart() {
       </linearGradient></defs>
       ${grid}
       ${labels}
-      <path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>
-      <path d="${areaPath}" fill="url(#revGrad)"/>
-      <path d="${linePath("current")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${hasPrevious ? `<path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>` : ""}
+      ${hasCurrent ? `<path d="${areaPath}" fill="url(#revGrad)"/>` : ""}
+      <path d="${linePath("current")}" fill="none" stroke="${hasCurrent ? "var(--accent)" : "var(--line-strong)"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       <g id="chartHover" class="hidden">
         <line id="hoverLine" y1="${PAD.top}" y2="${PAD.top + innerH}" stroke="var(--line-strong)"/>
         <circle id="hoverPrev" r="3.5" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>
@@ -322,18 +499,31 @@ const orderState = { query: "", status: "all" };
 
 function filteredOrders() {
   const q = orderState.query.trim().toLowerCase();
-  return state.data.orders.filter((o) => (orderState.status === "all" || o.status === orderState.status) &&
-    (!q || String(o.customer || "").toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || String(o.email || "").toLowerCase().includes(q)));
+  return state.data.orders.filter((o) => {
+    const matchesStatus = orderState.status === "all" || orderStatusKeys(o).includes(orderState.status);
+    const customer = o.customer || o.customer_name || "";
+    const email = o.email || o.customer_phone || "";
+    return matchesStatus && (!q || String(customer).toLowerCase().includes(q) || String(o.id || "").toLowerCase().includes(q) || String(email).toLowerCase().includes(q));
+  });
 }
 
 function orderRow(o) {
+  const status = orderStatus(o);
+  const customer = o.customer || o.customer_name || "";
+  const email = o.email || o.customer_phone || "";
+  const channel = o.channel || o.payment_method || "";
+  const supplier = o.supplier_name || o.supplier || "";
+  const supplierStatus = o.supplier_status || "";
+  const date = o.date || o.created_at || "";
+  const isReturned = ["refunded", "returned"].includes(status.className);
+  const supplierLine = supplier ? `<span class="order-supplier">${escapeHtml(supplier)}${supplierStatus ? ` · ${escapeHtml(supplierStatus)}` : ""}</span>` : "";
   return `<tr>
-    <td>${o.id}</td>
-    <td><span class="cust"><b>${o.customer || ""}</b><span>${o.email || ""}</span></span></td>
-    <td><span class="status-pill ${o.status}">${o.status ? o.status[0].toUpperCase() + o.status.slice(1) : ""}</span></td>
-    <td>${o.channel || ""}</td>
-    <td>${o.date ? orderDate(o.date) : ""}</td>
-    <td class="num amount ${o.status === "refunded" ? "refunded" : ""}">${bdt(o.amount)}</td>
+    <td>${escapeHtml(o.id)}</td>
+    <td><span class="cust"><b>${escapeHtml(customer)}</b><span>${escapeHtml(email)}</span></span></td>
+    <td><span class="status-pill ${status.className}">${escapeHtml(status.label)}</span></td>
+    <td>${escapeHtml(channel)}${supplierLine}</td>
+    <td>${date ? escapeHtml(orderDate(date)) : ""}</td>
+    <td class="num amount ${isReturned ? "refunded" : ""}">${bdt(o.amount)}</td>
   </tr>`;
 }
 
@@ -343,20 +533,158 @@ function renderOrders() {
   $("#ordersBody").innerHTML = rows.length ? rows.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
 }
 
+function productSupplier(product) {
+  if (product.supplier || product.supplier_name) return product.supplier || product.supplier_name;
+  const image = String(product.image_url || "").toLowerCase();
+  if (image.includes("banglashoppers")) return "BanglaShoppers";
+  if (image.includes("mohasagor")) return "Mohasagor";
+  if (image.includes("dropshipping")) return "Dropshipping";
+  if (image.includes("azanwholesale")) return "Azan Wholesale";
+  return "";
+}
+
 function renderProducts() {
   const products = state.store.products || [];
   $("#productCount").textContent = products.length;
   $("#productList").innerHTML = products.length
-    ? `<ul class="channel-list">${products.map((p) => `<li class="ch-row"><b>${p.title}</b><span>${bdt(p.price)}${p.category ? " · " + p.category : ""}</span></li>`).join("")}</ul>`
+    ? `<ul class="channel-list">${products.map((product) => {
+      const supplier = productSupplier(product);
+      return `<li class="ch-row"><div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div><span>${bdt(product.price)}${product.category ? ` · ${escapeHtml(product.category)}` : ""}</span></li>`;
+    }).join("")}</ul>`
     : "No products yet — import your first product.";
 }
 
+const ticketUi = { activeId: null, adminActiveId: null, adminTickets: [], adminLoaded: false, adminLoading: false, adminError: "" };
+
+function normalizeTicket(ticket) {
+  let messages = ticket.messages;
+  if (typeof messages === "string") {
+    try { messages = JSON.parse(messages); } catch (_) { messages = []; }
+  }
+  if (!Array.isArray(messages)) messages = ticket.message ? [{ sender: "You", text: ticket.message, time: ticket.date || "" }] : [];
+  return Object.assign({}, ticket, {
+    id: String(ticket.id || ticket.ticket_id || `TK-${Math.random().toString(36).slice(2, 10)}`),
+    uuid: ticket.uuid || "",
+    subject: ticket.subject || "Support request",
+    category: ticket.category || "General",
+    status: ticket.status || "Open",
+    escalated: !!ticket.escalated,
+    messages,
+    date: ticket.date || (ticket.created_at ? String(ticket.created_at).slice(0, 10) : "")
+  });
+}
+
+function ticketStatusClass(ticket) {
+  const status = String(ticket.status || "Open").toLowerCase();
+  if (status === "resolved") return "paid";
+  if (status === "in progress" || ticket.escalated) return "processing";
+  return "pending";
+}
+
+function ticketListHtml(tickets, activeId, admin) {
+  if (!tickets.length) return `<div class="ticket-empty">${admin ? "No support tickets yet." : "No tickets yet. Create your first ticket."}</div>`;
+  return tickets.map((ticket) => `<button type="button" class="ticket-list-item ${ticket.id === activeId ? "active" : ""}" data-ticket-id="${escapeHtml(ticket.id)}" data-ticket-admin="${admin ? "true" : "false"}">
+    <span class="ticket-list-meta"><span>${escapeHtml(ticket.id)}</span><span class="status-pill ${ticketStatusClass(ticket)}">${escapeHtml(ticket.status)}</span></span>
+    <b>${escapeHtml(ticket.subject)}</b>
+    <span class="ticket-list-meta"><span>${escapeHtml(ticket.category)}</span><span>${escapeHtml(ticket.date)}</span></span>
+  </button>`).join("");
+}
+
+function ticketThreadHtml(ticket, admin) {
+  if (!ticket) return `<div class="ticket-empty">Select a ticket to read the conversation.</div>`;
+  const statusOptions = ["Open", "In Progress", "Resolved"];
+  const actions = admin
+    ? `<select data-ticket-status="${escapeHtml(ticket.id)}" aria-label="Ticket status">${statusOptions.map((status) => `<option ${ticket.status === status ? "selected" : ""}>${status}</option>`).join("")}</select>`
+    : `${ticket.escalated ? "" : `<button type="button" data-ticket-action="escalate" data-ticket-id="${escapeHtml(ticket.id)}">Send to agent</button>`}<button type="button" data-ticket-action="resolve" data-ticket-id="${escapeHtml(ticket.id)}">${ticket.status === "Resolved" ? "Reopen" : "Mark resolved"}</button>`;
+  const messages = ticket.messages.length ? ticket.messages.map((message) => {
+    const sender = String(message.sender || "You");
+    const kind = sender === "System" ? "system" : sender === "You" ? "own" : "support";
+    return `<div class="ticket-message ${kind}"><b>${escapeHtml(sender)}${message.time ? ` · ${escapeHtml(message.time)}` : ""}</b>${escapeHtml(message.text)}</div>`;
+  }).join("") : `<div class="ticket-empty">No messages yet.</div>`;
+  return `<div class="ticket-thread-head"><div><h3>${escapeHtml(ticket.subject)}</h3><span class="muted">${escapeHtml(ticket.id)} · ${escapeHtml(ticket.category)}</span></div><div class="ticket-thread-actions">${actions}</div></div><div class="ticket-messages">${messages}</div>`;
+}
+
 function renderTickets() {
-  const tickets = state.data.tickets;
+  const tickets = state.data.tickets.map(normalizeTicket);
+  state.data.tickets = tickets;
+  if (!tickets.some((ticket) => ticket.id === ticketUi.activeId)) ticketUi.activeId = tickets.length ? tickets[0].id : null;
+  const active = tickets.find((ticket) => ticket.id === ticketUi.activeId) || null;
   $("#ticketCount").textContent = tickets.length;
-  $("#ticketList").innerHTML = tickets.length
-    ? `<ul class="channel-list">${tickets.map((t) => `<li class="ch-row"><b>${t.subject}</b><span>${t.category} · ${t.status}</span></li>`).join("")}</ul>`
-    : "No tickets yet.";
+  $("#ticketList").innerHTML = ticketListHtml(tickets, ticketUi.activeId, false);
+  $("#ticketThread").innerHTML = ticketThreadHtml(active, false);
+  $("#ticketReplyForm").classList.toggle("hidden", !active);
+}
+
+function renderAdminTickets() {
+  const api = liveApi();
+  const allowed = !!(api && api.isAdmin(state.user) && api.isLiveUser(state.user));
+  $("#adminTicketsNav").classList.toggle("hidden", !allowed);
+  if (!allowed) return;
+  if (!ticketUi.adminLoaded && !ticketUi.adminLoading && !ticketUi.adminError) loadAdminTickets();
+  const tickets = ticketUi.adminTickets.map(normalizeTicket);
+  if (!tickets.some((ticket) => ticket.id === ticketUi.adminActiveId)) ticketUi.adminActiveId = tickets.length ? tickets[0].id : null;
+  const active = tickets.find((ticket) => ticket.id === ticketUi.adminActiveId) || null;
+  $("#adminTicketCount").textContent = tickets.length;
+  $("#adminTicketList").innerHTML = ticketUi.adminLoading ? `<div class="ticket-empty">Loading all tickets…</div>` : ticketUi.adminError ? `<div class="ticket-empty">${escapeHtml(ticketUi.adminError)}</div>` : ticketListHtml(tickets, ticketUi.adminActiveId, true);
+  $("#adminTicketThread").innerHTML = ticketThreadHtml(active, true);
+  $("#adminTicketReplyForm").classList.toggle("hidden", !active);
+}
+
+async function loadAdminTickets() {
+  const api = liveApi();
+  if (!api || !api.isAdmin(state.user) || !api.isLiveUser(state.user) || ticketUi.adminLoading) return;
+  ticketUi.adminLoading = true;
+  ticketUi.adminError = "";
+  renderAdminTickets();
+  try {
+    const tickets = await api.listTickets(state.user, true);
+    ticketUi.adminTickets = tickets;
+    ticketUi.adminLoaded = true;
+  } catch (error) {
+    ticketUi.adminError = error.message || "Admin ticket access is unavailable";
+  } finally {
+    ticketUi.adminLoading = false;
+    renderAdminTickets();
+  }
+}
+
+function replaceTicket(ticket, admin) {
+  const collection = admin ? ticketUi.adminTickets : state.data.tickets;
+  const index = collection.findIndex((item) => String(item.id) === String(ticket.id));
+  if (index !== -1) collection[index] = Object.assign({}, collection[index], ticket);
+  else collection.unshift(ticket);
+  if (!admin) saveData();
+  if (admin) renderAdminTickets();
+  else renderTickets();
+}
+
+function updateTicket(ticket, admin = false) {
+  const api = liveApi();
+  if (api && api.isLiveUser(state.user) && ticket.uuid) {
+    api.updateTicket(ticket).then((saved) => replaceTicket(saved, admin)).catch((error) => setSyncStatus(`Ticket updated locally; remote sync failed: ${error.message}`, true));
+  }
+  replaceTicket(ticket, admin);
+}
+
+function replyToTicket(ticket, text, admin = false) {
+  if (!ticket || !text.trim()) return;
+  ticket.messages.push({ sender: admin ? "Support" : "You", text: text.trim(), time: new Date().toISOString() });
+  if (ticket.status === "Resolved") ticket.status = "In Progress";
+  updateTicket(ticket, admin);
+}
+
+function escalateTicket(ticket) {
+  if (!ticket || ticket.escalated) return;
+  ticket.escalated = true;
+  ticket.status = "In Progress";
+  ticket.messages.push({ sender: "System", text: "Sent to a human agent — the Dokkanio team will reply here.", time: new Date().toISOString() });
+  updateTicket(ticket, false);
+}
+
+function toggleTicketResolved(ticket) {
+  if (!ticket) return;
+  ticket.status = ticket.status === "Resolved" ? "Open" : "Resolved";
+  updateTicket(ticket, false);
 }
 
 function renderSettings() {
@@ -401,7 +729,8 @@ function buildCatalogPayload() {
     description: product.description || "",
     image_url: product.image_url || "",
     stock: product.stock,
-    stock_status: product.stock_status
+    stock_status: product.stock_status,
+    supplier: productSupplier(product)
   })).filter((product) => product.title);
 }
 
@@ -442,27 +771,57 @@ function syncStudio() {
   syncDashboardStore();
 }
 
+let workspaceSerial = 0;
+
+function mergeTickets(localTickets, remoteTickets) {
+  const remoteIds = new Set(remoteTickets.map((ticket) => String(ticket.id)));
+  return [...remoteTickets, ...localTickets.filter((ticket) => !remoteIds.has(String(ticket.id)))];
+}
+
+async function loadLiveWorkspace() {
+  const api = liveApi();
+  const user = state.user;
+  if (!api || !api.isLiveUser(user)) return;
+  const serial = ++workspaceSerial;
+  setSyncStatus("Loading your store…");
+  try {
+    const result = await api.loadWorkspace(user);
+    if (serial !== workspaceSerial || !state.user || state.user.id !== user.id) return;
+    const localStore = state.store;
+    state.store = Object.assign(freshStore(), localStore, result.store, {
+      meta: localStore.meta || {},
+      products: result.products || localStore.products || []
+    });
+    if (result.orders) state.data.orders = result.orders;
+    if (result.tickets) state.data.tickets = mergeTickets(state.data.tickets, result.tickets);
+    if (result.settings) state.data.settings = Object.assign({}, defaultSettings, result.settings);
+    saveData();
+    localStorage.setItem(storeKey(), JSON.stringify(state.store));
+    syncDashboardStore();
+    renderDashboard();
+    sendCatalog();
+    setSyncStatus(result.warnings.length ? result.warnings.join(" · ") : "", result.warnings.length > 0);
+  } catch (error) {
+    if (serial === workspaceSerial) setSyncStatus(`Could not load your Supabase store: ${error.message}`, true);
+  }
+}
+
 async function persistStore() {
-  state.store.id = state.store.id || `store-${Math.random().toString(36).slice(2, 10)}`;
+  const api = liveApi();
+  const live = !!(api && api.isLiveUser(state.user));
+  if (!live) state.store.id = state.store.id || `store-${Math.random().toString(36).slice(2, 10)}`;
   localStorage.setItem(storeKey(), JSON.stringify(state.store));
   localStorage.removeItem("dk-builder-store");
   syncDashboardStore();
-  const config = supabaseConfig();
-  if (config && state.user && window.supabase) {
-    try {
-      const client = window.supabase.createClient(config.url, config.publishableKey);
-      const { error } = await client.from("builder_stores").upsert({
-        user_id: state.user.id,
-        theme: state.store.theme,
-        template: state.store.template,
-        font: state.store.font,
-        accent: state.store.accent,
-        name: state.store.name
-      });
-      if (error) console.warn("Supabase save skipped:", error.message);
-    } catch (error) {
-      console.warn("Supabase save skipped:", error.message);
-    }
+  if (!live) return;
+  if (!state.store.id) {
+    loadLiveWorkspace();
+    return;
+  }
+  try {
+    await api.saveStore(state.user, Object.assign({}, state.store, { phone: state.data.settings.phone }));
+  } catch (error) {
+    setSyncStatus(`Store changes are saved in this browser; Supabase sync failed: ${error.message}`, true);
   }
 }
 
@@ -497,6 +856,99 @@ function slugProblem(slug) {
   return "";
 }
 
+async function slugAvailability(slug) {
+  let reason = slugProblem(slug);
+  const api = liveApi();
+  if (!reason && api && api.isLiveUser(state.user)) {
+    try {
+      if (await api.isSlugTaken(slug, state.store.id)) reason = "That address is already taken.";
+    } catch (error) {
+      reason = `Could not check this address: ${error.message}`;
+    }
+  }
+  return reason;
+}
+
+async function requestSupplierCatalog(message) {
+  const api = liveApi();
+  const requestId = message.requestId || "";
+  if (!api || !api.isLiveUser(state.user)) {
+    postToStudio({ type: "dk-supplier-catalog-data", products: [], requestId, error: "Sign in with live Supabase authentication to load the supplier catalog." });
+    return;
+  }
+  try {
+    const result = await api.fetchSupplierCatalog(message);
+    postToStudio(Object.assign({ type: "dk-supplier-catalog-data", requestId }, result));
+  } catch (error) {
+    postToStudio({ type: "dk-supplier-catalog-data", products: [], requestId, error: error.message || "Could not load the Supplier Catalog." });
+  }
+}
+
+async function importCatalogProduct(message) {
+  const title = String(message.title || "").trim().slice(0, 300);
+  const reply = (ok, extra = {}) => postToStudio(Object.assign({ type: "dk-catalog-import-done", ok, title }, extra));
+  if (!title) {
+    reply(false, { error: "Product title is required" });
+    return;
+  }
+  const products = state.store.products || (state.store.products = []);
+  const normalized = title.toLowerCase().replace(/\s+/g, " ").trim();
+  if (products.some((product) => String(product.title || "").toLowerCase().replace(/\s+/g, " ").trim() === normalized)) {
+    reply(true, { duplicate: true });
+    return;
+  }
+  const stockStatus = String(message.stock_status || "").toLowerCase();
+  if (/out[ _-]*of[ _-]*stock|unavailable|archived|inactive/.test(stockStatus) || (message.stock !== undefined && message.stock !== null && Number(message.stock) <= 0)) {
+    reply(false, { error: "This product is out of stock" });
+    return;
+  }
+  const api = liveApi();
+  const live = !!(api && api.isLiveUser(state.user));
+  if (live && state.store.id) {
+    try {
+      const duplicate = await api.getClient().from("products").select("id").eq("store_id", state.store.id).eq("title", title).maybeSingle();
+      if (!duplicate.error && duplicate.data) {
+        reply(true, { duplicate: true });
+        return;
+      }
+    } catch (_) {}
+  }
+  let description = String(message.description || "");
+  if (live && message.id && !description) {
+    try {
+      const row = await api.getClient().from("products").select("description").eq("id", message.id).maybeSingle();
+      if (!row.error && row.data) description = String(row.data.description || "");
+    } catch (_) {}
+  }
+  const markup = Math.max(0, Math.min(200, Number(message.markup == null ? 10 : message.markup) || 0));
+  const supplierPrice = Math.max(0, Number(message.price) || 0);
+  const product = {
+    id: `local-${Math.random().toString(36).slice(2, 10)}`,
+    title,
+    price: Math.ceil((supplierPrice * (100 + markup) / 1000) - 0.000000001) * 10,
+    image_url: String(message.image_url || ""),
+    description,
+    category: String(message.category || "").slice(0, 60),
+    stock: message.stock,
+    stock_status: message.stock_status,
+    supplier: productSupplier(message)
+  };
+  if (live) {
+    try {
+      const saved = await api.saveProduct(state.user, state.store, product);
+      Object.assign(product, saved);
+    } catch (error) {
+      reply(false, { error: error.message || "Import failed" });
+      return;
+    }
+  }
+  products.push(product);
+  persistStore();
+  sendCatalog();
+  renderProducts();
+  reply(true, {});
+}
+
 window.addEventListener("message", (event) => {
   const d = event && event.data;
   if (!d || typeof d.type !== "string") return;
@@ -508,20 +960,22 @@ window.addEventListener("message", (event) => {
     sendSlug();
   } else if (d.type === "dokkanio-studio-check-slug" && d.slug != null) {
     const wanted = cleanSlug(d.slug);
-    const reason = slugProblem(wanted);
-    postToStudio({ type: "dokkanio-studio-slug-status", slug: d.slug, available: !reason, reason });
+    slugAvailability(wanted).then((reason) => {
+      postToStudio({ type: "dokkanio-studio-slug-status", slug: d.slug, available: !reason, reason });
+    }).catch((error) => postToStudio({ type: "dokkanio-studio-slug-status", slug: d.slug, available: false, reason: error.message }));
   } else if (d.type === "dokkanio-studio-set-slug" && d.slug != null) {
     const wanted = cleanSlug(d.slug);
-    const reason = slugProblem(wanted);
-    if (reason) {
-      postToStudio({ type: "dokkanio-studio-slug-set", ok: false, slug: wanted, reason });
-    } else {
+    slugAvailability(wanted).then(async (reason) => {
+      if (reason) {
+        postToStudio({ type: "dokkanio-studio-slug-set", ok: false, slug: wanted, reason });
+        return;
+      }
       state.store.slug = wanted;
-      persistStore();
+      await persistStore();
       sendSlug();
       postToStudio({ type: "dokkanio-studio-slug-set", ok: true, slug: wanted, reason: "" });
       renderDashboard();
-    }
+    }).catch((error) => postToStudio({ type: "dokkanio-studio-slug-set", ok: false, slug: wanted, reason: error.message }));
   } else if (d.type === "dokkanio-studio-save-preview" && d.config) {
     applySaveConfig(d.config);
     persistStore();
@@ -531,8 +985,15 @@ window.addEventListener("message", (event) => {
     const products = state.store.products || [];
     const idx = products.findIndex((product) => String(product.id) === pid);
     if (idx !== -1) {
-      products[idx] = Object.assign({}, products[idx], { description: String(d.description == null ? "" : d.description).slice(0, 4000) });
+      const description = String(d.description == null ? "" : d.description).slice(0, 4000);
+      products[idx] = Object.assign({}, products[idx], { description });
       state.store.products = products;
+      const api = liveApi();
+      if (api && api.isLiveUser(state.user) && !String(pid).startsWith("local-")) {
+        api.getClient().from("products").update({ description }).eq("id", pid).eq("store_id", state.store.id).then(({ error }) => {
+          if (error) setSyncStatus(`Description saved locally; Supabase sync failed: ${error.message}`, true);
+        }).catch((error) => setSyncStatus(`Description saved locally; Supabase sync failed: ${error.message}`, true));
+      }
       persistStore();
       sendCatalog();
       renderDashboard();
@@ -541,50 +1002,61 @@ window.addEventListener("message", (event) => {
   } else if (d.type === "dokkanio-studio-exit") {
     showView("dashboard");
   } else if (d.type === "dk-catalog-import" && d.title) {
-    const title = String(d.title).trim().slice(0, 300);
-    const products = state.store.products || (state.store.products = []);
-    if (products.some((product) => product.title === title)) {
-      postToStudio({ type: "dk-catalog-import-done", ok: true, title, duplicate: true });
-      return;
-    }
-    products.push({
-      id: `local-${Math.random().toString(36).slice(2, 10)}`,
-      title,
-      price: Math.max(0, Number(d.price) || 0),
-      image_url: String(d.image_url || ""),
-      description: String(d.description || ""),
-      category: String(d.category || "").slice(0, 60),
-      stock: d.stock,
-      stock_status: d.stock_status
-    });
-    persistStore();
-    sendCatalog();
-    renderDashboard();
-    postToStudio({ type: "dk-catalog-import-done", ok: true, title });
+    importCatalogProduct(d);
   } else if (d.type === "dk-supplier-catalog-request") {
-    postToStudio({ type: "dk-supplier-catalog-data", products: [], message: "The Supplier Catalog is not connected in the builder yet." });
+    requestSupplierCatalog(d);
   }
 });
 
 /* ================= Auth ================= */
+
+let supabaseScriptPromise = null;
+
+function ensureSupabaseScript() {
+  if (!supabaseConfig()) return Promise.resolve(null);
+  if (window.supabase) return Promise.resolve(window.supabase);
+  if (supabaseScriptPromise) return supabaseScriptPromise;
+  supabaseScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.onload = () => resolve(window.supabase);
+    script.onerror = () => {
+      supabaseScriptPromise = null;
+      reject(new Error("Could not load Supabase authentication"));
+    };
+    document.head.appendChild(script);
+  });
+  return supabaseScriptPromise;
+}
 
 async function handleAuth(event) {
   event.preventDefault();
   const mode = $("#authForm").dataset.mode || "login";
   const email = $("#authEmail").value.trim();
   const password = $("#authPass").value;
-  const config = supabaseConfig();
-  if (config && window.supabase) {
-    const client = window.supabase.createClient(config.url, config.publishableKey);
-    const result = mode === "signup"
-      ? await client.auth.signUp({ email, password, options: { data: { name: $("#authName").value } } })
-      : await client.auth.signInWithPassword({ email, password });
-    if (result.error) {
-      $("#authNote").textContent = result.error.message;
-      return;
+  if (supabaseConfig()) {
+    try {
+      await ensureSupabaseScript();
+      const api = liveApi();
+      const client = api && api.getClient();
+      if (!client) throw new Error("Supabase authentication is not configured");
+      const result = mode === "signup"
+        ? await client.auth.signUp({ email, password, options: { data: { name: $("#authName").value } } })
+        : await client.auth.signInWithPassword({ email, password });
+      if (result.error) {
+        $("#authNote").textContent = result.error.message;
+        return;
+      }
+      if (!result.data.user) {
+        $("#authNote").textContent = "Check your email to confirm your account, then log in.";
+        return;
+      }
+      setUser(result.data.user);
+      $("#authModal").classList.add("hidden");
+      $("#authNote").textContent = "";
+    } catch (error) {
+      $("#authNote").textContent = error.message || "Authentication failed";
     }
-    setUser(result.data.user);
-    $("#authModal").classList.add("hidden");
     return;
   }
   setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email });
@@ -593,6 +1065,10 @@ async function handleAuth(event) {
 
 $("#authSwitch").addEventListener("click", () => openAuth($("#authForm").dataset.mode === "signup" ? "login" : "signup"));
 $("#demoLogin").addEventListener("click", () => {
+  if (supabaseConfig()) {
+    $("#authNote").textContent = "This site is in live mode. Use your Supabase account instead of demo mode.";
+    return;
+  }
   setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email: "demo@dokkanio.com" });
   $("#authModal").classList.add("hidden");
 });
@@ -653,12 +1129,12 @@ $("#exportBtn").addEventListener("click", () => {
 $("#editorBackToDashboard").addEventListener("click", () => showView("dashboard"));
 $$("[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 
-$("#productForm").addEventListener("submit", (event) => {
+$("#productForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const title = $("#productTitle").value.trim();
   if (!title) return;
   const products = state.store.products || (state.store.products = []);
-  products.push({
+  const product = {
     id: `local-${Math.random().toString(36).slice(2, 10)}`,
     title,
     price: Math.max(0, Number($("#productPrice").value) || 0),
@@ -667,7 +1143,18 @@ $("#productForm").addEventListener("submit", (event) => {
     description: $("#productDescription").value.trim(),
     stock: null,
     stock_status: null
-  });
+  };
+  const api = liveApi();
+  if (api && api.isLiveUser(state.user)) {
+    try {
+      const saved = await api.saveProduct(state.user, state.store, product);
+      Object.assign(product, saved);
+    } catch (error) {
+      setSyncStatus(`Product was not imported: ${error.message}`, true);
+      return;
+    }
+  }
+  products.push(product);
   event.target.reset();
   persistStore();
   sendCatalog();
@@ -675,23 +1162,95 @@ $("#productForm").addEventListener("submit", (event) => {
   renderKpis();
 });
 
-$("#ticketForm").addEventListener("submit", (event) => {
+$("#ticketForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const subject = $("#ticketSubject").value.trim();
   const message = $("#ticketMessage").value.trim();
   if (!subject || !message) return;
-  state.data.tickets.push({
-    id: `t-${Math.random().toString(36).slice(2, 10)}`,
+  const ticket = normalizeTicket({
+    id: `TK-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7)}`,
     subject,
     category: $("#ticketCategory").value,
-    message,
-    status: "open",
-    date: new Date().toISOString().slice(0, 10)
+    status: "Open",
+    date: new Date().toISOString().slice(0, 10),
+    created_at: new Date().toISOString(),
+    messages: [{ sender: "You", text: message, time: new Date().toISOString() }]
   });
+  const api = liveApi();
+  if (api && api.isLiveUser(state.user)) {
+    try {
+      const saved = await api.createTicket(state.user, state.store, ticket);
+      Object.assign(ticket, saved);
+    } catch (error) {
+      setSyncStatus(`Ticket saved in this browser; Supabase sync failed: ${error.message}`, true);
+    }
+  }
+  state.data.tickets.unshift(ticket);
+  ticketUi.activeId = ticket.id;
   saveData();
   event.target.reset();
   renderTickets();
   renderKpis();
+});
+
+$("#openSupplierCatalog").addEventListener("click", () => {
+  showView("editor");
+  setTimeout(() => {
+    const frame = studioFrame();
+    try {
+      if (frame && frame.contentWindow && typeof frame.contentWindow.dkOpenSupplierCatalog === "function") frame.contentWindow.dkOpenSupplierCatalog();
+    } catch (_) {}
+  }, 400);
+});
+
+$("#ticketList").addEventListener("click", (event) => {
+  const button = event.target.closest && event.target.closest("[data-ticket-id]");
+  if (!button) return;
+  ticketUi.activeId = button.dataset.ticketId;
+  renderTickets();
+});
+
+$("#ticketThread").addEventListener("click", (event) => {
+  const button = event.target.closest && event.target.closest("[data-ticket-action]");
+  if (!button) return;
+  const ticket = state.data.tickets.map(normalizeTicket).find((item) => String(item.id) === String(button.dataset.ticketId));
+  if (!ticket) return;
+  if (button.dataset.ticketAction === "escalate") escalateTicket(ticket);
+  if (button.dataset.ticketAction === "resolve") toggleTicketResolved(ticket);
+});
+
+$("#ticketReplyForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const ticket = state.data.tickets.map(normalizeTicket).find((item) => String(item.id) === String(ticketUi.activeId));
+  const input = $("#ticketReplyInput");
+  if (!ticket || !input.value.trim()) return;
+  replyToTicket(ticket, input.value, false);
+  input.value = "";
+});
+
+$("#adminTicketList").addEventListener("click", (event) => {
+  const button = event.target.closest && event.target.closest("[data-ticket-id]");
+  if (!button) return;
+  ticketUi.adminActiveId = button.dataset.ticketId;
+  renderAdminTickets();
+});
+
+$("#adminTicketThread").addEventListener("change", (event) => {
+  const select = event.target.closest && event.target.closest("[data-ticket-status]");
+  if (!select) return;
+  const ticket = ticketUi.adminTickets.map(normalizeTicket).find((item) => String(item.id) === String(select.dataset.ticketStatus));
+  if (!ticket) return;
+  ticket.status = select.value;
+  updateTicket(ticket, true);
+});
+
+$("#adminTicketReplyForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const ticket = ticketUi.adminTickets.map(normalizeTicket).find((item) => String(item.id) === String(ticketUi.adminActiveId));
+  const input = $("#adminTicketReplyInput");
+  if (!ticket || !input.value.trim()) return;
+  replyToTicket(ticket, input.value, true);
+  input.value = "";
 });
 
 $("#profileForm").addEventListener("submit", (event) => {
@@ -715,13 +1274,35 @@ $("#prefsForm").addEventListener("submit", (event) => {
 
 $$("#themeControl button").forEach((btn) => btn.addEventListener("click", () => setTheme(btn.dataset.themeChoice)));
 
-if (supabaseConfig() && !window.supabase) {
-  const script = document.createElement("script");
-  script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-  document.head.appendChild(script);
+async function init() {
+  applyTheme();
+  if (supabaseConfig()) {
+    try {
+      await ensureSupabaseScript();
+      const api = liveApi();
+      if (!api || !api.getClient()) throw new Error("Supabase authentication is not configured");
+      const result = await api.getSession();
+      if (result.error) throw result.error;
+      const user = result.data.session && result.data.session.user;
+      if (user) {
+        setUser(user);
+        showPanel(state.panel);
+      } else {
+        setUser(null);
+        showPanel("overview");
+        openAuth("login");
+      }
+    } catch (error) {
+      setUser(null);
+      showPanel("overview");
+      openAuth("login");
+      $("#authNote").textContent = error.message || "Could not initialize Supabase authentication";
+    }
+    return;
+  }
+  setUser(state.user);
+  showPanel(state.panel);
+  if (!state.user) openAuth("login");
 }
 
-applyTheme();
-setUser(state.user);
-showPanel(state.panel);
-if (!state.user) openAuth("login");
+init();

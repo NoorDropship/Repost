@@ -50,6 +50,7 @@
               <a href="#" class="nav-item" data-panel="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span></a>
               <a href="#" class="nav-item" data-panel="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Products</span></a>
               <a href="#" class="nav-item" data-panel="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/></svg><span>Tickets</span></a>
+              <a href="#" class="nav-item hidden" id="adminTicketsNav" data-panel="adminTickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-3Z"/><path d="M9 12h6M12 9v6"/></svg><span>Admin tickets</span></a>
             </div>
             <div class="nav-group">
               <p class="nav-label">Workspace</p>
@@ -91,6 +92,7 @@
                 <button data-range="12m">12M</button>
               </div>
             </div>
+            <p id="syncStatus" class="sync-status hidden" role="status"></p>
 
             <section data-panel-page="overview">
               <section aria-label="Key metrics" class="kpi-grid" id="kpiGrid"></section>
@@ -132,9 +134,14 @@
                   <div class="title-row"><h2>Orders</h2><span class="count" id="orderCount"></span></div>
                   <div class="status-filters" role="group" aria-label="Filter by status">
                     <button data-status="all" class="active">All</button>
-                    <button data-status="paid">Paid</button>
                     <button data-status="pending">Pending</button>
+                    <button data-status="paid">Paid</button>
+                    <button data-status="processing">Processing</button>
+                    <button data-status="packed">Packed</button>
+                    <button data-status="shipped">Shipped</button>
+                    <button data-status="delivered">Delivered</button>
                     <button data-status="refunded">Refunded</button>
+                    <button data-status="returned">Returned</button>
                     <button data-status="failed">Failed</button>
                   </div>
                 </div>
@@ -150,7 +157,7 @@
             <section data-panel-page="products" class="hidden">
               <div class="panel-grid">
                 <section class="card">
-                  <div class="card-head"><h2>My products</h2><span class="count" id="productCount"></span></div>
+                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><button type="button" id="openSupplierCatalog" class="btn-secondary">Supplier catalog</button></div>
                   <div id="productList" class="muted"></div>
                 </section>
                 <section class="card">
@@ -168,10 +175,17 @@
             </section>
 
             <section data-panel-page="tickets" class="hidden">
-              <div class="panel-grid">
-                <section class="card">
+              <div class="panel-grid tickets-grid">
+                <section class="card ticket-list-card">
                   <div class="card-head"><h2>Support tickets</h2><span class="count" id="ticketCount"></span></div>
-                  <div id="ticketList" class="muted"></div>
+                  <div id="ticketList" class="ticket-list muted"></div>
+                </section>
+                <section class="card ticket-thread-card">
+                  <div id="ticketThread" class="ticket-thread"></div>
+                  <form id="ticketReplyForm" class="ticket-reply hidden">
+                    <label for="ticketReplyInput">Reply</label>
+                    <div class="ticket-reply-row"><input id="ticketReplyInput" required placeholder="Write a reply"><button type="submit" class="primary">Send</button></div>
+                  </form>
                 </section>
                 <section class="card">
                   <div class="card-head"><h2>Create ticket</h2></div>
@@ -187,6 +201,22 @@
                     </label>
                     <label>Message <textarea id="ticketMessage" rows="4" required></textarea></label>
                     <button type="submit" class="primary">Create ticket</button>
+                  </form>
+                </section>
+              </div>
+            </section>
+
+            <section data-panel-page="adminTickets" class="hidden">
+              <div class="panel-grid tickets-grid">
+                <section class="card ticket-list-card">
+                  <div class="card-head"><h2>All support tickets</h2><span class="count" id="adminTicketCount"></span></div>
+                  <div id="adminTicketList" class="ticket-list muted"></div>
+                </section>
+                <section class="card ticket-thread-card">
+                  <div id="adminTicketThread" class="ticket-thread"></div>
+                  <form id="adminTicketReplyForm" class="ticket-reply hidden">
+                    <label for="adminTicketReplyInput">Reply as support</label>
+                    <div class="ticket-reply-row"><input id="adminTicketReplyInput" required placeholder="Write a support reply"><button type="submit" class="primary">Send</button></div>
                   </form>
                 </section>
               </div>
@@ -235,6 +265,7 @@
     </section>
   </main>
 
+  <script src="live.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
