@@ -996,20 +996,14 @@ body.prisma-home .hero.prisma-hero::before{display:none}
 @media(min-width:1536px){.prisma-hero-title h1{font-size:16vw}}
 @media(prefers-reduced-motion:reduce){.prisma-word,.prisma-hero-copy p,.prisma-cta{opacity:1;transform:none;animation:none}}
 </style>
-<style id="ground-parallax-styles">
-.ground-parallax{position:relative;height:300vh;background:#05070a}
-.ground-parallax-sticky{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:#05070a}
-.ground-parallax-layer{position:absolute;inset:-20% 0;pointer-events:none;will-change:transform}
-.ground-parallax-layer img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 62%}
-.ground-parallax-sky{z-index:1}
-.ground-parallax-mountain{z-index:2}
-.ground-parallax-title{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;will-change:transform,opacity}
-.ground-parallax-title h2{margin:0;color:#E1E0CC;font-size:clamp(64px,18vw,280px);font-weight:500;line-height:.85;letter-spacing:-.07em}
-.ground-parallax-person{z-index:4}
-.ground-parallax-dark{position:absolute;inset:0;z-index:5;background:#05070a;opacity:0;pointer-events:none}
-.ground-parallax-hint{position:absolute;left:50%;bottom:7%;z-index:6;transform:translateX(-50%);margin:0;color:rgba(225,224,204,.75);font-size:11px;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
-@media(max-width:700px){.ground-parallax{height:240vh}.ground-parallax-title h2{font-size:22vw}.ground-parallax-layer img{object-position:center 65%}}
-@media(prefers-reduced-motion:reduce){.ground-parallax{height:100svh}.ground-parallax-sticky{position:relative}.ground-parallax-hint{display:none}}
+<style id="prisma-ground-styles">
+.prisma-ground-layer{position:absolute;inset:-20% 0;pointer-events:none;will-change:transform,opacity;opacity:0}
+.prisma-ground-layer img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 62%}
+.prisma-ground-sky{z-index:1}
+.prisma-ground-mountain{z-index:2}
+.prisma-ground-person{z-index:3}
+.prisma-ground-dark{position:absolute;inset:0;z-index:30;background:#05070a;opacity:0;pointer-events:none}
+@media(max-width:700px){.prisma-ground-layer img{object-position:center 65%}}
 </style>
 </head>
 <body class="prisma-home" data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
@@ -1056,6 +1050,10 @@ body.prisma-home .hero.prisma-hero::before{display:none}
     </video>
     <div class="prisma-noise" aria-hidden="true"></div>
     <div class="prisma-gradient" aria-hidden="true"></div>
+    <div class="prisma-ground-layer prisma-ground-sky" aria-hidden="true"><img src="assets/parallax/sky.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="prisma-ground-layer prisma-ground-mountain" aria-hidden="true"><img src="assets/parallax/mountain.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="prisma-ground-layer prisma-ground-person" aria-hidden="true"><img src="assets/parallax/person.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="prisma-ground-dark" aria-hidden="true"></div>
 
     <nav class="prisma-nav" aria-label="Main navigation">
       <div class="prisma-nav-links">
@@ -1088,30 +1086,16 @@ body.prisma-home .hero.prisma-hero::before{display:none}
   </div>
 </section>
 
-<!-- ============================================================ ground parallax -->
-<section class="ground-parallax" id="ground-parallax" aria-label="Parallax ground scroll">
-  <div class="ground-parallax-sticky">
-    <div class="ground-parallax-layer ground-parallax-sky" aria-hidden="true"><img src="assets/parallax/sky.webp" alt="" loading="eager" decoding="async"></div>
-    <div class="ground-parallax-layer ground-parallax-mountain" aria-hidden="true"><img src="assets/parallax/mountain.webp" alt="" loading="eager" decoding="async"></div>
-    <div class="ground-parallax-title" aria-hidden="true"><h2>Parallax</h2></div>
-    <div class="ground-parallax-layer ground-parallax-person" aria-hidden="true"><img src="assets/parallax/person.webp" alt="" loading="eager" decoding="async"></div>
-    <div class="ground-parallax-dark" aria-hidden="true"></div>
-    <p class="ground-parallax-hint">Scroll through the ground</p>
-  </div>
-</section>
 <script>
 (() => {
-  const section = document.getElementById('ground-parallax');
-  if (!section) return;
+  const hero = document.getElementById('hero');
+  if (!hero) return;
   const layers = [
-    { el: section.querySelector('.ground-parallax-sky'), from: -5, to: 10 },
-    { el: section.querySelector('.ground-parallax-mountain'), from: 0, to: 25 },
-    { el: section.querySelector('.ground-parallax-title'), from: 0, to: 32 },
-    { el: section.querySelector('.ground-parallax-person'), from: 5, to: 40 }
+    { el: hero.querySelector('.prisma-ground-sky'), from: -5, to: 10 },
+    { el: hero.querySelector('.prisma-ground-mountain'), from: 0, to: 25 },
+    { el: hero.querySelector('.prisma-ground-person'), from: 5, to: 40 }
   ];
-  const dark = section.querySelector('.ground-parallax-dark');
-  const hint = section.querySelector('.ground-parallax-hint');
-  const title = section.querySelector('.ground-parallax-title');
+  const dark = hero.querySelector('.prisma-ground-dark');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let target = 0;
   let current = 0;
@@ -1122,10 +1106,9 @@ body.prisma-home .hero.prisma-hero::before{display:none}
       if (!layer.el) return;
       const y = layer.from + (layer.to - layer.from) * current;
       layer.el.style.transform = `translate3d(0,${y.toFixed(3)}%,0)`;
+      layer.el.style.opacity = Math.min(1, current * 1.8).toFixed(3);
     });
-    if (dark) dark.style.opacity = (Math.pow(current, 1.35) * 0.88).toFixed(3);
-    if (hint) hint.style.opacity = Math.max(0, 1 - current * 2.4).toFixed(3);
-    if (title) title.style.opacity = Math.max(0, 1 - current * 1.15).toFixed(3);
+    if (dark) dark.style.opacity = (Math.pow(current, 1.35) * 0.92).toFixed(3);
   };
   const tick = () => {
     current += (target - current) * 0.12;
@@ -1134,8 +1117,8 @@ body.prisma-home .hero.prisma-hero::before{display:none}
     frame = current === target ? null : requestAnimationFrame(tick);
   };
   const measure = () => {
-    const max = section.offsetHeight - innerHeight;
-    target = max > 0 ? clamp(-section.getBoundingClientRect().top / max) : 0;
+    const max = hero.offsetHeight || innerHeight;
+    target = clamp(-hero.getBoundingClientRect().top / max);
     if (reduce) {
       current = target;
       render();
