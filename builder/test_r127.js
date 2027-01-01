@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+/* r127 test suite: exact-source template engines (builder/dk-templates.js).
+   Verifies the engine file's exact-source constants, dispatcher/aliases, the
+   editor wiring, and the live-store (404.html) wiring. Run: node builder/test_r127.js */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+
+let pass = 0, fail = 0;
+function ok(cond, name) {
+  if (cond) { pass++; console.log('  \u2713 ' + name); }
+  else { fail++; console.log('  \u2717 FAIL: ' + name); }
+}
+
+/* ---------- load engine file in a Node sandbox ---------- */
+global.window = {};
+require(path.join(__dirname, 'dk-templates.js'));
+const T = global.window.dkTemplates;
+
+console.log('r127: exact-source template engines');
+
+/* 1. public API */
+ok(T && typeof T === 'object', 'dk-templates.js exposes window.dkTemplates');
+ok(typeof T.canvasCss === 'function', 'dkTemplates.canvasCss is a function');
+ok(typeof T.mount === 'function', 'dkTemplates.mount is a function');
+ok(typeof T.destroy === 'function', 'dkTemplates.destroy is a function');
+
+/* 2. exact-source constants (verbatim from the linked components) */
+const ISH = T.ISH_PATH;
+ok(ISH && ISH.perspective === 30 && ISH.cardWidth === 18 && ISH.cardHeight === 25,
+  'ImageStreamHero ISH_PATH exact: perspective 30, cardWidth 18, cardHeight 25');
+ok(ISH.cardRadius === 0.4 && ISH.birthHeight === 2.6 && ISH.exitHeight === 46 &&
+   ISH.railBirth === -11 && ISH.railExit === 44 && ISH.fan === 3.3 &&
+   ISH.turnBirth === 6 && ISH.turnExit === 28 && ISH.stops === 24,
+  'ImageStreamHero ISH_PATH exact: radius/birth/exit/rail/fan/turn/stops');
+ok(JSON.stringify(T.GRAINIENT_DEFAULT_COLORS) ===
+   JSON.stringify(['#120f17', '#2a0f0a', '#9a3412', '#f97316', '#fed7aa']),
+  'Grainient default colors exact (React Bits registry)');
+ok(T.NEBULA_DEFAULTS && T.NEBULA_DEFAULTS.pixel === 6 && T.NEBULA_DEFAULTS.levels === 7,
+  'Halftone Nebula NEBULA_DEFAULTS exact (pixel 6, levels 7)');
+ok(T.NEBULA_PRESETS && ['crimson', 'ultraviolet', 'abyssal', 'solar', 'phosphor'].every(k => T.NEBULA_PRESETS[k]),
+  'Halftone Nebula has the 5 author presets (crimson/ultraviolet/abyssal/solar/phosphor)');
+ok(T.BEAMS_MINIMUM_BEAMS === 20, 'Beams Background BEAMS_MINIMUM_BEAMS = 20');
+ok(T.BEAMS_OPACITY_MAP && T.BEAMS_OPACITY_MAP.subtle === 0.7 &&
+   T.BEAMS_OPACITY_MAP.medium === 0.85 && T.BEAMS_OPACITY_MAP.strong === 1,
+  'Beams Background opacity map exact (0.7/0.85/1)');
+const IPS = T.IPS_CONSTANTS;
+ok(IPS && IPS.VELOCITY_LERP === 0.09 && IPS.MOBILE_BREAKPOINT === 640 &&
+   IPS.TABLET_BREAKPOINT === 1025 && IPS.maxRotation === 80,
+  'Infinite Perspective Slider IPS_CONSTANTS exact (lerp 0.09, breakpoints 640/1025, maxRotation 80)');
+ok(IPS.ROTATION_SENSITIVITY === 0.025 && IPS.ROTATION_DAMP === 0.1 &&
+   IPS.ROTATION_LERP === 0.12 && IPS.SCROLL_STOP_DELAY === 180,
+  'Infinite Perspective Slider rotation constants exact');
+ok(T.MAX_STIRS === 24 && T.MAX_TWIRLS === 4 && T.STIR_LIFE === 1.3 && T.TWIRL_LIFE === 2.6,
+  'Grainient interaction limits exact (MAX_STIRS 24, MAX_TWIRLS 4, STIR_LIFE 1.3, TWIRL_LIFE 2.6)');
+ok(T.ASTRO_COBALT && T.ASTRO_COBALT[0] === '#2f47ff',
+  'Astronomy Club cobalt palette exact (#2f47ff first)');
+ok(typeof T.ishKeyframes === 'function' && typeof T.astroBubbleCss === 'function',
+  'ImageStreamHero keyframe generator + Astronomy Club bubble CSS exposed');
+ok(T.INTRO_SECONDS === 1.6, 'Grainient intro animation exact (1.6s)');
+
+/* 3. dispatcher + backward compatibility */
+ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 6 &&
+   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro'].every(k => T.MOUNTS[k]),
+  'MOUNTS registers all 6 real engines');
+ok(T.ALIASES && T.ALIASES.grain === 'grainient' && T.ALIASES.stream === 'image-stream' &&
+   T.ALIASES.bubble === 'astro' && T.ALIASES.slider === 'ips',
+  'ALIASES keep r126 template ids working');
+ok(T.mount(null, 'grainient', {}) === null, 'mount with no host is a safe no-op');
+ok(T.mount({}, 'aurora', {}) === null, 'legacy aurora id does not crash (stays pure-CSS)');
+const css = T.canvasCss();
+ok(css.includes('[data-dk-engine]') && css.includes('.grainient-canvas'),
+  'canvasCss ships engine host CSS (incl. Grainient own CSS file)');
+ok(css.includes('[data-dk-tpl="aurora"]') && css.includes('[data-dk-tpl="rail"]'),
+  'canvasCss keeps LEGACY_CSS (aurora + rail) for pre-r127 stores');
+
+/* 4. editor.html wiring */
+const ed = fs.readFileSync(path.join(__dirname, 'editor.html'), 'utf8');
+ok(ed.includes('src="builder/dk-templates.js"'), 'editor.html loads dk-templates.js');
+ok(ed.includes('window.dkTemplates.canvasCss()'), 'editor template CSS comes from the real engines');
+ok(ed.includes("'shader-hero'") && ed.includes("'rail-gallery'"),
+  'locked templates shader-hero + rail-gallery listed honestly');
+ok(/shader-hero[\s\S]{0,200}locked:\s*true/.test(ed) && /rail-gallery[\s\S]{0,200}locked:\s*true/.test(ed),
+  'shader-hero and rail-gallery are marked locked:true');
+ok(ed.includes("'grainient'") && ed.includes("'image-stream'") && ed.includes("'ips'") &&
+   ed.includes("'halftone'") && ed.includes("'beams'") && ed.includes("'astro'"),
+  'all 6 real template ids present in editor picker');
+ok(ed.includes('dkTemplates.mount'), 'editor mounts the real engine on template apply');
+ok(ed.includes('tpl-lock') && ed.includes('dkTplLockNote'),
+  'editor shows the lock badge + honest lock note');
+ok(ed.includes('dkHeroImages'), 'editor feeds real product images to the engines');
+ok(ed.includes('Reading Morph Card') || ed.includes('reading-morph'),
+  'picker card styling credited to Reading Morph Card source');
+
+/* 5. 404.html (live store) wiring */
+const live = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
+ok(live.includes('<script src="/builder/dk-templates.js"></script>'),
+  'live store loads dk-templates.js');
+ok(live.includes('window.dkTemplates.canvasCss()'),
+  'live store template CSS comes from the real engines');
+ok(live.includes('/^[a-z0-9-]+$/'),
+  'live store accepts hyphenated template ids (image-stream etc.)');
+ok(live.includes('window.dkTemplates.mount'), 'live store mounts the real engine on the hero');
+ok(live.includes("root.querySelector('.hero')"),
+  'live store mounts engines inside the hero section');
+ok(live.includes('storeProducts'), 'live store feeds the store\u2019s own products to the engines');
+
+/* 6. engine file syntax + no external CDNs (self-hosted requirement) */
+const src = fs.readFileSync(path.join(__dirname, 'dk-templates.js'), 'utf8');
+const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+ok(!/https?:\/\//.test(code),
+  'dk-templates.js loads nothing from external CDNs (fully self-hosted)');
+ok(!/require\(|import\s/.test(src), 'dk-templates.js has no build-time dependencies');
+ok(src.includes('Grainient') && src.includes('React Bits'),
+  'provenance comments name the exact sources');
+
+console.log('\nr127: ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);
