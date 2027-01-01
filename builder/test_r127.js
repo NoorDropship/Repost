@@ -196,8 +196,10 @@ ok(editor.includes('id="dkEffectImages"') && editor.includes('id="dkEffectImageU
 ok(editor.includes('id="dkEffectList"') && editor.includes('window.dkRemoveEffect') &&
    editor.includes('window.dkApplyAllEffects') && editor.includes('window.dkResolveEffectTargets'),
   'editor stacks effects: apply/remove/apply-all machinery present');
-ok(editor.includes("window.dkEffects.findIndex") && editor.includes("window.dkEffects.push(eff)"),
-  're-picking a template moves its effect instead of duplicating (stacking works)');
+ok(editor.includes("if (e.id === tpl.id) return false; /* moved, not duplicated */") &&
+   editor.includes("window.dkEffects.push(eff)") &&
+   editor.includes("effSpots.indexOf(sp) === -1"),
+  'stacking model: each spot holds one effect; new effects displace, re-picking moves');
 ok(editor.includes("String(dkT['--dk-effects'] || '')"),
   'editor restore rebuilds the full effect stack from --dk-effects');
 ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&

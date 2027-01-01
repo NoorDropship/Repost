@@ -871,7 +871,7 @@
         </select>
         <input type="url" id="dkEffectImageUrl" class="studio-input" placeholder="https://…/picture.jpg" style="display:none; margin-top:6px;" aria-label="Custom picture URL" />
         <div id="dkEffectList" class="dk-effect-list" aria-live="polite"></div>
-        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Pick another to stack effects — remove any with the ✕.</div>
+        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Each spot holds one effect \u2014 put one on the hero and one on the products to stack two. Remove any with the ✕.</div>
       </div>
 
       <!-- r126 TEMPLATES: full store looks (picture + text cards) -->
@@ -5303,8 +5303,18 @@ const HERO_PRESETS = [
         if (images === 'url' && iu && /^https?:\/\//.test(iu.value.trim())) images = iu.value.trim();
       } catch (_) {}
       const eff = { id: tpl.id, name: tpl.name, target: target, images: images };
-      const existing = window.dkEffects.findIndex(function (e) { return e && e.id === tpl.id; });
-      if (existing !== -1) window.dkEffects[existing] = eff; else window.dkEffects.push(eff);
+      /* r129: each spot (hero / products) holds ONE engine. A new effect takes over the
+         spots it covers and displaces any effect that occupied them \u2014 so stacking means
+         "one effect on the hero + one on the products", never two engines fighting in
+         the same section. Re-picking the same template just moves its entry. */
+      const effSpots = target === 'all' ? ['hero', 'products'] : [target];
+      window.dkEffects = window.dkEffects.filter(function (e) {
+        if (!e) return false;
+        if (e.id === tpl.id) return false; /* moved, not duplicated */
+        const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];
+        return eSpots.every(function (sp) { return effSpots.indexOf(sp) === -1; });
+      });
+      window.dkEffects.push(eff);
       rootStyle.setProperty('--dk-tpl', window.dkEffects[0].id);
       rootStyle.setProperty('--dk-effects', JSON.stringify(window.dkEffects));
       window.dkApplyAllEffects();
