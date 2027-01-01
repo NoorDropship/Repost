@@ -66,21 +66,23 @@ const defaultSettings = {
   paymentMethod: "COD"
 };
 
+/* r125: the order section shows ONLY three statuses — Processing (yellow),
+   Delivered (green), Returned (red). Every supplier/raw status maps into one. */
 const STATUS_META = {
-  pending: { label: "Pending", className: "pending" },
-  paid: { label: "Paid", className: "paid" },
-  confirmed: { label: "Confirmed", className: "paid" },
+  pending: { label: "Processing", className: "processing" },
+  paid: { label: "Processing", className: "processing" },
+  confirmed: { label: "Processing", className: "processing" },
   processing: { label: "Processing", className: "processing" },
-  "hub processing (dokkanio)": { label: "Hub Processing", className: "processing" },
-  packed: { label: "Packed", className: "packed" },
-  shipped: { label: "Shipped", className: "shipped" },
+  "hub processing (dokkanio)": { label: "Processing", className: "processing" },
+  packed: { label: "Processing", className: "processing" },
+  shipped: { label: "Processing", className: "processing" },
   delivered: { label: "Delivered", className: "delivered" },
-  refunded: { label: "Refunded", className: "refunded" },
+  refunded: { label: "Returned", className: "returned" },
   returned: { label: "Returned", className: "returned" },
   "returned (customer sent back)": { label: "Returned", className: "returned" },
-  failed: { label: "Failed", className: "failed" },
-  cancelled: { label: "Cancelled", className: "failed" },
-  canceled: { label: "Cancelled", className: "failed" }
+  failed: { label: "Returned", className: "returned" },
+  cancelled: { label: "Returned", className: "returned" },
+  canceled: { label: "Returned", className: "returned" }
 };
 
 const STATUS_GROUPS = {
@@ -102,7 +104,7 @@ function statusGroup(value) {
 function orderStatus(order) {
   const raw = String(order.fulfillment_status || order.status || "pending");
   const key = normalizeStatus(raw);
-  const meta = STATUS_META[key] || STATUS_META[statusGroup(raw)] || { label: raw, className: "unknown" };
+  const meta = STATUS_META[key] || STATUS_META[statusGroup(raw)] || { label: "Processing", className: "processing" };
   return { key: statusGroup(raw), label: meta.label, className: meta.className };
 }
 
@@ -231,7 +233,12 @@ function showPanel(name) {
 function renderPanel(name) {
   if (name === "overview") renderOverview();
   if (name === "orders") renderOrders();
-  if (name === "products") renderProducts();
+  if (name === "products") {
+    renderProducts();
+    /* r125: catalog is right there — load it as soon as the panel opens */
+    if (!supplierCatalogUi.loaded) loadSupplierCatalog(true);
+    else renderSupplierCatalog();
+  }
   if (name === "tickets") renderTickets();
   if (name === "adminTickets") renderAdminTickets();
   if (name === "settings") renderSettings();
@@ -442,7 +449,7 @@ function renderRevenueChart() {
       ${labels}
       ${hasPrevious ? `<path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>` : ""}
       ${hasCurrent ? `<path d="${areaPath}" fill="url(#revGrad)"/>` : ""}
-      <path class="rev-line" d="${linePath("current")}" fill="none" stroke="${hasCurrent ? "var(--accent)" : "var(--line-strong)"}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="rev-line" d="${linePath("current")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       <g id="chartHover" class="hidden">
         <line id="hoverLine" y1="${PAD.top}" y2="${PAD.top + innerH}" stroke="var(--line-strong)"/>
         <circle id="hoverPrev" r="3.5" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>
@@ -500,7 +507,9 @@ const orderState = { query: "", status: "all" };
 function filteredOrders() {
   const q = orderState.query.trim().toLowerCase();
   return state.data.orders.filter((o) => {
-    const matchesStatus = orderState.status === "all" || orderStatusKeys(o).includes(orderState.status);
+    /* r125: filters match the three visible buckets, not raw supplier statuses */
+    const bucket = orderStatus(o).className;
+    const matchesStatus = orderState.status === "all" || bucket === orderState.status;
     const customer = o.customer || o.customer_name || "";
     const email = o.email || o.customer_phone || "";
     return matchesStatus && (!q || String(customer).toLowerCase().includes(q) || String(o.id || "").toLowerCase().includes(q) || String(email).toLowerCase().includes(q));
@@ -552,6 +561,69 @@ function renderProducts() {
       return `<li class="ch-row"><div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div><span>${bdt(product.price)}${product.category ? ` · ${escapeHtml(product.category)}` : ""}</span></li>`;
     }).join("")}</ul>`
     : "No products yet — import your first product.";
+}
+
+/* r125: the Mohasagor catalog lives DIRECTLY in the dashboard Products panel —
+   no clicking into the editor required. Search + paginated Load more + Import. */
+const supplierCatalogUi = { loaded: false, loading: false, products: [], total: null, offset: 0, limit: 60, query: "", error: "", queryTimer: null };
+
+async function loadSupplierCatalog(reset) {
+  const listEl = $("#supplierCatalog");
+  if (!listEl) return;
+  const api = liveApi();
+  if (!api || !api.isLiveUser(state.user)) {
+    supplierCatalogUi.loaded = false;
+    listEl.innerHTML = "Sign in to browse the live Mohasagor catalog.";
+    $("#catalogCount").textContent = "";
+    $("#catalogMore").classList.add("hidden");
+    return;
+  }
+  if (supplierCatalogUi.loading) return;
+  if (reset) {
+    supplierCatalogUi.offset = 0;
+    supplierCatalogUi.products = [];
+    supplierCatalogUi.total = null;
+  }
+  supplierCatalogUi.loading = true;
+  if (!supplierCatalogUi.products.length) listEl.innerHTML = "Loading catalog…";
+  try {
+    const result = await api.fetchSupplierCatalog({ offset: supplierCatalogUi.offset, limit: supplierCatalogUi.limit, query: supplierCatalogUi.query, category: "" });
+    const fresh = result.products || [];
+    supplierCatalogUi.products = reset ? fresh : supplierCatalogUi.products.concat(fresh);
+    if (typeof result.total === "number") supplierCatalogUi.total = result.total;
+    supplierCatalogUi.offset += fresh.length;
+    supplierCatalogUi.loaded = true;
+    supplierCatalogUi.error = "";
+  } catch (error) {
+    supplierCatalogUi.error = error.message || "Could not load the catalog";
+  }
+  supplierCatalogUi.loading = false;
+  renderSupplierCatalog();
+}
+
+function renderSupplierCatalog() {
+  const listEl = $("#supplierCatalog");
+  if (!listEl) return;
+  const items = supplierCatalogUi.products;
+  $("#catalogCount").textContent = supplierCatalogUi.total != null ? `${items.length} / ${supplierCatalogUi.total}` : String(items.length);
+  if (supplierCatalogUi.error && !items.length) {
+    listEl.innerHTML = escapeHtml(supplierCatalogUi.error);
+  } else if (!items.length) {
+    listEl.innerHTML = supplierCatalogUi.loading ? "Loading catalog…" : "No products found.";
+  } else {
+    listEl.innerHTML = items.map((product, index) => `
+      <figure class="catalog-item">
+        <div class="catalog-thumb">${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="" loading="lazy">` : ""}</div>
+        <figcaption class="catalog-title" title="${escapeHtml(product.title)}">${escapeHtml(product.title)}</figcaption>
+        <span class="catalog-price">${bdt(product.price)}</span>
+        <button type="button" class="primary catalog-import" data-catalog-index="${index}">Import</button>
+      </figure>`).join("");
+  }
+  const more = $("#catalogMore");
+  const hasMore = supplierCatalogUi.total != null
+    ? items.length < supplierCatalogUi.total
+    : items.length > 0 && items.length % supplierCatalogUi.limit === 0;
+  more.classList.toggle("hidden", !hasMore || supplierCatalogUi.loading);
 }
 
 const ticketUi = { activeId: null, adminActiveId: null, adminTickets: [], adminLoaded: false, adminLoading: false, adminError: "" };
@@ -884,27 +956,19 @@ async function requestSupplierCatalog(message) {
   }
 }
 
-async function importCatalogProduct(message) {
+/* r125: shared import core — used by BOTH the studio iframe and the dashboard catalog */
+async function importProductCore(message) {
   const title = String(message.title || "").trim().slice(0, 300);
-  const reply = (ok, extra = {}) => postToStudio(Object.assign({ type: "dk-catalog-import-done", ok, title }, extra));
-  if (!title) {
-    reply(false, { error: "Product title is required" });
-    return;
-  }
-  if (productSupplier(message) !== "Mohasagor") {
-    reply(false, { error: "Only Mohasagor products can be imported" });
-    return;
-  }
+  if (!title) return { ok: false, error: "Product title is required" };
+  if (productSupplier(message) !== "Mohasagor") return { ok: false, error: "Only Mohasagor products can be imported" };
   const products = state.store.products || (state.store.products = []);
   const normalized = title.toLowerCase().replace(/\s+/g, " ").trim();
   if (products.some((product) => String(product.title || "").toLowerCase().replace(/\s+/g, " ").trim() === normalized)) {
-    reply(true, { duplicate: true });
-    return;
+    return { ok: true, duplicate: true };
   }
   const stockStatus = String(message.stock_status || "").toLowerCase();
   if (/out[ _-]*of[ _-]*stock|unavailable|archived|inactive/.test(stockStatus) || (message.stock !== undefined && message.stock !== null && Number(message.stock) <= 0)) {
-    reply(false, { error: "This product is out of stock" });
-    return;
+    return { ok: false, error: "This product is out of stock" };
   }
   const api = liveApi();
   const live = !!(api && api.isLiveUser(state.user));
@@ -912,8 +976,7 @@ async function importCatalogProduct(message) {
     try {
       const duplicate = await api.getClient().from("products").select("id").eq("store_id", state.store.id).eq("title", title).maybeSingle();
       if (!duplicate.error && duplicate.data) {
-        reply(true, { duplicate: true });
-        return;
+        return { ok: true, duplicate: true };
       }
     } catch (_) {}
   }
@@ -942,15 +1005,22 @@ async function importCatalogProduct(message) {
       const saved = await api.saveProduct(state.user, state.store, product);
       Object.assign(product, saved);
     } catch (error) {
-      reply(false, { error: error.message || "Import failed" });
-      return;
+      return { ok: false, error: error.message || "Import failed" };
     }
   }
   products.push(product);
   persistStore();
   sendCatalog();
   renderProducts();
-  reply(true, {});
+  renderKpis();
+  return { ok: true };
+}
+
+async function importCatalogProduct(message) {
+  const title = String(message.title || "").trim().slice(0, 300);
+  const result = await importProductCore(message);
+  if (result.ok) postToStudio(Object.assign({ type: "dk-catalog-import-done", ok: true, title }, result.duplicate ? { duplicate: true } : {}));
+  else postToStudio({ type: "dk-catalog-import-done", ok: false, title, error: result.error });
 }
 
 window.addEventListener("message", (event) => {
@@ -1133,37 +1203,31 @@ $("#exportBtn").addEventListener("click", () => {
 $("#editorBackToDashboard").addEventListener("click", () => showView("dashboard"));
 $$("[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 
-$("#productForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const title = $("#productTitle").value.trim();
-  if (!title) return;
-  const products = state.store.products || (state.store.products = []);
-  const product = {
-    id: `local-${Math.random().toString(36).slice(2, 10)}`,
-    title,
-    price: Math.max(0, Number($("#productPrice").value) || 0),
-    category: $("#productCategory").value.trim(),
-    image_url: $("#productImage").value.trim(),
-    description: $("#productDescription").value.trim(),
-    stock: null,
-    stock_status: null
-  };
-  const api = liveApi();
-  if (api && api.isLiveUser(state.user)) {
-    try {
-      const saved = await api.saveProduct(state.user, state.store, product);
-      Object.assign(product, saved);
-    } catch (error) {
-      setSyncStatus(`Product was not imported: ${error.message}`, true);
-      return;
-    }
+/* r125: dashboard catalog interactions — search, load more, one-click import */
+$("#catalogSearch").addEventListener("input", (event) => {
+  supplierCatalogUi.query = event.target.value;
+  clearTimeout(supplierCatalogUi.queryTimer);
+  supplierCatalogUi.queryTimer = setTimeout(() => loadSupplierCatalog(true), 300);
+});
+
+$("#catalogMore").addEventListener("click", () => loadSupplierCatalog(false));
+
+$("#supplierCatalog").addEventListener("click", async (event) => {
+  const btn = event.target.closest(".catalog-import");
+  if (!btn || btn.disabled) return;
+  const product = supplierCatalogUi.products[Number(btn.dataset.catalogIndex)];
+  if (!product) return;
+  btn.disabled = true;
+  btn.textContent = "Importing…";
+  const result = await importProductCore(Object.assign({}, product, { supplier: "Mohasagor", markup: 10 }));
+  if (result.ok) {
+    btn.textContent = result.duplicate ? "Already imported" : "Imported ✓";
+    setSyncStatus(result.duplicate ? "Already in your products." : "Product imported into your store.");
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Import";
+    setSyncStatus(result.error || "Import failed", true);
   }
-  products.push(product);
-  event.target.reset();
-  persistStore();
-  sendCatalog();
-  renderProducts();
-  renderKpis();
 });
 
 $("#ticketForm").addEventListener("submit", async (event) => {
