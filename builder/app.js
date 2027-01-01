@@ -360,7 +360,7 @@ function renderKpis() {
   });
   $("#kpiGrid").innerHTML = kpis.map((kpi) => {
     const hasActivity = kpi.values.some((value) => value !== 0) || kpi.current !== 0 || kpi.previous !== 0;
-    const spark = hasActivity ? `<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="${kpi.label} trend"><path d="${sparklinePath(kpi.values)}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
+    const spark = hasActivity ? `<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="${kpi.label} trend"><path d="${sparklinePath(kpi.values)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
     return `<div class="kpi-card">
       <div class="kpi-label">${kpi.label}</div>
       <div class="kpi-value">${kpi.value}</div>
@@ -442,7 +442,7 @@ function renderRevenueChart() {
       ${labels}
       ${hasPrevious ? `<path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>` : ""}
       ${hasCurrent ? `<path d="${areaPath}" fill="url(#revGrad)"/>` : ""}
-      <path d="${linePath("current")}" fill="none" stroke="${hasCurrent ? "var(--accent)" : "var(--line-strong)"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="rev-line" d="${linePath("current")}" fill="none" stroke="${hasCurrent ? "var(--accent)" : "var(--line-strong)"}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       <g id="chartHover" class="hidden">
         <line id="hoverLine" y1="${PAD.top}" y2="${PAD.top + innerH}" stroke="var(--line-strong)"/>
         <circle id="hoverPrev" r="3.5" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>
