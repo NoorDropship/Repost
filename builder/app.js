@@ -8,8 +8,14 @@ function bdt(value) {
 }
 
 function orderDate(iso) {
-  const [y, m, d] = String(iso).split("-").map(Number);
-  if (!y || !m || !d) return iso || "";
+  const value = String(iso || "");
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+  }
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return value;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
@@ -32,6 +38,55 @@ const defaultSettings = {
   autoCredit: true,
   paymentMethod: "COD"
 };
+
+const STATUS_META = {
+  pending: { label: "Pending", className: "pending" },
+  paid: { label: "Paid", className: "paid" },
+  confirmed: { label: "Confirmed", className: "paid" },
+  processing: { label: "Processing", className: "processing" },
+  "hub processing (dokkanio)": { label: "Hub Processing", className: "processing" },
+  packed: { label: "Packed", className: "packed" },
+  shipped: { label: "Shipped", className: "shipped" },
+  delivered: { label: "Delivered", className: "delivered" },
+  refunded: { label: "Refunded", className: "refunded" },
+  returned: { label: "Returned", className: "returned" },
+  "returned (customer sent back)": { label: "Returned", className: "returned" },
+  failed: { label: "Failed", className: "failed" },
+  cancelled: { label: "Cancelled", className: "failed" },
+  canceled: { label: "Cancelled", className: "failed" }
+};
+
+const STATUS_GROUPS = {
+  "hub processing (dokkanio)": "processing",
+  "returned (customer sent back)": "returned",
+  cancelled: "failed",
+  canceled: "failed"
+};
+
+function normalizeStatus(value) {
+  return String(value || "pending").toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function statusGroup(value) {
+  const key = normalizeStatus(value);
+  return STATUS_GROUPS[key] || key;
+}
+
+function orderStatus(order) {
+  const raw = String(order.fulfillment_status || order.status || "pending");
+  const key = normalizeStatus(raw);
+  const meta = STATUS_META[key] || STATUS_META[statusGroup(raw)] || { label: raw, className: "unknown" };
+  return { key: statusGroup(raw), label: meta.label, className: meta.className };
+}
+
+function orderStatusKeys(order) {
+  const statuses = [order.status, order.fulfillment_status].filter(Boolean);
+  return (statuses.length ? statuses : ["pending"]).map(statusGroup);
+}
+
+function isRevenueOrder(order) {
+  return orderStatusKeys(order).some((key) => ["paid", "confirmed", "shipped", "delivered"].includes(key));
+}
 
 function freshStore() {
   return Object.assign({}, defaultStore, { meta: {}, products: [] });
@@ -170,23 +225,38 @@ function sparklinePath(values, w = 100, h = 34) {
 }
 
 function renderKpis() {
-  const revenue = state.data.orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  const revenueSeries = buildSeries(rangeState.range).map((point) => point.current);
+  const revenue = state.data.orders.filter(isRevenueOrder).reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
   const kpis = [
-    { label: "Net revenue", value: bdt(revenue) },
-    { label: "Active customers", value: "0" },
-    { label: "Conversion", value: "0.00%" },
-    { label: "Churn", value: "0.00%" }
+    { label: "Net revenue", value: bdt(revenue), values: revenueSeries },
+    { label: "Active customers", value: "0", values: Array(14).fill(0) },
+    { label: "Conversion", value: "0.00%", values: Array(14).fill(0) },
+    { label: "Churn", value: "0.00%", values: Array(14).fill(0) }
   ];
-  $("#kpiGrid").innerHTML = kpis.map((kpi) => `<div class="kpi-card">
+  $("#kpiGrid").innerHTML = kpis.map((kpi) => {
+    const hasActivity = kpi.values.some((value) => value !== 0);
+    const hasTrend = kpi.values.some((value, index) => value !== kpi.values[0]);
+    const spark = hasTrend ? `<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="${sparklinePath(kpi.values)}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>` : "";
+    return `<div class="kpi-card">
       <div class="kpi-label">${kpi.label}</div>
       <div class="kpi-value">${kpi.value}</div>
-      <div class="kpi-delta">▲ 0.0%</div>
-      <svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="${sparklinePath(Array(14).fill(0))}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>
-    </div>`).join("");
+      <div class="kpi-delta${hasActivity ? "" : " neutral"}">${hasActivity ? "▲" : "—"} 0.0%</div>
+      ${spark}
+    </div>`;
+  }).join("");
 }
 
-function compactNumber(value) {
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+function compactNumber(value, maximumFractionDigits = 0) {
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits }).format(value);
+}
+
+function niceAxisMax(value) {
+  if (value <= 0) return 4;
+  const roughStep = value / 4;
+  const power = 10 ** Math.floor(Math.log10(roughStep));
+  const fraction = roughStep / power;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+  return niceFraction * power * 4;
 }
 
 function buildSeries(range) {
@@ -202,8 +272,14 @@ function buildSeries(range) {
       d.setUTCMonth(d.getUTCMonth() - (conf.count - 1 - i));
       start = d.getTime();
     } else {
+      const current = new Date(now);
+      current.setUTCHours(0, 0, 0, 0);
+      if (conf.unit === "week") {
+        const day = current.getUTCDay();
+        current.setUTCDate(current.getUTCDate() - ((day + 6) % 7));
+      }
       const step = conf.unit === "week" ? 7 : 1;
-      start = now - (conf.count - 1 - i) * step * DAY;
+      start = current.getTime() - (conf.count - 1 - i) * step * DAY;
     }
     const d = new Date(start);
     const month = MONTHS[d.getUTCMonth()];
@@ -211,8 +287,8 @@ function buildSeries(range) {
     const tick = conf.unit === "month" ? month : `${month} ${d.getUTCDate()}`;
     buckets.push({ start, label, tick, current: 0, previous: 0 });
   }
-  state.data.orders.filter((o) => o.status === "paid").forEach((o) => {
-    const t = new Date(o.date).getTime();
+  state.data.orders.filter(isRevenueOrder).forEach((o) => {
+    const t = new Date(o.date || o.created_at).getTime();
     if (Number.isNaN(t)) return;
     for (let i = buckets.length - 1; i >= 0; i -= 1) {
       if (t >= buckets[i].start) {
@@ -235,7 +311,9 @@ function renderRevenueChart() {
   const PAD = { top: 16, right: 12, bottom: 28, left: 52 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
-  const maxV = Math.max(...points.map((p) => Math.max(p.current, p.previous))) * 1.1 || 1;
+  const maxV = niceAxisMax(Math.max(...points.map((p) => Math.max(p.current, p.previous))));
+  const hasCurrent = points.some((p) => p.current !== 0);
+  const hasPrevious = points.some((p) => p.previous !== 0);
   const x = (i) => PAD.left + (points.length === 1 ? innerW / 2 : (i * innerW) / (points.length - 1));
   const y = (v) => PAD.top + innerH - (v / maxV) * innerH;
   const linePath = (key) => points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
@@ -245,7 +323,7 @@ function renderRevenueChart() {
     const v = (maxV / 4) * t;
     const yy = y(v);
     grid += `<line x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${t === 0 ? "" : 'stroke-dasharray="2 4"'}/>`;
-    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compactNumber(v)}</text>`;
+    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compactNumber(v, maxV < 4 ? 1 : 0)}</text>`;
   }
   const labelEvery = Math.max(1, Math.ceil(points.length / 6));
   let labels = "";
@@ -263,8 +341,8 @@ function renderRevenueChart() {
       </linearGradient></defs>
       ${grid}
       ${labels}
-      <path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>
-      <path d="${areaPath}" fill="url(#revGrad)"/>
+      ${hasPrevious ? `<path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>` : ""}
+      ${hasCurrent ? `<path d="${areaPath}" fill="url(#revGrad)"/>` : ""}
       <path d="${linePath("current")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       <g id="chartHover" class="hidden">
         <line id="hoverLine" y1="${PAD.top}" y2="${PAD.top + innerH}" stroke="var(--line-strong)"/>
@@ -322,18 +400,28 @@ const orderState = { query: "", status: "all" };
 
 function filteredOrders() {
   const q = orderState.query.trim().toLowerCase();
-  return state.data.orders.filter((o) => (orderState.status === "all" || o.status === orderState.status) &&
-    (!q || String(o.customer || "").toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || String(o.email || "").toLowerCase().includes(q)));
+  return state.data.orders.filter((o) => {
+    const matchesStatus = orderState.status === "all" || orderStatusKeys(o).includes(orderState.status);
+    const customer = o.customer || o.customer_name || "";
+    const email = o.email || o.customer_phone || "";
+    return matchesStatus && (!q || String(customer).toLowerCase().includes(q) || String(o.id || "").toLowerCase().includes(q) || String(email).toLowerCase().includes(q));
+  });
 }
 
 function orderRow(o) {
+  const status = orderStatus(o);
+  const customer = o.customer || o.customer_name || "";
+  const email = o.email || o.customer_phone || "";
+  const channel = o.channel || o.payment_method || "";
+  const date = o.date || o.created_at || "";
+  const isReturned = ["refunded", "returned"].includes(status.className);
   return `<tr>
     <td>${o.id}</td>
-    <td><span class="cust"><b>${o.customer || ""}</b><span>${o.email || ""}</span></span></td>
-    <td><span class="status-pill ${o.status}">${o.status ? o.status[0].toUpperCase() + o.status.slice(1) : ""}</span></td>
-    <td>${o.channel || ""}</td>
-    <td>${o.date ? orderDate(o.date) : ""}</td>
-    <td class="num amount ${o.status === "refunded" ? "refunded" : ""}">${bdt(o.amount)}</td>
+    <td><span class="cust"><b>${customer}</b><span>${email}</span></span></td>
+    <td><span class="status-pill ${status.className}">${status.label}</span></td>
+    <td>${channel}</td>
+    <td>${date ? orderDate(date) : ""}</td>
+    <td class="num amount ${isReturned ? "refunded" : ""}">${bdt(o.amount)}</td>
   </tr>`;
 }
 
