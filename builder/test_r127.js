@@ -61,9 +61,9 @@ ok(typeof T.ishKeyframes === 'function' && typeof T.astroBubbleCss === 'function
 ok(T.INTRO_SECONDS === 1.6, 'Grainient intro animation exact (1.6s)');
 
 /* 3. dispatcher + backward compatibility */
-ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 6 &&
-   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro'].every(k => T.MOUNTS[k]),
-  'MOUNTS registers all 6 real engines');
+ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 8 &&
+   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro', 'shader-hero', 'rail-gallery'].every(k => T.MOUNTS[k]),
+  'MOUNTS registers all 8 real engines');
 ok(T.ALIASES && T.ALIASES.grain === 'grainient' && T.ALIASES.stream === 'image-stream' &&
    T.ALIASES.bubble === 'astro' && T.ALIASES.slider === 'ips',
   'ALIASES keep r126 template ids working');
@@ -80,9 +80,9 @@ const ed = fs.readFileSync(path.join(__dirname, 'editor.html'), 'utf8');
 ok(ed.includes('src="builder/dk-templates.js"'), 'editor.html loads dk-templates.js');
 ok(ed.includes('window.dkTemplates.canvasCss()'), 'editor template CSS comes from the real engines');
 ok(ed.includes("'shader-hero'") && ed.includes("'rail-gallery'"),
-  'locked templates shader-hero + rail-gallery listed honestly');
-ok(/shader-hero[\s\S]{0,200}locked:\s*true/.test(ed) && /rail-gallery[\s\S]{0,200}locked:\s*true/.test(ed),
-  'shader-hero and rail-gallery are marked locked:true');
+  'shader-hero + rail-gallery listed (unlocked after the owner supplied their real code)');
+ok(!ed.includes('locked: true'),
+  'no template is locked anymore \u2014 the owner pasted the last two sources');
 ok(ed.includes("'grainient'") && ed.includes("'image-stream'") && ed.includes("'ips'") &&
    ed.includes("'halftone'") && ed.includes("'beams'") && ed.includes("'astro'"),
   'all 6 real template ids present in editor picker');
@@ -118,6 +118,11 @@ ok(!/https?:\/\//.test(code),
 ok(!/require\(|import\s/.test(src), 'dk-templates.js has no build-time dependencies');
 ok(src.includes('Grainient') && src.includes('React Bits'),
   'provenance comments name the exact sources');
+ok(typeof T.MOUNTS['shader-hero'] === 'function' && /made by Matthias Hurrle/.test(src),
+  'Animated Shader Hero: owner-supplied source ported (Matthias Hurrle GLSL verbatim)');
+ok(typeof T.MOUNTS['rail-gallery'] === 'function' &&
+   /REST = -70/.test(src) && /PERSPECTIVE = 1100/.test(src) && /MIN_WIDE_H = 200/.test(src),
+  'Product Rail Gallery: ClothingRailHero rail physics constants verbatim');
 
 console.log('\nr127: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
