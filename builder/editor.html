@@ -2263,6 +2263,9 @@ const HERO_PRESETS = [
   .dk-tpl-note { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 12px; font-size: 10.5px; line-height: 1.45; color: #f3e3d8; background: rgba(226,118,63,0.12); border: 1px solid rgba(226,118,63,0.4); }
   .tpl-art { display: block; aspect-ratio: 16/10; border-radius: 8px; position: relative; overflow: hidden; transition: border-radius 0.28s cubic-bezier(0.22,1,0.36,1); }
   .tpl-card:hover .tpl-art { border-radius: 12px; }
+  /* r127b: the card's picture IS the real engine running — keep it non-interactive so the card stays clickable */
+  .tpl-art [data-dk-engine] { pointer-events: none !important; touch-action: none !important; }
+  .tpl-art [data-dk-engine] * { pointer-events: none !important; }
   .tpl-art i { position: absolute; background: rgba(255,255,255,0.85); border-radius: 3px; }
   .tpl-art i.t1 { top: 22%; left: 8%; width: 44%; height: 9%; }
   .tpl-art i.t2 { top: 36%; left: 8%; width: 30%; height: 6%; opacity: 0.6; }
@@ -5062,6 +5065,25 @@ const HERO_PRESETS = [
         card.addEventListener('click', function () { applyTemplate(tpl, card); });
         tplGrid.appendChild(card);
       });
+      /* r127b: LIVE THUMBNAILS — each unlocked card's picture is the actual component
+         engine from dk-templates.js running in miniature (the gradient art stays
+         underneath as the loading/fallback backdrop). Locked templates get no fake
+         picture \\u2014 only their honest lock badge. Thumbs mount lazily when scrolled into view. */
+      if (window.dkTemplates && typeof window.dkTemplates.mount === 'function' && typeof IntersectionObserver === 'function') {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            io.unobserve(en.target);
+            const id = en.target.getAttribute('data-tpl');
+            const host = en.target.querySelector('.tpl-art');
+            if (!id || !host) return;
+            if (!(window.dkTemplates.MOUNTS && window.dkTemplates.MOUNTS[id])) return; /* locked = no invented preview */
+            host.querySelectorAll('i').forEach(function (b) { b.remove(); }); /* drop the old placeholder bars */
+            try { window.dkTemplates.mount(host, id, { images: function () { return dkHeroImages().slice(0, 4); }, cardWidth: 90 }); } catch (_eT) {}
+          });
+        }, { threshold: 0.05 });
+        tplGrid.querySelectorAll('.tpl-card:not(.locked)').forEach(function (c) { io.observe(c); });
+      }
     }
     /* the live "Save & Preview" path picks --dk-tpl up from the saved vars \u2014 make sure the
        template effect CSS is on the canvas even before a template is picked (cheap, scoped) */
