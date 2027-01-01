@@ -33,12 +33,31 @@ const defaultSettings = {
   paymentMethod: "COD"
 };
 
+function freshStore() {
+  return Object.assign({}, defaultStore, { meta: {}, products: [] });
+}
+
 const state = {
   user: JSON.parse(localStorage.getItem("dk-builder-user") || "null"),
-  store: Object.assign({}, defaultStore, JSON.parse(localStorage.getItem("dk-builder-store") || "null") || {}),
+  store: freshStore(),
   data: { orders: [], tickets: [], settings: Object.assign({}, defaultSettings) },
   panel: "overview"
 };
+
+function storeKey() {
+  return `dk-builder-store-${(state.user && state.user.id) || "guest"}`;
+}
+
+function loadStore() {
+  const saved = JSON.parse(localStorage.getItem(storeKey()) || "null");
+  const legacy = JSON.parse(localStorage.getItem("dk-builder-store") || "null");
+  const source = state.user ? (saved || legacy) : null;
+  state.store = Object.assign(freshStore(), source || {});
+  if (state.user && !saved && source) {
+    localStorage.setItem(storeKey(), JSON.stringify(state.store));
+  }
+  if (state.user) localStorage.removeItem("dk-builder-store");
+}
 
 const rangeState = { range: "30d" };
 let chartView = "chart";
@@ -91,6 +110,7 @@ function setUser(user) {
   $("#shellUserName").textContent = user && user.email ? user.email : "Seller";
   $("#shellUserEmail").textContent = user && user.email ? user.email : "";
   $("#shellAvatar").textContent = user && user.email ? user.email[0].toUpperCase() : "S";
+  loadStore();
   loadData();
   syncDashboardStore();
   renderDashboard();
@@ -424,7 +444,8 @@ function syncStudio() {
 
 async function persistStore() {
   state.store.id = state.store.id || `store-${Math.random().toString(36).slice(2, 10)}`;
-  localStorage.setItem("dk-builder-store", JSON.stringify(state.store));
+  localStorage.setItem(storeKey(), JSON.stringify(state.store));
+  localStorage.removeItem("dk-builder-store");
   syncDashboardStore();
   const config = supabaseConfig();
   if (config && state.user && window.supabase) {
