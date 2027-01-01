@@ -319,21 +319,20 @@ const templates = [
   { id: 'editorial', name: 'Editorial', description: 'Story-led layout' }
 ];
 
-const fonts = [
-  { id: 'Inter', name: 'Inter', family: 'Inter' },
-  { id: 'Playfair Display', name: 'Playfair Display', family: 'Playfair Display' },
-  { id: 'Hind Siliguri', name: 'Hind Siliguri', family: 'Hind Siliguri' }
-];
+const defaultStore = {
+  theme: 'midnight',
+  template: 'landing',
+  font: 'Inter',
+  accent: '#6758df',
+  name: 'My Dokkanio Store',
+  slug: '',
+  meta: {},
+  products: []
+};
 
 const state = {
   user: JSON.parse(localStorage.getItem('dk-builder-user') || 'null'),
-  store: JSON.parse(localStorage.getItem('dk-builder-store') || 'null') || {
-    theme: 'midnight',
-    template: 'landing',
-    font: 'Inter',
-    accent: '#6758df',
-    name: 'My Dokkanio Store'
-  }
+  store: Object.assign({}, defaultStore, JSON.parse(localStorage.getItem('dk-builder-store') || 'null') || {})
 };
 
 function supabaseConfig() {
@@ -346,6 +345,8 @@ function setUser(user) {
   $('#authBtn').textContent = user ? user.email : 'Login / Signup';
   $('#shellUserName').textContent = user && user.email ? user.email : 'Seller';
   $('#shellAvatar').textContent = user && user.email ? user.email[0].toUpperCase() : 'S';
+  syncDashboardStore();
+  if (user) showView('editor');
 }
 
 function showView(name) {
@@ -353,7 +354,7 @@ function showView(name) {
   $$('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'dashboard') renderDashboard();
   if (name === 'themes') renderThemes();
-  if (name === 'editor') renderEditor();
+  if (name === 'editor') syncStudio();
 }
 
 function openAuth(mode = 'login') {
@@ -377,50 +378,184 @@ function renderThemes() {
   }));
 }
 
-function renderEditor() {
-  $('#themeSelect').innerHTML = themes.map((theme) => `<option value="${theme.id}">${theme.name}</option>`).join('');
-  $('#templateSelect').innerHTML = templates.map((template) => `<option value="${template.id}">${template.name}</option>`).join('');
-  $('#fontSelect').innerHTML = fonts.map((font) => `<option value="${font.id}">${font.name}</option>`).join('');
-  $('#themeSelect').value = state.store.theme;
-  $('#templateSelect').value = state.store.template;
-  $('#fontSelect').value = state.store.font;
-  $('#accentColor').value = state.store.accent;
-  $('#storeName').value = state.store.name;
-  updatePreview();
+function studioFrame() {
+  return document.getElementById('storeEditorFrame');
 }
 
-function updatePreview() {
-  const theme = themes.find((item) => item.id === state.store.theme) || themes[0];
-  const preview = $('#storePreview');
-  preview.style.background = `linear-gradient(145deg, ${theme.colors[0]}, ${theme.colors[1]})`;
-  preview.style.fontFamily = state.store.font;
-  preview.style.setProperty('--accent', state.store.accent);
-  preview.innerHTML = `<h2>${state.store.name}</h2><p>Launch your online store with Dokkanio.</p><span class="btn">Shop now</span>`;
+function postToStudio(message) {
+  const frame = studioFrame();
+  if (!frame || !frame.contentWindow) return;
+  try { frame.contentWindow.postMessage(message, '*'); } catch (_) {}
 }
 
-async function saveStore() {
-  state.store = {
-    theme: $('#themeSelect').value,
-    template: $('#templateSelect').value,
-    font: $('#fontSelect').value,
-    accent: $('#accentColor').value,
-    name: $('#storeName').value
-  };
+function buildCatalogPayload() {
+  return (state.store.products || []).map((product) => ({
+    id: product.id == null ? '' : product.id,
+    title: product.title || 'Product',
+    price: Number(product.price) || 0,
+    category: product.category || product.brand || '',
+    description: product.description || '',
+    image_url: product.image_url || '',
+    stock: product.stock,
+    stock_status: product.stock_status
+  })).filter((product) => product.title);
+}
+
+function sendCatalog() {
+  postToStudio({ type: 'dokkanio-catalog-data', products: buildCatalogPayload() });
+}
+
+function sendContext() {
+  const meta = state.store.meta || {};
+  postToStudio({
+    type: 'dokkanio-studio-context',
+    firstTime: !state.store.id,
+    storeName: state.store.name || '',
+    storeCategory: meta.store_category || 'auto',
+    sectionsOff: meta.sections_off || {},
+    heroPhoto: meta.banner_url || '',
+    featuredId: meta.featured_product_id || '',
+    storeMode: meta.store_mode || 'normal',
+    productOptions: meta.product_options || {}
+  });
+}
+
+function sendSlug() {
+  postToStudio({ type: 'dokkanio-studio-slug', slug: state.store.slug || '' });
+}
+
+function syncDashboardStore() {
+  const nameEl = document.querySelector('.ws-meta b');
+  const metaEl = document.querySelector('.ws-meta span');
+  if (nameEl) nameEl.textContent = state.store.name || 'Dokkanio';
+  if (metaEl) metaEl.textContent = state.store.slug ? `${state.store.slug}.dokkanio.com` : 'Scale plan';
+}
+
+function syncStudio() {
+  sendContext();
+  sendCatalog();
+  sendSlug();
+  syncDashboardStore();
+}
+
+async function persistStore() {
+  state.store.id = state.store.id || `store-${Math.random().toString(36).slice(2, 10)}`;
   localStorage.setItem('dk-builder-store', JSON.stringify(state.store));
+  syncDashboardStore();
   const config = supabaseConfig();
-  if (config && state.user) {
+  if (config && state.user && window.supabase) {
     try {
-      const { createClient } = window.supabase;
-      const client = createClient(config.url, config.publishableKey);
-      const { error } = await client.from('builder_stores').upsert({ user_id: state.user.id, ...state.store });
-      $('#saveNote').textContent = error ? `Saved locally: ${error.message}` : 'Saved to Supabase.';
+      const client = window.supabase.createClient(config.url, config.publishableKey);
+      const { error } = await client.from('builder_stores').upsert({
+        user_id: state.user.id,
+        theme: state.store.theme,
+        template: state.store.template,
+        font: state.store.font,
+        accent: state.store.accent,
+        name: state.store.name
+      });
+      if (error) console.warn('Supabase save skipped:', error.message);
     } catch (error) {
-      $('#saveNote').textContent = `Saved locally: ${error.message}`;
+      console.warn('Supabase save skipped:', error.message);
     }
-  } else {
-    $('#saveNote').textContent = 'Saved locally in demo mode.';
   }
 }
+
+function applySaveConfig(config) {
+  const meta = state.store.meta || (state.store.meta = {});
+  if (config.storeName != null && String(config.storeName).trim()) state.store.name = String(config.storeName).trim().slice(0, 60);
+  if (config.heroHeadline != null) meta.hero_headline = String(config.heroHeadline);
+  if (config.heroSub != null) meta.hero_sub = String(config.heroSub);
+  if (config.ctaText != null) meta.cta_text = String(config.ctaText);
+  if (typeof config.heroPhoto === 'string') meta.banner_url = config.heroPhoto.trim();
+  if (typeof config.storeCategory === 'string') meta.store_category = config.storeCategory.slice(0, 24);
+  if (typeof config.sectionsOff === 'string') {
+    try { meta.sections_off = JSON.parse(config.sectionsOff) || {}; } catch (_) {}
+  }
+  if (config.dkVars && typeof config.dkVars === 'object') meta.dk_theme = { name: String(config.themeName || ''), vars: config.dkVars };
+  if (typeof config.featuredId === 'string') meta.featured_product_id = config.featuredId.trim();
+  if (config.storeMode === 'normal' || config.storeMode === 'featured') meta.store_mode = config.storeMode;
+  if (typeof config.productOptions === 'string') {
+    try { meta.product_options = JSON.parse(config.productOptions) || {}; } catch (_) {}
+  }
+}
+
+const RESERVED_SLUGS = ['index', '404', 'store', 'stores', 'dashboard', 'admin', 'login', 'api', 'assets', 'www', 'app', 'cdn-cgi'];
+
+function cleanSlug(slug) {
+  return String(slug || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
+}
+
+function slugProblem(slug) {
+  if (slug.length < 3 || slug.length > 40) return 'Must be 3-40 letters, numbers or dashes.';
+  if (RESERVED_SLUGS.includes(slug)) return 'That address is reserved.';
+  return '';
+}
+
+window.addEventListener('message', (event) => {
+  const d = event && event.data;
+  if (!d || typeof d.type !== 'string') return;
+  if (d.type === 'dokkanio-studio-hello') {
+    sendContext();
+  } else if (d.type === 'dokkanio-studio-request-catalog') {
+    sendCatalog();
+  } else if (d.type === 'dokkanio-studio-get-slug') {
+    sendSlug();
+  } else if (d.type === 'dokkanio-studio-check-slug' && d.slug != null) {
+    const wanted = cleanSlug(d.slug);
+    const reason = slugProblem(wanted);
+    postToStudio({ type: 'dokkanio-studio-slug-status', slug: d.slug, available: !reason, reason });
+  } else if (d.type === 'dokkanio-studio-set-slug' && d.slug != null) {
+    const wanted = cleanSlug(d.slug);
+    const reason = slugProblem(wanted);
+    if (reason) {
+      postToStudio({ type: 'dokkanio-studio-slug-set', ok: false, slug: wanted, reason });
+    } else {
+      state.store.slug = wanted;
+      persistStore();
+      sendSlug();
+      postToStudio({ type: 'dokkanio-studio-slug-set', ok: true, slug: wanted, reason: '' });
+    }
+  } else if (d.type === 'dokkanio-studio-save-preview' && d.config) {
+    applySaveConfig(d.config);
+    persistStore();
+  } else if (d.type === 'dokkanio-studio-update-product-desc' && d.id != null) {
+    const pid = String(d.id);
+    const products = state.store.products || [];
+    const idx = products.findIndex((product) => String(product.id) === pid);
+    if (idx !== -1) {
+      products[idx] = Object.assign({}, products[idx], { description: String(d.description == null ? '' : d.description).slice(0, 4000) });
+      state.store.products = products;
+      persistStore();
+      sendCatalog();
+    }
+    postToStudio({ type: 'dokkanio-studio-desc-saved', id: pid, ok: true });
+  } else if (d.type === 'dokkanio-studio-exit') {
+    showView('dashboard');
+  } else if (d.type === 'dk-catalog-import' && d.title) {
+    const title = String(d.title).trim().slice(0, 300);
+    const products = state.store.products || (state.store.products = []);
+    if (products.some((product) => product.title === title)) {
+      postToStudio({ type: 'dk-catalog-import-done', ok: true, title, duplicate: true });
+      return;
+    }
+    products.push({
+      id: `local-${Math.random().toString(36).slice(2, 10)}`,
+      title,
+      price: Math.max(0, Number(d.price) || 0),
+      image_url: String(d.image_url || ''),
+      description: String(d.description || ''),
+      category: String(d.category || '').slice(0, 60),
+      stock: d.stock,
+      stock_status: d.stock_status
+    });
+    persistStore();
+    sendCatalog();
+    postToStudio({ type: 'dk-catalog-import-done', ok: true, title });
+  } else if (d.type === 'dk-supplier-catalog-request') {
+    postToStudio({ type: 'dk-supplier-catalog-data', products: [], message: 'The Supplier Catalog is not connected in the builder yet.' });
+  }
+});
 
 async function handleAuth(event) {
   event.preventDefault();
@@ -453,17 +588,7 @@ $('#demoLogin').addEventListener('click', () => {
 });
 $('#authForm').addEventListener('submit', handleAuth);
 $('#newStoreBtn').addEventListener('click', () => showView('editor'));
-$('#saveStoreBtn').addEventListener('click', saveStore);
-['themeSelect', 'templateSelect', 'fontSelect', 'accentColor', 'storeName'].forEach((id) => {
-  $(`#${id}`).addEventListener('input', () => {
-    state.store.theme = $('#themeSelect').value;
-    state.store.template = $('#templateSelect').value;
-    state.store.font = $('#fontSelect').value;
-    state.store.accent = $('#accentColor').value;
-    state.store.name = $('#storeName').value;
-    updatePreview();
-  });
-});
+$('#editorBackToDashboard').addEventListener('click', () => showView('dashboard'));
 $$('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
 
 if (supabaseConfig() && !window.supabase) {
@@ -474,4 +599,3 @@ if (supabaseConfig() && !window.supabase) {
 
 setUser(state.user);
 renderDashboard();
-renderEditor();
