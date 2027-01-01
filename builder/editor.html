@@ -794,8 +794,8 @@
 
       <!-- Supplier Catalog (import real supplier products into this store) -->
       <div class="control-group">
-        <div class="control-title">Supplier Catalog</div>
-        <button class="btn-mini" onclick="dkOpenSupplierCatalog()">🛒 Browse Supplier Catalog</button>
+        <div class="control-title">Mohasagor Catalog</div>
+        <button class="btn-mini" onclick="dkOpenSupplierCatalog()">🛒 Browse Mohasagor Catalog</button>
         <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:8px;">Real supplier products with pictures — one click imports them into YOUR store with your markup.</div>
       </div>
 
@@ -4285,7 +4285,7 @@ const HERO_PRESETS = [
         window.parent.postMessage({ type: 'dk-supplier-catalog-request', offset: catOffset, limit: 100, query, category, requestId }, '*');
       } catch (_) {
         catLoading = false;
-        setStatus('Could not request the Supplier Catalog.');
+        setStatus('Could not request the Mohasagor Catalog.');
       }
     }
 
@@ -4302,7 +4302,7 @@ const HERO_PRESETS = [
       ov.setAttribute('style', 'position:fixed; inset:0; z-index:99999; background:rgba(10,12,18,0.72); display:none; align-items:center; justify-content:center; padding:16px;');
       ov.innerHTML = '<div style="background:#fff; color:#1f2329; width:100%; max-width:720px; max-height:86vh; border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,0.35);">'
         + '<div style="padding:14px 16px; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">'
-        + '<strong style="font-size:15px;">🛒 Supplier Catalog</strong>'
+        + '<strong style="font-size:15px;">🛒 Mohasagor Catalog</strong>'
         + '<input id="dkCatSearch" placeholder="Search products..." style="flex:1; min-width:130px; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; font-size:13px;" />'
         + '<select id="dkCatCategory" style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; max-width:180px;"><option value="">All categories</option></select>'
         + '<button id="dkCatClose" aria-label="Close" style="border:none; background:none; font-size:20px; cursor:pointer; color:#6b7280; padding:2px 6px;">✕</button>'
@@ -4376,7 +4376,7 @@ const HERO_PRESETS = [
       const items = filteredItems();
       if (!items.length) {
         list.innerHTML = '<div style="padding:24px 8px; text-align:center; color:#6b7280; font-size:13px;">'
-          + (catLoaded ? 'No products match.' : 'Loading the Supplier Catalog…') + '</div>';
+          + (catLoaded ? 'No products match.' : 'Loading the Mohasagor Catalog…') + '</div>';
         return;
       }
       list.innerHTML = items.map((p, i) => {
@@ -4463,7 +4463,7 @@ const HERO_PRESETS = [
         renderList();
         const loadMore = document.getElementById('dkCatLoadMore');
         if (loadMore) loadMore.style.display = catHasMore ? 'inline-block' : 'none';
-        setStatus((d.message || `${catItems.length}${catTotal == null ? '' : ` of ${catTotal}`} products from suppliers`));
+        setStatus((d.message || `${catItems.length}${catTotal == null ? '' : ` of ${catTotal}`} products from Mohasagor`));
       }
       if (d.type === 'dk-catalog-import-done') {
         pendingImports = Math.max(0, pendingImports - 1);
