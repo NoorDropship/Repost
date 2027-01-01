@@ -28,12 +28,12 @@
   --backdrop-bg: rgba(0, 0, 0, 0.5);
 }
 html[data-theme="light"] {
-  --bg: #f7f3ea;
-  --card: #fffcf6;
-  --text: #171717;
-  --muted: rgba(23, 23, 23, 0.56);
-  --line: #eee6db;
-  --line-strong: #e1d7c8;
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #14161a;
+  --muted: rgba(20, 22, 26, 0.56);
+  --line: #e5e8ec;
+  --line-strong: #d3d8de;
   --accent: #ec7d43;
   --accent-hover: #f0935f;
   --accent-soft: rgba(236, 125, 67, 0.1);
@@ -46,12 +46,12 @@ html[data-theme="light"] {
   --error-soft: #fef3f2;
   --purple: #6d28d9;
   --purple-soft: #f5f3ff;
-  --panel: #f8f2e7;
-  --field: #fffcf6;
-  --shadow: 0 14px 22px -9px rgba(66, 52, 33, 0.11);
-  --topbar-bg: rgba(255, 252, 246, 0.92);
-  --hover-bg: #efe7d8;
-  --row-hover: #faf6ee;
+  --panel: #f8f9fb;
+  --field: #ffffff;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 28px -20px rgba(16, 24, 40, 0.28);
+  --topbar-bg: rgba(255, 255, 255, 0.94);
+  --hover-bg: #f0f2f5;
+  --row-hover: #f7f8fa;
   --modal-bg: rgba(15, 23, 42, 0.45);
   --backdrop-bg: rgba(23, 23, 23, 0.4);
 }
@@ -117,19 +117,20 @@ main { min-height: calc(100vh - 64px); }
 .icon-btn svg { width: 16px; height: 16px; }
 .icon-btn:hover { color: var(--text); }
 #mobileMenuBtn { display: none; }
-.shell-content { padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; margin: 0 auto; }
+.shell-content { padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; max-width: 1320px; width: 100%; margin: 0 auto; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .page-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
 .page-head p { margin: 4px 0 0; font-size: 13px; }
-.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.kpi-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-.kpi-card .kpi-label { font-size: 12.5px; color: var(--muted); }
-.kpi-card .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+/* r123: roomier 2-column KPI cards — big numbers, crisp borders, breathing space */
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.kpi-card { background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow); }
+.kpi-card .kpi-label { font-size: 12.5px; color: var(--muted); letter-spacing: 0.02em; text-transform: uppercase; font-weight: 600; }
+.kpi-card .kpi-value { font-size: 30px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi-card .kpi-delta { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--good); }
 .kpi-card .kpi-delta.neutral { color: var(--muted); }
-.kpi-card .spark { margin-top: 10px; width: 100%; height: 34px; }
+.kpi-card .spark { margin-top: 12px; width: 100%; height: 38px; }
 .shell-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.card { background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
 .card h2, .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
 .card-head .muted { font-size: 12.5px; }
@@ -199,6 +200,10 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
 .kpi-card .kpi-delta.negative { color: var(--error); }
 .kpi-card .kpi-delta.positive { color: var(--good); }
 .kpi-card .spark { display: block; }
+/* r123: glowing orange lines — chart + sparklines, both themes */
+.spark path { filter: drop-shadow(0 0 4px rgba(236, 125, 67, 0.45)); }
+.rev-line { filter: drop-shadow(0 0 5px rgba(236, 125, 67, 0.5)) drop-shadow(0 0 14px rgba(236, 125, 67, 0.22)); }
+#hoverCur { filter: drop-shadow(0 0 6px rgba(236, 125, 67, 0.55)); }
 .chart-card, .shell-grid, .revenue-chart { min-width: 0; }
 .revenue-chart svg { min-height: 220px; }
 .sync-status { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; }
