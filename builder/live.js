@@ -190,7 +190,12 @@
   function catalogQuery(db, catalogId, selection, options) {
     let query = db.from("products").select(selection, { count: "exact" }).eq("store_id", catalogId).ilike("image_url", "%mohasagor%");
     if (options.query) query = query.ilike("title", `%${String(options.query).replace(/[%_\\]/g, "\\$&")}%`);
-    if (options.category) query = query.eq("category", options.category);
+    /* r126: category chips filter by PREFIX ("Women" also matches "Women|Saree & Lehenga");
+       a category containing "|" is an exact sub-category match. */
+    if (options.category) {
+      if (String(options.category).includes("|")) query = query.eq("category", options.category);
+      else query = query.ilike("category", `${String(options.category).replace(/[%_\\]/g, "\\$&")}%`);
+    }
     return query.order("created_at", { ascending: false }).range(options.offset, options.offset + options.limit - 1);
   }
 

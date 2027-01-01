@@ -1,1 +1,1 @@
-r125-products-catalog
+r126-editor-tabs
