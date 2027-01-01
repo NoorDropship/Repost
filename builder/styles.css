@@ -121,16 +121,17 @@ main { min-height: calc(100vh - 64px); }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .page-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
 .page-head p { margin: 4px 0 0; font-size: 13px; }
-/* r123: roomier 2-column KPI cards — big numbers, crisp borders, breathing space */
-.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.kpi-card { background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow); }
-.kpi-card .kpi-label { font-size: 12.5px; color: var(--muted); letter-spacing: 0.02em; text-transform: uppercase; font-weight: 600; }
-.kpi-card .kpi-value { font-size: 30px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* r125: back to the compact 4-across KPI cards (user preference), keeping just a
+   touch more breathing space than the original — and crisp borders. */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi-card { background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.kpi-card .kpi-label { font-size: 12.5px; color: var(--muted); }
+.kpi-card .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi-card .kpi-delta { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--good); }
 .kpi-card .kpi-delta.neutral { color: var(--muted); }
-.kpi-card .spark { margin-top: 12px; width: 100%; height: 38px; }
+.kpi-card .spark { margin-top: 10px; width: 100%; height: 34px; }
 .shell-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
+.card { background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .card h2, .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
 .card-head .muted { font-size: 12.5px; }
@@ -200,10 +201,10 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
 .kpi-card .kpi-delta.negative { color: var(--error); }
 .kpi-card .kpi-delta.positive { color: var(--good); }
 .kpi-card .spark { display: block; }
-/* r123: glowing orange lines — chart + sparklines, both themes */
-.spark path { filter: drop-shadow(0 0 4px rgba(236, 125, 67, 0.45)); }
-.rev-line { filter: drop-shadow(0 0 5px rgba(236, 125, 67, 0.5)) drop-shadow(0 0 14px rgba(236, 125, 67, 0.22)); }
-#hoverCur { filter: drop-shadow(0 0 6px rgba(236, 125, 67, 0.55)); }
+/* r123/r125: glowing orange lines — chart + sparklines, both themes, clearly visible */
+.spark path { filter: drop-shadow(0 0 5px rgba(236, 125, 67, 0.55)) drop-shadow(0 0 12px rgba(236, 125, 67, 0.25)); }
+.rev-line { filter: drop-shadow(0 0 6px rgba(236, 125, 67, 0.6)) drop-shadow(0 0 16px rgba(236, 125, 67, 0.3)); }
+#hoverCur { filter: drop-shadow(0 0 6px rgba(236, 125, 67, 0.6)); }
 .chart-card, .shell-grid, .revenue-chart { min-width: 0; }
 .revenue-chart svg { min-height: 220px; }
 .sync-status { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; }
@@ -233,6 +234,20 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
 .ticket-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 13px; }
 .product-supplier { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
 .order-supplier { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+/* r125: dashboard catalog — right inside the Products panel */
+.products-stack { display: flex; flex-direction: column; gap: 20px; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.catalog-item { margin: 0; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--field); }
+.catalog-thumb { width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; background: var(--hover-bg); display: grid; place-items: center; }
+.catalog-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.catalog-title { font-size: 12.5px; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
+.catalog-price { font-size: 13px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.catalog-item .catalog-import { padding: 7px 10px; font-size: 12.5px; border-radius: 8px; }
+.catalog-foot { display: flex; justify-content: center; padding-top: 14px; }
+.status-filters button[data-status="processing"].active,
+.status-filters button[data-status="delivered"].active,
+.status-filters button[data-status="returned"].active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
 @media (max-width: 1100px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

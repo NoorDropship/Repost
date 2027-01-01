@@ -134,15 +134,9 @@
                   <div class="title-row"><h2>Orders</h2><span class="count" id="orderCount"></span></div>
                   <div class="status-filters" role="group" aria-label="Filter by status">
                     <button data-status="all" class="active">All</button>
-                    <button data-status="pending">Pending</button>
-                    <button data-status="paid">Paid</button>
                     <button data-status="processing">Processing</button>
-                    <button data-status="packed">Packed</button>
-                    <button data-status="shipped">Shipped</button>
                     <button data-status="delivered">Delivered</button>
-                    <button data-status="refunded">Refunded</button>
                     <button data-status="returned">Returned</button>
-                    <button data-status="failed">Failed</button>
                   </div>
                 </div>
                 <div class="table-wrap">
@@ -155,21 +149,21 @@
             </section>
 
             <section data-panel-page="products" class="hidden">
-              <div class="panel-grid">
+              <div class="products-stack">
                 <section class="card">
-                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><button type="button" id="openSupplierCatalog" class="btn-secondary">Mohasagor catalog</button></div>
-                  <div id="productList" class="muted"></div>
+                  <div class="card-head">
+                    <div class="title-row"><h2>Mohasagor catalog</h2><span class="count" id="catalogCount"></span></div>
+                    <label class="search-box">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input id="catalogSearch" placeholder="Search catalog" aria-label="Search catalog">
+                    </label>
+                  </div>
+                  <div id="supplierCatalog" class="catalog-grid muted"></div>
+                  <div class="catalog-foot"><button type="button" id="catalogMore" class="btn-secondary hidden">Load more</button></div>
                 </section>
                 <section class="card">
-                  <div class="card-head"><h2>Import product</h2></div>
-                  <form id="productForm" class="panel-form">
-                    <label>Title <input id="productTitle" required></label>
-                    <label>Price (BDT) <input id="productPrice" type="number" min="0" required></label>
-                    <label>Category <input id="productCategory"></label>
-                    <label>Image URL <input id="productImage" type="url"></label>
-                    <label>Description <textarea id="productDescription" rows="3"></textarea></label>
-                    <button type="submit" class="primary">Import product</button>
-                  </form>
+                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><button type="button" id="openSupplierCatalog" class="btn-secondary">Open in editor</button></div>
+                  <div id="productList" class="muted"></div>
                 </section>
               </div>
             </section>
