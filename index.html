@@ -996,6 +996,21 @@ body.prisma-home .hero.prisma-hero::before{display:none}
 @media(min-width:1536px){.prisma-hero-title h1{font-size:16vw}}
 @media(prefers-reduced-motion:reduce){.prisma-word,.prisma-hero-copy p,.prisma-cta{opacity:1;transform:none;animation:none}}
 </style>
+<style id="ground-parallax-styles">
+.ground-parallax{position:relative;height:300vh;background:#05070a}
+.ground-parallax-sticky{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:#05070a}
+.ground-parallax-layer{position:absolute;inset:-20% 0;pointer-events:none;will-change:transform}
+.ground-parallax-layer img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 62%}
+.ground-parallax-sky{z-index:1}
+.ground-parallax-mountain{z-index:2}
+.ground-parallax-title{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;will-change:transform,opacity}
+.ground-parallax-title h2{margin:0;color:#E1E0CC;font-size:clamp(64px,18vw,280px);font-weight:500;line-height:.85;letter-spacing:-.07em}
+.ground-parallax-person{z-index:4}
+.ground-parallax-dark{position:absolute;inset:0;z-index:5;background:#05070a;opacity:0;pointer-events:none}
+.ground-parallax-hint{position:absolute;left:50%;bottom:7%;z-index:6;transform:translateX(-50%);margin:0;color:rgba(225,224,204,.75);font-size:11px;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+@media(max-width:700px){.ground-parallax{height:240vh}.ground-parallax-title h2{font-size:22vw}.ground-parallax-layer img{object-position:center 65%}}
+@media(prefers-reduced-motion:reduce){.ground-parallax{height:100svh}.ground-parallax-sticky{position:relative}.ground-parallax-hint{display:none}}
+</style>
 </head>
 <body class="prisma-home" data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
@@ -1072,6 +1087,67 @@ body.prisma-home .hero.prisma-hero::before{display:none}
     </div>
   </div>
 </section>
+
+<!-- ============================================================ ground parallax -->
+<section class="ground-parallax" id="ground-parallax" aria-label="Parallax ground scroll">
+  <div class="ground-parallax-sticky">
+    <div class="ground-parallax-layer ground-parallax-sky" aria-hidden="true"><img src="assets/parallax/sky.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="ground-parallax-layer ground-parallax-mountain" aria-hidden="true"><img src="assets/parallax/mountain.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="ground-parallax-title" aria-hidden="true"><h2>Parallax</h2></div>
+    <div class="ground-parallax-layer ground-parallax-person" aria-hidden="true"><img src="assets/parallax/person.webp" alt="" loading="eager" decoding="async"></div>
+    <div class="ground-parallax-dark" aria-hidden="true"></div>
+    <p class="ground-parallax-hint">Scroll through the ground</p>
+  </div>
+</section>
+<script>
+(() => {
+  const section = document.getElementById('ground-parallax');
+  if (!section) return;
+  const layers = [
+    { el: section.querySelector('.ground-parallax-sky'), from: -5, to: 10 },
+    { el: section.querySelector('.ground-parallax-mountain'), from: 0, to: 25 },
+    { el: section.querySelector('.ground-parallax-title'), from: 0, to: 32 },
+    { el: section.querySelector('.ground-parallax-person'), from: 5, to: 40 }
+  ];
+  const dark = section.querySelector('.ground-parallax-dark');
+  const hint = section.querySelector('.ground-parallax-hint');
+  const title = section.querySelector('.ground-parallax-title');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let target = 0;
+  let current = 0;
+  let frame = null;
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const render = () => {
+    layers.forEach(layer => {
+      if (!layer.el) return;
+      const y = layer.from + (layer.to - layer.from) * current;
+      layer.el.style.transform = `translate3d(0,${y.toFixed(3)}%,0)`;
+    });
+    if (dark) dark.style.opacity = (Math.pow(current, 1.35) * 0.88).toFixed(3);
+    if (hint) hint.style.opacity = Math.max(0, 1 - current * 2.4).toFixed(3);
+    if (title) title.style.opacity = Math.max(0, 1 - current * 1.15).toFixed(3);
+  };
+  const tick = () => {
+    current += (target - current) * 0.12;
+    if (Math.abs(target - current) < 0.001) current = target;
+    render();
+    frame = current === target ? null : requestAnimationFrame(tick);
+  };
+  const measure = () => {
+    const max = section.offsetHeight - innerHeight;
+    target = max > 0 ? clamp(-section.getBoundingClientRect().top / max) : 0;
+    if (reduce) {
+      current = target;
+      render();
+      return;
+    }
+    if (frame === null) frame = requestAnimationFrame(tick);
+  };
+  addEventListener('scroll', measure, { passive: true });
+  addEventListener('resize', measure);
+  measure();
+})();
+</script>
 
 <!-- ============================================================ chapter I -->
 <section class="sec" id="pathways" data-cam="2">
