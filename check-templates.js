@@ -51,7 +51,14 @@ const RAIL_PRODUCTS = RAIL_COLORS.map((color, i) => {
 
   const results = {};
   for (const id of ['shader-hero', 'rail-gallery']) {
-    await page.click('.tpl-card[data-tpl="' + id + '"]');
+    const sel = '.tpl-card[data-tpl="' + id + '"]';
+    try {
+      await page.click(sel, { timeout: 10000 });
+    } catch (e) {
+      console.log('CLICK-FALLBACK ' + id + ': ' + e.message.slice(0, 160));
+      await page.screenshot({ path: path.join(SHOTS, 'clickfail-' + id + '.png'), fullPage: true });
+      await page.click(sel, { timeout: 10000, force: true });
+    }
     await page.waitForTimeout(4000);
     results[id] = await page.evaluate(async (tplId) => {
       const canvas = document.getElementById('storeCanvas');
