@@ -965,6 +965,8 @@ body.prisma-home .nav{display:none!important}
 body.prisma-home #gl,body.prisma-home #vignette,body.prisma-home #grain{display:none!important}
 body.prisma-home .hero.prisma-hero{position:relative;min-height:100svh;padding:0;display:block}
 body.prisma-home .hero.prisma-hero::before{display:none}
+body.prisma-home .prisma-hero-video{position:fixed;inset:0;z-index:-1}
+body.prisma-home .hero.prisma-hero .prisma-hero-frame{background:transparent}
 .prisma-hero-frame{position:relative;height:100svh;width:100%;overflow:hidden;background:#05070a;isolation:isolate}
 .prisma-hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .prisma-noise{position:absolute;inset:0;pointer-events:none;opacity:.7;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
@@ -1000,6 +1002,10 @@ body.prisma-home .hero.prisma-hero::before{display:none}
 <body class="prisma-home" data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
 
+<video class="prisma-hero-video" poster="prisma-hero.jpg" autoPlay loop muted playsInline preload="auto" aria-hidden="true">
+  <source src="prisma-hero.webm" type="video/webm">
+  <source src="prisma-hero.mp4" type="video/mp4">
+</video>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="vignette"></div>
 <div id="grain"></div>
@@ -1035,10 +1041,6 @@ body.prisma-home .hero.prisma-hero::before{display:none}
 <!-- ============================================================ hero -->
 <section class="hero prisma-hero" id="hero" data-cam="0">
   <div class="prisma-hero-frame">
-    <video class="prisma-hero-video" poster="prisma-hero.jpg" autoPlay loop muted playsInline preload="auto" aria-hidden="true">
-      <source src="prisma-hero.webm" type="video/webm">
-      <source src="prisma-hero.mp4" type="video/mp4">
-    </video>
     <div class="prisma-noise" aria-hidden="true"></div>
     <div class="prisma-gradient" aria-hidden="true"></div>
 
