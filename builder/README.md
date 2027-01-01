@@ -2,6 +2,14 @@
 
 Multi-tenant store builder UI with an Isaiah-style dashboard, store editor, themes, templates, fonts, and Supabase backup tooling.
 
+## Store editor
+
+The Store Editor view embeds the classic Dokkanio Ecommerce Studio (`editor.html`, recovered from the old app in `404.html`) in a full-screen iframe. After login the editor opens; the dashboard is one click away via the back button or the studio's exit action.
+
+`app.js` bridges `postMessage` between the studio and the builder: store context, product catalog, store slug, save-preview, product description updates, catalog import and exit all sync with the builder state. The dashboard sidebar shows the current store name and slug. Extended editor data (slug, store meta, products) is kept in `localStorage`; Supabase sync covers the `builder_stores` fields (name, theme, template, font, accent). The Supplier Catalog is not connected in the builder yet.
+
+The whole dashboard uses a dark theme (`styles.css`).
+
 ## Run locally
 
 Open `builder/index.html` in a browser. Demo mode uses local storage and sample data.

@@ -153,20 +153,9 @@
     </section>
 
     <section id="editor" class="view">
-      <div class="editor-layout">
-        <div class="editor-panel card">
-          <h2>Store Editor</h2>
-          <label>Theme <select id="themeSelect"></select></label>
-          <label>Template <select id="templateSelect"></select></label>
-          <label>Font <select id="fontSelect"></select></label>
-          <label>Accent <input id="accentColor" type="color" value="#6758df"></label>
-          <label>Store name <input id="storeName" type="text" value="My Dokkanio Store"></label>
-          <button id="saveStoreBtn" class="primary">Save store</button>
-          <p id="saveNote" class="muted"></p>
-        </div>
-        <div class="editor-preview card">
-          <div id="storePreview" class="store-preview"></div>
-        </div>
+      <div class="editor-stage">
+        <button id="editorBackToDashboard" type="button" class="editor-back-btn">← Dashboard</button>
+        <iframe id="storeEditorFrame" title="Dokkanio Ecommerce Studio" src="editor.html"></iframe>
       </div>
     </section>
 
