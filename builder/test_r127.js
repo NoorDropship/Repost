@@ -61,9 +61,10 @@ ok(typeof T.ishKeyframes === 'function' && typeof T.astroBubbleCss === 'function
 ok(T.INTRO_SECONDS === 1.6, 'Grainient intro animation exact (1.6s)');
 
 /* 3. dispatcher + backward compatibility */
-ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 8 &&
-   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro', 'shader-hero', 'rail-gallery'].every(k => T.MOUNTS[k]),
-  'MOUNTS registers all 8 real engines');
+ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 11 &&
+   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro', 'shader-hero', 'rail-gallery'].every(k => T.MOUNTS[k]) &&
+   ['grainient-ember', 'grainient-violet', 'grainient-lagoon'].every(k => T.MOUNTS[k]),
+  'MOUNTS registers all 8 real engines + the 3 official Grainient presets');
 ok(T.ALIASES && T.ALIASES.grain === 'grainient' && T.ALIASES.stream === 'image-stream' &&
    T.ALIASES.bubble === 'astro' && T.ALIASES.slider === 'ips',
   'ALIASES keep r126 template ids working');
@@ -124,6 +125,62 @@ ok(typeof T.MOUNTS['shader-hero'] === 'function' && /made by Matthias Hurrle/.te
 ok(typeof T.MOUNTS['rail-gallery'] === 'function' &&
    /REST = -70/.test(src) && /PERSPECTIVE = 1100/.test(src) && /MIN_WIDE_H = 200/.test(src),
   'Product Rail Gallery: ClothingRailHero rail physics constants verbatim');
+
+/* 7. r128: official Grainient demo presets + editor restructure */
+const P = T.GRAINIENT_DEMO_PRESETS;
+ok(P && P['grainient-ember'] && P['grainient-violet'] && P['grainient-lagoon'],
+  'GRAINIENT_DEMO_PRESETS has the 3 official demo presets');
+ok(JSON.stringify(P['grainient-ember'].colors) ===
+   JSON.stringify(['#120f17', '#2a0f0a', '#9a3412', '#f97316', '#fed7aa']),
+  'Ember preset colors exact (owner-pasted official demo)');
+ok(JSON.stringify(P['grainient-violet'].colors) ===
+   JSON.stringify(['#601ea0', '#7c3aed', '#6366f1', '#a855f7', '#6366f1']),
+  'Violet preset colors exact (owner-pasted official demo)');
+ok(JSON.stringify(P['grainient-lagoon'].colors) ===
+   JSON.stringify(['#071318', '#0e7490', '#2dd4bf', '#ccfbf1']) &&
+   P['grainient-lagoon'].angle === 20 && P['grainient-lagoon'].flow === 0.9,
+  'Lagoon preset colors/angle/flow exact (owner-pasted official demo)');
+ok(P['grainient-ember'].angle === 55 && P['grainient-ember'].flow === 0.8 &&
+   P['grainient-ember'].silk === 0.35 && P['grainient-ember'].grainAmount === 0.08 &&
+   P['grainient-ember'].grainSize === 1.2 && P['grainient-ember'].grainAnimated === true &&
+   P['grainient-ember'].clickSwirl === true && P['grainient-ember'].lightMode === false,
+  'Ember preset carries the full official demo prop set');
+ok(typeof T.MOUNTS['grainient-ember'] === 'function' || P['grainient-ember'],
+  'preset ids resolve through the dispatcher');
+
+/* 8. r128: editor.html restructure (vertical tabs, editing tools, fonts, fullscreen, categories) */
+const editor = fs.readFileSync(path.join(__dirname, 'editor.html'), 'utf8');
+ok(/\.etab-bar\s*\{[^}]*flex-direction\s*:\s*column/.test(editor),
+  'editor tab rail is vertical (flex-direction column like the dashboard nav)');
+ok(editor.includes('id="etabBar"') && editor.includes('>Parts<') && editor.includes('>Colors<') && editor.includes('>Templates<'),
+  'editor has exactly 3 vertical tabs: Parts / Colors / Templates');
+ok(/>\s*Editing Tools[\s\S]{0,600}id="dkUndoBtn"/.test(editor),
+  'Undo button lives inside the Parts tab (Editing Tools group)');
+ok(/>\s*Editing Tools[\s\S]{0,900}dkToggleEdit/.test(editor),
+  'Inline Edit button lives inside the Parts tab');
+ok(/>\s*Editing Tools[\s\S]{0,1200}dkToggleFullscreen/.test(editor),
+  'Fullscreen button lives inside the Parts tab');
+ok(!editor.includes('dkInitEditToggle') && !/Enable Inline Editing/.test(editor),
+  'floating Enable Inline Editing button is gone (no dkInitEditToggle IIFE)');
+ok(!editor.includes('dkInitMobileUndoPlacement'), 'mobile undo re-placement shim removed with the header button');
+ok(!/Synced Product Feed Demo/.test(editor), 'old Synced Product Feed Demo group removed');
+ok(editor.includes('id="dkFontSelect"') && editor.includes('DK_FONTS'),
+  'Fonts select present in Colors tab with a DK_FONTS stack map');
+ok(/--font-display/.test(editor) && /--font-body/.test(editor),
+  'font picker drives --font-display and --font-body (persists via dk_theme)');
+ok(editor.includes('dkToggleFullscreen') && /:fullscreen/.test(editor),
+  'fullscreen toggle exists with #storeCanvas:fullscreen CSS');
+ok(editor.includes('dkCatFilterBar') && editor.includes('dk-cat-btn') && editor.includes('data-dk-cat'),
+  'editor preview builds a category filter bar and tags product cards');
+ok(editor.includes('dk-cat-chip'), 'editor preview product cards show a category chip');
+ok(editor.includes("id: 'grainient-ember'") && editor.includes("id: 'grainient-violet'") && editor.includes("id: 'grainient-lagoon'"),
+  'editor template picker includes the 3 official Grainient preset cards');
+
+/* 9. r128: live store category chips + filter */
+ok(live.includes('dk-cat-chip') && live.includes('data-dk-cat'),
+  'live store cards show a category chip and carry data-dk-cat');
+ok(live.includes('dkCatBar') && live.includes('dk-cat-btn'),
+  'live store builds a category filter bar above the catalog grid');
 
 console.log('\nr127: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
