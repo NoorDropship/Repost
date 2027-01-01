@@ -82,7 +82,13 @@
             <div class="page-head">
               <div>
                 <h1 id="pageTitle">Overview</h1>
-                <p class="muted" id="pageSubtitle">Your store at a glance</p>
+                <p class="muted" id="pageSubtitle">Last 30 days · compared with the previous period</p>
+              </div>
+              <div class="range-control" id="rangeControl" role="group" aria-label="Date range">
+                <button data-range="7d">7D</button>
+                <button data-range="30d" class="active">30D</button>
+                <button data-range="90d">90D</button>
+                <button data-range="12m">12M</button>
               </div>
             </div>
 
@@ -90,13 +96,33 @@
               <section aria-label="Key metrics" class="kpi-grid" id="kpiGrid"></section>
               <div class="shell-grid">
                 <section class="card chart-card">
-                  <div class="card-head"><h2>Revenue</h2><span class="muted" id="chartTotal"></span></div>
+                  <div class="card-head">
+                    <div class="title-row"><h2>Revenue</h2><span class="muted" id="chartTotal"></span></div>
+                    <div class="range-control" id="chartView" role="group" aria-label="Chart view">
+                      <button data-chart-view="chart" class="active">Chart</button>
+                      <button data-chart-view="table">Table</button>
+                    </div>
+                  </div>
                   <div id="revenueChart" class="revenue-chart"></div>
+                  <div id="revenueTable" class="hidden">
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>Period</th><th>This period</th><th>Prior</th></tr></thead>
+                        <tbody id="revenueTableBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div id="chartTooltip" class="chart-tooltip hidden"></div>
                 </section>
               </div>
               <section class="card">
                 <div class="card-head"><div class="title-row"><h2>Recent orders</h2><span class="count" id="recentCount"></span></div></div>
-                <div id="recentOrders" class="muted"></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Channel</th><th>Date</th><th class="num">Amount</th></tr></thead>
+                    <tbody id="recentOrdersBody"></tbody>
+                  </table>
+                </div>
               </section>
             </section>
 

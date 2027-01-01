@@ -40,6 +40,16 @@ const state = {
   panel: "overview"
 };
 
+const rangeState = { range: "30d" };
+let chartView = "chart";
+const RANGE_LONG = { "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", "12m": "Last 12 months" };
+const RANGE_CONF = {
+  "7d": { count: 7, unit: "day" },
+  "30d": { count: 30, unit: "day" },
+  "90d": { count: 13, unit: "week" },
+  "12m": { count: 12, unit: "month" }
+};
+
 function dataKey() {
   return `dk-builder-data-${(state.user && state.user.id) || "guest"}`;
 }
@@ -102,7 +112,8 @@ function showPanel(name) {
   const meta = PANEL_META[name] || PANEL_META.overview;
   $("#pageTitle").textContent = meta.title;
   $("#crumbCurrent").textContent = meta.title;
-  $("#pageSubtitle").textContent = meta.subtitle;
+  $("#pageSubtitle").textContent = name === "overview" ? `${RANGE_LONG[rangeState.range]} · compared with the previous period` : meta.subtitle;
+  $("#rangeControl").classList.toggle("hidden", name !== "overview");
   $("#shell").classList.remove("drawer-open");
   $("#sideBackdrop").classList.add("hidden");
   renderPanel(name);
@@ -127,65 +138,164 @@ function showView(name) {
   if (name === "editor") syncStudio();
 }
 
+function sparklinePath(values, w = 100, h = 34) {
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const range = max - min || 1;
+  return values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h - 4) - 2;
+    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+}
+
 function renderKpis() {
-  const orders = state.data.orders;
-  const revenue = orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
-  const openTickets = state.data.tickets.filter((t) => t.status !== "closed").length;
+  const revenue = state.data.orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
   const kpis = [
     { label: "Net revenue", value: bdt(revenue) },
-    { label: "Orders", value: String(orders.length) },
-    { label: "Products", value: String((state.store.products || []).length) },
-    { label: "Open tickets", value: String(openTickets) }
+    { label: "Active customers", value: "0" },
+    { label: "Conversion", value: "0.00%" },
+    { label: "Churn", value: "0.00%" }
   ];
-  $("#kpiGrid").innerHTML = kpis.map((kpi) => `<div class="kpi-card"><div class="kpi-label">${kpi.label}</div><div class="kpi-value">${kpi.value}</div></div>`).join("");
+  $("#kpiGrid").innerHTML = kpis.map((kpi) => `<div class="kpi-card">
+      <div class="kpi-label">${kpi.label}</div>
+      <div class="kpi-value">${kpi.value}</div>
+      <div class="kpi-delta">▲ 0.0%</div>
+      <svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none"><path d="${sparklinePath(Array(14).fill(0))}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>
+    </div>`).join("");
+}
+
+function compactNumber(value) {
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
+
+function buildSeries(range) {
+  const conf = RANGE_CONF[range];
+  const now = Date.now();
+  const DAY = 86400000;
+  const buckets = [];
+  for (let i = 0; i < conf.count; i += 1) {
+    let start;
+    if (conf.unit === "month") {
+      const d = new Date(now);
+      d.setUTCDate(1);
+      d.setUTCMonth(d.getUTCMonth() - (conf.count - 1 - i));
+      start = d.getTime();
+    } else {
+      const step = conf.unit === "week" ? 7 : 1;
+      start = now - (conf.count - 1 - i) * step * DAY;
+    }
+    const d = new Date(start);
+    const month = MONTHS[d.getUTCMonth()];
+    const label = conf.unit === "month" ? `${month} ${d.getUTCFullYear()}` : conf.unit === "week" ? `Week of ${month} ${d.getUTCDate()}` : `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    const tick = conf.unit === "month" ? month : `${month} ${d.getUTCDate()}`;
+    buckets.push({ start, label, tick, current: 0, previous: 0 });
+  }
+  state.data.orders.filter((o) => o.status === "paid").forEach((o) => {
+    const t = new Date(o.date).getTime();
+    if (Number.isNaN(t)) return;
+    for (let i = buckets.length - 1; i >= 0; i -= 1) {
+      if (t >= buckets[i].start) {
+        buckets[i].current += Number(o.amount) || 0;
+        break;
+      }
+    }
+  });
+  return buckets;
 }
 
 function renderRevenueChart() {
-  const orders = state.data.orders.filter((o) => o.status === "paid");
-  const total = orders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  const points = buildSeries(rangeState.range);
+  const total = points.reduce((sum, p) => sum + p.current, 0);
   $("#chartTotal").textContent = bdt(total);
-  if (!orders.length) {
-    $("#revenueChart").innerHTML = '<p class="muted">No orders yet — your revenue will appear here.</p>';
-    return;
-  }
-  const byDate = {};
-  orders.forEach((o) => {
-    const day = o.date || "unknown";
-    byDate[day] = (byDate[day] || 0) + (Number(o.amount) || 0);
-  });
-  const entries = Object.entries(byDate).sort((a, b) => a[0].localeCompare(b[0]));
-  const max = Math.max(...entries.map(([, value]) => value)) || 1;
+  $("#revenueTableBody").innerHTML = points.map((p) => `<tr><th scope="row">${p.label}</th><td>${bdt(p.current)}</td><td>${bdt(p.previous)}</td></tr>`).join("");
+
   const W = 640;
-  const H = 220;
+  const H = 240;
   const PAD = { top: 16, right: 12, bottom: 28, left: 52 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
-  const slot = innerW / entries.length;
-  const barW = Math.min(48, slot * 0.6);
-  let bars = "";
+  const maxV = Math.max(...points.map((p) => Math.max(p.current, p.previous))) * 1.1 || 1;
+  const x = (i) => PAD.left + (points.length === 1 ? innerW / 2 : (i * innerW) / (points.length - 1));
+  const y = (v) => PAD.top + innerH - (v / maxV) * innerH;
+  const linePath = (key) => points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+  const areaPath = `${linePath("current")} L${x(points.length - 1).toFixed(1)},${(PAD.top + innerH).toFixed(1)} L${x(0).toFixed(1)},${(PAD.top + innerH).toFixed(1)} Z`;
+  let grid = "";
+  for (let t = 0; t <= 4; t += 1) {
+    const v = (maxV / 4) * t;
+    const yy = y(v);
+    grid += `<line x1="${PAD.left}" x2="${W - PAD.right}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${t === 0 ? "" : 'stroke-dasharray="2 4"'}/>`;
+    grid += `<text x="${PAD.left - 8}" y="${yy}" dy="0.32em" text-anchor="end" class="axis-text">${compactNumber(v)}</text>`;
+  }
+  const labelEvery = Math.max(1, Math.ceil(points.length / 6));
   let labels = "";
-  entries.forEach(([day, value], i) => {
-    const x = PAD.left + slot * i + (slot - barW) / 2;
-    const h = (value / max) * innerH;
-    const y = PAD.top + innerH - h;
-    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="4" fill="var(--accent)"/>`;
-    labels += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="axis-text">${day}</text>`;
+  points.forEach((p, i) => {
+    const last = points.length - 1;
+    const show = i === last || (i % labelEvery === 0 && last - i >= labelEvery * 0.7);
+    if (!show) return;
+    labels += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === last ? "end" : "middle"}" class="axis-text">${p.tick}</text>`;
   });
-  $("#revenueChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue chart">${bars}${labels}</svg>`;
+  $("#revenueChart").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue chart" id="revenueSvg">
+      <defs><linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${grid}
+      ${labels}
+      <path d="${linePath("previous")}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <path d="${areaPath}" fill="url(#revGrad)"/>
+      <path d="${linePath("current")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <g id="chartHover" class="hidden">
+        <line id="hoverLine" y1="${PAD.top}" y2="${PAD.top + innerH}" stroke="var(--line-strong)"/>
+        <circle id="hoverPrev" r="3.5" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>
+        <circle id="hoverCur" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>
+      </g>
+    </svg>`;
+  const svg = $("#revenueSvg");
+  const tooltip = $("#chartTooltip");
+  const hover = $("#chartHover");
+  svg.addEventListener("mousemove", (event) => {
+    const rect = svg.getBoundingClientRect();
+    const scale = W / rect.width;
+    const px = (event.clientX - rect.left) * scale;
+    let idx = Math.round(((px - PAD.left) / innerW) * (points.length - 1));
+    idx = Math.max(0, Math.min(points.length - 1, idx));
+    const p = points[idx];
+    hover.classList.remove("hidden");
+    $("#hoverLine").setAttribute("x1", x(idx));
+    $("#hoverLine").setAttribute("x2", x(idx));
+    $("#hoverPrev").setAttribute("cx", x(idx));
+    $("#hoverPrev").setAttribute("cy", y(p.previous));
+    $("#hoverCur").setAttribute("cx", x(idx));
+    $("#hoverCur").setAttribute("cy", y(p.current));
+    tooltip.classList.remove("hidden");
+    tooltip.innerHTML = `<b>${p.label}</b><br>${bdt(p.current)} · prior ${bdt(p.previous)}`;
+    tooltip.style.left = `${x(idx) / scale + 12}px`;
+  });
+  svg.addEventListener("mouseleave", () => {
+    hover.classList.add("hidden");
+    tooltip.classList.add("hidden");
+  });
+}
+
+function applyChartView() {
+  $("#revenueChart").classList.toggle("hidden", chartView !== "chart");
+  $("#revenueTable").classList.toggle("hidden", chartView !== "table");
+  $$("#chartView button").forEach((b) => b.classList.toggle("active", b.dataset.chartView === chartView));
 }
 
 function renderRecentOrders() {
-  const orders = state.data.orders.slice(-5).reverse();
+  const orders = state.data.orders.slice(-6).reverse();
   $("#recentCount").textContent = state.data.orders.length;
-  $("#recentOrders").innerHTML = orders.length
-    ? `<ul class="channel-list">${orders.map((o) => `<li class="ch-row"><b>${o.customer || o.id}</b><span>${bdt(o.amount)} · ${o.status || ""}</span></li>`).join("")}</ul>`
-    : "No orders yet.";
+  $("#recentOrdersBody").innerHTML = orders.length ? orders.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
 }
 
 function renderOverview() {
   renderKpis();
   renderRevenueChart();
   renderRecentOrders();
+  applyChartView();
 }
 
 const orderState = { query: "", status: "all" };
@@ -196,18 +306,21 @@ function filteredOrders() {
     (!q || String(o.customer || "").toLowerCase().includes(q) || String(o.id).toLowerCase().includes(q) || String(o.email || "").toLowerCase().includes(q)));
 }
 
+function orderRow(o) {
+  return `<tr>
+    <td>${o.id}</td>
+    <td><span class="cust"><b>${o.customer || ""}</b><span>${o.email || ""}</span></span></td>
+    <td><span class="status-pill ${o.status}">${o.status ? o.status[0].toUpperCase() + o.status.slice(1) : ""}</span></td>
+    <td>${o.channel || ""}</td>
+    <td>${o.date ? orderDate(o.date) : ""}</td>
+    <td class="num amount ${o.status === "refunded" ? "refunded" : ""}">${bdt(o.amount)}</td>
+  </tr>`;
+}
+
 function renderOrders() {
   const rows = filteredOrders();
   $("#orderCount").textContent = rows.length;
-  $("#ordersBody").innerHTML = rows.length ? rows.map((o) => `
-    <tr>
-      <td>${o.id}</td>
-      <td><span class="cust"><b>${o.customer || ""}</b><span>${o.email || ""}</span></span></td>
-      <td><span class="status-pill ${o.status}">${o.status ? o.status[0].toUpperCase() + o.status.slice(1) : ""}</span></td>
-      <td>${o.channel || ""}</td>
-      <td>${o.date ? orderDate(o.date) : ""}</td>
-      <td class="num amount ${o.status === "refunded" ? "refunded" : ""}">${bdt(o.amount)}</td>
-    </tr>`).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
+  $("#ordersBody").innerHTML = rows.length ? rows.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
 }
 
 function renderProducts() {
@@ -491,6 +604,18 @@ $$(".status-filters button").forEach((btn) => btn.addEventListener("click", () =
   $$(".status-filters button").forEach((b) => b.classList.toggle("active", b === btn));
   orderState.status = btn.dataset.status;
   renderOrders();
+}));
+
+$$("#rangeControl button").forEach((btn) => btn.addEventListener("click", () => {
+  $$("#rangeControl button").forEach((b) => b.classList.toggle("active", b === btn));
+  rangeState.range = btn.dataset.range;
+  $("#pageSubtitle").textContent = `${RANGE_LONG[rangeState.range]} · compared with the previous period`;
+  renderOverview();
+}));
+
+$$("#chartView button").forEach((btn) => btn.addEventListener("click", () => {
+  chartView = btn.dataset.chartView;
+  applyChartView();
 }));
 
 $("#exportBtn").addEventListener("click", () => {
