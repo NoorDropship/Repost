@@ -25,9 +25,12 @@
    Picker aesthetic            — Reading Morph Card (same repo) exact .rmc-* visual CSS
                                  (radius 22px, shadow, Geist, #e2763f) applied to template cards.
 
-   NOT included (their authors hide the source behind a free 21st.dev login):
-   - Product Rail Gallery (dhxwhy)      — locked card in the picker
-   - Animated Shader Hero (ravikatiyar162) — locked card in the picker
+   7. Animated Shader Hero    — 21st.dev @ravikatiyar162 (source supplied verbatim
+                                 by the owner; GLSL by Matthias Hurrle, kept verbatim;
+                                 canvas sizes to the hero box — documented deviation)
+   8. Product Rail Gallery    — the owner pasted the component's real source
+                                 (ClothingRailHero); rail spring physics ported
+                                 verbatim in photo mode (see function header)
    ============================================================================ */
 (function () {
   'use strict';
@@ -1826,6 +1829,687 @@ void main(){
   }
 
   /* ==================================================================== *
+   *  7. ANIMATED SHADER HERO — @ravikatiyar162, 21st.dev                *
+   *     Source supplied verbatim by the owner (the author's own paste).  *
+   *     WebGLRenderer + PointerHandler + defaultShaderSource (the GLSL   *
+   *     is Matthias Hurrle's "strange new worlds" shader, verbatim).     *
+   *     Documented deviation: canvas sizes to the hero box instead of    *
+   *     window.innerWidth/innerHeight (the rest is 1:1).                 *
+   * ==================================================================== */
+  function mountShaderHero(host, opts) {
+    var layer = engineLayer(host, 'shader-hero', true);
+    var canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;background:#000;touch-action:none;';
+    layer.appendChild(canvas);
+
+    var vertexSrc = '#version 300 es\nprecision highp float;\nin vec4 position;\nvoid main(){gl_Position=position;}';
+    var vertices = [-1, 1, -1, -1, 1, 1, 1, -1];
+
+    var defaultShaderSource = [
+'#version 300 es',
+'/*********',
+'* made by Matthias Hurrle (@atzedent)',
+'*',
+'*\tTo explore strange new worlds, to seek out new life',
+'*\tand new civilizations, to boldly go where no man has',
+'*\tgone before.',
+'*/',
+'precision highp float;',
+'out vec4 O;',
+'uniform vec2 resolution;',
+'uniform float time;',
+'#define FC gl_FragCoord.xy',
+'#define T time',
+'#define R resolution',
+'#define MN min(R.x,R.y)',
+'float rnd(vec2 p) {',
+'  p=fract(p*vec2(12.9898,78.233));',
+'  p+=dot(p,p+34.56);',
+'  return fract(p.x*p.y);',
+'}',
+'float noise(in vec2 p) {',
+'  vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f);',
+'  float',
+'  a=rnd(i),',
+'  b=rnd(i+vec2(1,0)),',
+'  c=rnd(i+vec2(0,1)),',
+'  d=rnd(i+1.);',
+'  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);',
+'}',
+'float fbm(vec2 p) {',
+'  float t=.0, a=1.; mat2 m=mat2(1.,-.5,.2,1.2);',
+'  for (int i=0; i<5; i++) {',
+'    t+=a*noise(p);',
+'    p*=2.*m;',
+'    a*=.5;',
+'  }',
+'  return t;',
+'}',
+'float clouds(vec2 p) {',
+'\tfloat d=1., t=.0;',
+'\tfor (float i=.0; i<3.; i++) {',
+'\t\tfloat a=d*fbm(i*10.+p.x*.2+.2*(1.+i)*p.y+d+i*i+p);',
+'\t\tt=mix(t,d,a);',
+'\t\td=a;',
+'\t\tp*=2./(i+1.);',
+'\t}',
+'\treturn t;',
+'}',
+'void main(void) {',
+'\tvec2 uv=(FC-.5*R)/MN,st=uv*vec2(2,1);',
+'\tvec3 col=vec3(0);',
+'\tfloat bg=clouds(vec2(st.x+T*.5,-st.y));',
+'\tuv*=1.-.3*(sin(T*.2)*.5+.5);',
+'\tfor (float i=1.; i<12.; i++) {',
+'\t\tuv+=.1*cos(i*vec2(.1+.01*i, .8)+i*i+T*.5+.1*uv.x);',
+'\t\tvec2 p=uv;',
+'\t\tfloat d=length(p);',
+'\t\tcol+=.00125/d*(cos(sin(i)*vec3(1,2,3))+1.);',
+'\t\tfloat b=noise(i+p+bg*1.731);',
+'\t\tcol+=.002*b/length(max(p,vec2(b*p.x*.02,p.y)));',
+'\t\tcol=mix(col,vec3(bg*.25,bg*.137,bg*.05),d);',
+'\t}',
+'\tO=vec4(col,1);',
+'}'
+    ].join('\n');
+
+    function Renderer(canvas, scale) {
+      this.canvas = canvas;
+      this.scale = scale;
+      this.gl = canvas.getContext('webgl2');
+      if (!this.gl) return;
+      this.gl.viewport(0, 0, canvas.width * scale, canvas.height * scale);
+      this.shaderSource = defaultShaderSource;
+      this.program = null; this.vs = null; this.fs = null; this.buffer = null;
+      this.mouseMove = [0, 0]; this.mouseCoords = [0, 0]; this.pointerCoords = [0, 0]; this.nbrOfPointers = 0;
+    }
+    Renderer.prototype.updateShader = function (source) { this.reset(); this.shaderSource = source; this.setup(); this.init(); };
+    Renderer.prototype.updateMove = function (deltas) { this.mouseMove = deltas; };
+    Renderer.prototype.updateMouse = function (coords) { this.mouseCoords = coords; };
+    Renderer.prototype.updatePointerCoords = function (coords) { this.pointerCoords = coords; };
+    Renderer.prototype.updatePointerCount = function (nbr) { this.nbrOfPointers = nbr; };
+    Renderer.prototype.updateScale = function (scale) {
+      this.scale = scale;
+      this.gl.viewport(0, 0, this.canvas.width * scale, this.canvas.height * scale);
+    };
+    Renderer.prototype.compile = function (shader, source) {
+      var gl = this.gl;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('Shader compilation error:', gl.getShaderInfoLog(shader));
+      }
+    };
+    Renderer.prototype.test = function (source) {
+      var result = null, gl = this.gl;
+      var shader = gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) result = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      return result;
+    };
+    Renderer.prototype.reset = function () {
+      var gl = this.gl;
+      if (this.program && !gl.getProgramParameter(this.program, gl.DELETE_STATUS)) {
+        if (this.vs) { gl.detachShader(this.program, this.vs); gl.deleteShader(this.vs); }
+        if (this.fs) { gl.detachShader(this.program, this.fs); gl.deleteShader(this.fs); }
+        gl.deleteProgram(this.program);
+      }
+    };
+    Renderer.prototype.setup = function () {
+      var gl = this.gl;
+      this.vs = gl.createShader(gl.VERTEX_SHADER);
+      this.fs = gl.createShader(gl.FRAGMENT_SHADER);
+      this.compile(this.vs, vertexSrc);
+      this.compile(this.fs, this.shaderSource);
+      this.program = gl.createProgram();
+      gl.attachShader(this.program, this.vs);
+      gl.attachShader(this.program, this.fs);
+      gl.linkProgram(this.program);
+      if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(this.program));
+    };
+    Renderer.prototype.init = function () {
+      var gl = this.gl, program = this.program;
+      this.buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+      var position = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      program.resolution = gl.getUniformLocation(program, 'resolution');
+      program.time = gl.getUniformLocation(program, 'time');
+      program.move = gl.getUniformLocation(program, 'move');
+      program.touch = gl.getUniformLocation(program, 'touch');
+      program.pointerCount = gl.getUniformLocation(program, 'pointerCount');
+      program.pointers = gl.getUniformLocation(program, 'pointers');
+    };
+    Renderer.prototype.render = function (now) {
+      now = now || 0;
+      var gl = this.gl, program = this.program;
+      if (!program || gl.getProgramParameter(program, gl.DELETE_STATUS)) return;
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.uniform2f(program.resolution, this.canvas.width, this.canvas.height);
+      gl.uniform1f(program.time, now * 1e-3);
+      gl.uniform2f(program.move, this.mouseMove[0], this.mouseMove[1]);
+      gl.uniform2f(program.touch, this.mouseCoords[0], this.mouseCoords[1]);
+      gl.uniform1i(program.pointerCount, this.nbrOfPointers);
+      gl.uniform2fv(program.pointers, this.pointerCoords);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+
+    function PointerHandler(element, scale) {
+      this.scale = scale;
+      this.active = false;
+      this.pointers = new Map();
+      this.lastCoords = [0, 0];
+      this.moves = [0, 0];
+      var self = this;
+      var map = function (el, sc, x, y) { return [x * sc, el.height - y * sc]; };
+      element.addEventListener('pointerdown', function (e) {
+        self.active = true;
+        self.pointers.set(e.pointerId, map(element, self.scale, e.clientX, e.clientY));
+      });
+      element.addEventListener('pointerup', function (e) {
+        if (self.count === 1) self.lastCoords = self.first;
+        self.pointers.delete(e.pointerId);
+        self.active = self.pointers.size > 0;
+      });
+      element.addEventListener('pointerleave', function (e) {
+        if (self.count === 1) self.lastCoords = self.first;
+        self.pointers.delete(e.pointerId);
+        self.active = self.pointers.size > 0;
+      });
+      element.addEventListener('pointermove', function (e) {
+        if (!self.active) return;
+        self.lastCoords = [e.clientX, e.clientY];
+        self.pointers.set(e.pointerId, map(element, self.scale, e.clientX, e.clientY));
+        self.moves = [self.moves[0] + e.movementX, self.moves[1] + e.movementY];
+      });
+    }
+    Object.defineProperty(PointerHandler.prototype, 'count', { get: function () { return this.pointers.size; } });
+    Object.defineProperty(PointerHandler.prototype, 'coords', {
+      get: function () { return this.pointers.size > 0 ? Array.from(this.pointers.values()).flat() : [0, 0]; }
+    });
+    Object.defineProperty(PointerHandler.prototype, 'first', {
+      get: function () { var v = this.pointers.values().next().value; return v || this.lastCoords; }
+    });
+
+    if (!canvas.getContext || !canvas.getContext('webgl2')) {
+      /* no WebGL2 — deep-space fallback so the hero still reads */
+      layer.style.background = 'radial-gradient(120% 90% at 70% 20%, #10142e 0%, #05060f 55%, #000 100%)';
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      return layer;
+    }
+
+    var dpr = Math.max(1, 0.5 * (window.devicePixelRatio || 1));
+    var renderer = new Renderer(canvas, dpr);
+    if (!renderer.gl) return layer;
+    var pointers = new PointerHandler(canvas, dpr);
+    renderer.setup();
+    renderer.init();
+
+    var sizeCanvas = function () {
+      var w = host.clientWidth || layer.clientWidth || window.innerWidth;
+      var h = host.clientHeight || layer.clientHeight || window.innerHeight;
+      if (!w || !h) return;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      renderer.updateScale(dpr);
+    };
+    sizeCanvas();
+    if (renderer.test(defaultShaderSource) === null) renderer.updateShader(defaultShaderSource);
+
+    var raf = 0;
+    var loop = function (now) {
+      if (!document.hidden) {
+        renderer.updateMouse(pointers.first);
+        renderer.updatePointerCount(pointers.count);
+        renderer.updatePointerCoords(pointers.coords);
+        renderer.updateMove(pointers.move);
+        renderer.render(now);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop(0);
+
+    window.addEventListener('resize', sizeCanvas);
+    var ro = null;
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(sizeCanvas); ro.observe(host); }
+    remember(host, function () {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', sizeCanvas);
+      if (ro) { try { ro.disconnect(); } catch (_e) {} }
+      renderer.reset();
+    });
+    return layer;
+  }
+
+  /* ==================================================================== *
+   *  8. PRODUCT RAIL GALLERY — the owner pasted the component's real     *
+   *     source (ClothingRailHero, 21st.dev). Vanilla port of its rail    *
+   *     physics engine in PHOTO MODE (hanger "none", items = photos),    *
+   *     verbatim: VB_W/VB_H/ASPECT/HOOK_TOP/RAIL_R/REST/PERSPECTIVE/GAP/ *
+   *     MAX_H/MIN_WIDE_H/CAROUSEL_H, footprint(), the spring sim         *
+   *     (stiffness 130, damping 0.86; turn 150/0.78; swing -24/-2.1;     *
+   *     tag -46/3.4), sub-stepped integration, 2 collision passes, edge  *
+   *     clamps, targets(), paint(), drag + carousel swipe + hover        *
+   *     choose, initial brushed impulses.                                *
+   *     Documented deviations: the built-in SVG garment illustrations    *
+   *     are unused (store products are photos — the component's own      *)
+   *     photo mode), the detail portal dialog and keyboard nav omitted,  *)
+   *     hanger material drawn simplified.                                *)
+   * ==================================================================== */
+  function mountRailGallery(host, opts) {
+    var VB_W = 200, VB_H = 310, ASPECT = VB_W / VB_H, HOOK_TOP = 4, RAIL_R = 4.6;
+    var REST = -70, PERSPECTIVE = 1100, GAP = 0.035, MAX_H = 400, MIN_WIDE_H = 200, CAROUSEL_H = 340;
+
+    var layer = engineLayer(host, 'rail-gallery', true);
+    var images = imgsFrom(opts).slice(0, 10);
+    if (!images.length) return layer;
+    var items = images.map(function (src, i) { return { id: String(i), image: src }; });
+    var count = items.length;
+    /* verbatim: image && !sideImage → sideWidth 0.4 */
+    var sideWidths = items.map(function () { return 0.4; });
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    /* verbatim footprint */
+    function footprint(h, angle, sideW) {
+      var e = clamp(1 - angle / REST, 0, 1);
+      var ease = e * e * (3 - 2 * e);
+      return h * ASPECT * (sideW + (0.94 - sideW) * ease);
+    }
+    /* verbatim lambert shading */
+    function lambert(angle) {
+      var r = (angle * Math.PI) / 180;
+      var diffuse = Math.max(0, Math.sin(r) * 0.42 + Math.cos(r) * 0.91);
+      return 0.66 + 0.34 * diffuse;
+    }
+
+    var stage = document.createElement('div');
+    stage.setAttribute('data-rail-stage', '1');
+    stage.style.cssText = 'position:relative;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow-x:clip;';
+    layer.appendChild(stage);
+
+    /* decorative rail bar (verbatim geometry, simplified chrome) */
+    var railBar = document.createElement('div');
+    railBar.setAttribute('aria-hidden', 'true');
+    railBar.style.cssText = 'position:absolute;left:0;right:0;z-index:0;pointer-events:none;';
+    railBar.innerHTML =
+      '<div style="position:absolute;left:0;right:0;height:12px;border-radius:9999px;background:rgba(60,64,72,0.10);filter:blur(5px);"></div>' +
+      '<div style="position:absolute;inset:0;border-radius:9999px;background:linear-gradient(to bottom,#d9dce1 0%,#ffffff 18%,#9aa0ab 38%,#6b7280 62%,#4b4f58 100%);box-shadow:0 1px 0 rgba(0,0,0,0.18);"></div>';
+    stage.appendChild(railBar);
+
+    var slots = [], swings = [], turns = [], drapes = [], shades = [], shadows = [], dots = [];
+    items.forEach(function (item, i) {
+      var slot = document.createElement('button');
+      slot.type = 'button';
+      slot.setAttribute('aria-label', 'Product ' + (i + 1));
+      slot.style.cssText = 'position:absolute;left:0;cursor:pointer;border:0;background:none;padding:0;outline-offset:4px;';
+      var swing = document.createElement('span');
+      swing.style.cssText = 'position:absolute;inset:0;display:block;';
+      var blurWrap = document.createElement('span');
+      blurWrap.setAttribute('aria-hidden', 'true');
+      var shadow = document.createElement('span');
+      shadow.style.cssText = 'position:absolute;display:block;background:#000;opacity:0.16;';
+      setMask(shadow, item.image);
+      blurWrap.appendChild(shadow);
+      var turn = document.createElement('span');
+      turn.setAttribute('data-turn', '1');
+      turn.style.cssText = 'position:absolute;inset:0;display:block;border-radius:8px;transform-style:preserve-3d;';
+      var faces = ['front', 'back'];
+      faces.forEach(function (face, fi) {
+        var f = document.createElement('span');
+        f.setAttribute('data-face', face);
+        f.style.cssText = 'position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden;' +
+          (fi === 1 ? 'transform:rotateY(180deg);' : '');
+        var drape = document.createElement('span');
+        drape.setAttribute('data-drape', '1');
+        drape.style.cssText = 'position:absolute;inset:0;display:block;transform-origin:top center;';
+        var img = document.createElement('img');
+        img.src = item.image;
+        img.alt = '';
+        img.draggable = false;
+        img.style.cssText = 'pointer-events:none;position:absolute;left:0;right:0;top:0;height:100%;width:100%;object-fit:contain;object-position:top center;user-select:none;-webkit-user-select:none;';
+        var shade = document.createElement('span');
+        shade.style.cssText = 'pointer-events:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#000;opacity:var(--shade,0.2);';
+        setMask(shade, item.image);
+        drape.appendChild(img);
+        drape.appendChild(shade);
+        f.appendChild(drape);
+        turn.appendChild(f);
+        if (fi === 0) drapes[i] = drape;
+      });
+      swing.appendChild(blurWrap);
+      swing.appendChild(turn);
+      slot.appendChild(swing);
+      stage.appendChild(slot);
+      slots[i] = slot; swings[i] = swing; turns[i] = turn; shades[i] = shade; shadows[i] = shadow;
+    });
+    function setMask(el, src) {
+      var m = 'url("' + src + '") top center / contain no-repeat';
+      el.style.webkitMask = m; el.style.mask = m;
+    }
+
+    /* dots (carousel mode, verbatim condition) */
+    var dotRow = document.createElement('div');
+    dotRow.setAttribute('role', 'group');
+    dotRow.style.cssText = 'position:relative;z-index:10;display:none;justify-content:center;gap:6px;margin-top:4px;';
+    layer.appendChild(dotRow);
+
+    var sim = { x: [], vx: [], tx: [], px: [], turn: [], vturn: [], tturn: [], swing: [], vswing: [], tag: [], vtag: [], drag: -1, grab: 0, free: 0, last: 0, raf: 0 };
+    var size = { width: 0, h: 300, carousel: false };
+    var active = null, carouselIndex = 0;
+
+    /* verbatim targets */
+    function targets(h, width, carousel, front) {
+      var feet = items.map(function (_, i) { return footprint(h, i === front ? 0 : REST, sideWidths[i]) + h * GAP; });
+      if (carousel) {
+        var centre = front == null ? 0 : front;
+        var xs = feet.map(function () { return 0; });
+        xs[centre] = width / 2;
+        for (var i = centre + 1; i < feet.length; i++) xs[i] = xs[i - 1] + (feet[i - 1] + feet[i]) / 2;
+        for (var j = centre - 1; j >= 0; j--) xs[j] = xs[j + 1] - (feet[j + 1] + feet[j]) / 2;
+        return xs;
+      }
+      var total = feet.reduce(function (a, b) { return a + b; }, 0);
+      var cursor = (width - total) / 2;
+      return feet.map(function (f) { var x = cursor + f / 2; cursor += f; return x; });
+    }
+
+    /* verbatim paint */
+    function paint(i) {
+      var h = size.h, w = h * ASPECT;
+      var slot = slots[i];
+      if (!slot) return;
+      var angle = sim.turn[i] != null ? sim.turn[i] : REST;
+      var swing = sim.swing[i] != null ? sim.swing[i] : 0;
+      slot.style.transform = 'translate3d(' + ((sim.x[i] != null ? sim.x[i] : 0) - w / 2).toFixed(2) + 'px,0,0)';
+      if (swings[i]) swings[i].style.transform = 'rotate(' + swing.toFixed(3) + 'deg)';
+      var e = clamp(1 - angle / REST, 0, 1);
+      if (turns[i]) {
+        turns[i].style.transform = 'perspective(' + PERSPECTIVE + 'px) rotateY(' + angle.toFixed(2) + 'deg)';
+        turns[i].style.opacity = '1';
+      }
+      var lag = clamp(-(sim.vswing[i] != null ? sim.vswing[i] : 0) * 0.018, -5, 5);
+      if (drapes[i]) drapes[i].style.setProperty('--drape', lag.toFixed(3) + 'deg');
+      if (shades[i]) shades[i].style.setProperty('--shade', (1 - lambert(angle)).toFixed(3));
+      if (shadows[i]) shadows[i].style.transform = 'translate3d(' + (w * 0.05).toFixed(1) + 'px,' + (h * 0.035).toFixed(1) + 'px,0) scaleX(' + Math.max(0.12, Math.abs(Math.cos((angle * Math.PI) / 180))).toFixed(3) + ')';
+      slot.style.zIndex = active === i ? 30 : 10 + i;
+    }
+
+    /* verbatim step — spring physics, sub-stepped, collisions, edges */
+    function step(now) {
+      var n = count;
+      var dt = sim.last ? Math.min(0.034, (now - sim.last) / 1000) : 1 / 60;
+      sim.last = now;
+      var h = size.h, width = size.width, carousel = size.carousel;
+      var busy = false;
+      var sub = 2;
+      var sdt = dt / sub;
+      for (var k = 0; k < sub; k++) {
+        for (var i = 0; i < n; i++) {
+          var before = sim.vx[i] != null ? sim.vx[i] : 0;
+          if (i !== sim.drag) {
+            var restoring = now > sim.free;
+            var stiff = restoring ? 130 : 0;
+            var damp = restoring ? 2 * Math.sqrt(130) * 0.86 : 3.2;
+            var ax = -stiff * ((sim.x[i] != null ? sim.x[i] : 0) - (sim.tx[i] != null ? sim.tx[i] : 0)) - damp * before;
+            sim.vx[i] = before + ax * sdt;
+            sim.x[i] = (sim.x[i] != null ? sim.x[i] : 0) + (sim.vx[i] != null ? sim.vx[i] : 0) * sdt;
+          }
+          var accel = ((sim.vx[i] != null ? sim.vx[i] : 0) - before) / sdt;
+          var ta = -150 * ((sim.turn[i] != null ? sim.turn[i] : 0) - (sim.tturn[i] != null ? sim.tturn[i] : 0)) - 2 * Math.sqrt(150) * 0.78 * (sim.vturn[i] != null ? sim.vturn[i] : 0);
+          sim.vturn[i] = (sim.vturn[i] != null ? sim.vturn[i] : 0) + ta * sdt;
+          sim.turn[i] = (sim.turn[i] != null ? sim.turn[i] : 0) + (sim.vturn[i] != null ? sim.vturn[i] : 0) * sdt;
+          var sa = -24 * (sim.swing[i] != null ? sim.swing[i] : 0) - 2.1 * (sim.vswing[i] != null ? sim.vswing[i] : 0) - clamp(accel, -6000, 6000) * 0.0045;
+          sim.vswing[i] = (sim.vswing[i] != null ? sim.vswing[i] : 0) + sa * sdt;
+          sim.swing[i] = clamp((sim.swing[i] != null ? sim.swing[i] : 0) + (sim.vswing[i] != null ? sim.vswing[i] : 0) * sdt, -12, 12);
+          var tagA = -46 * ((sim.tag[i] != null ? sim.tag[i] : 0) - (sim.swing[i] != null ? sim.swing[i] : 0) * 0.6) - 3.4 * (sim.vtag[i] != null ? sim.vtag[i] : 0) - (sim.vswing[i] != null ? sim.vswing[i] : 0) * 0.9;
+          sim.vtag[i] = (sim.vtag[i] != null ? sim.vtag[i] : 0) + tagA * sdt;
+          sim.tag[i] = clamp((sim.tag[i] != null ? sim.tag[i] : 0) + (sim.vtag[i] != null ? sim.vtag[i] : 0) * sdt, -30, 30);
+        }
+        for (var pass = 0; pass < 2; pass++) {
+          for (var a1 = 0; a1 < n - 1; a1++) {
+            var xa = sim.x[a1] != null ? sim.x[a1] : 0;
+            var xb = sim.x[a1 + 1] != null ? sim.x[a1 + 1] : 0;
+            var minGap = (footprint(h, sim.turn[a1] != null ? sim.turn[a1] : REST, sideWidths[a1]) + footprint(h, sim.turn[a1 + 1] != null ? sim.turn[a1 + 1] : REST, sideWidths[a1 + 1])) / 2 + h * 0.012;
+            var overlap = minGap - (xb - xa);
+            if (overlap <= 0) continue;
+            if (a1 === sim.drag) sim.x[a1 + 1] = xb + overlap;
+            else if (a1 + 1 === sim.drag) sim.x[a1] = xa - overlap;
+            else { sim.x[a1] = xa - overlap / 2; sim.x[a1 + 1] = xb + overlap / 2; }
+            var va = sim.vx[a1] != null ? sim.vx[a1] : 0;
+            var vb = sim.vx[a1 + 1] != null ? sim.vx[a1 + 1] : 0;
+            if (va > vb) {
+              var shared = (va + vb) / 2;
+              if (a1 !== sim.drag) sim.vx[a1] = shared;
+              if (a1 + 1 !== sim.drag) sim.vx[a1 + 1] = shared;
+            }
+          }
+        }
+        if (!carousel && n > 0) {
+          var edge = h * 0.06;
+          var first = edge + footprint(h, sim.turn[0] != null ? sim.turn[0] : REST, sideWidths[0]) / 2;
+          var last = width - edge - footprint(h, sim.turn[n - 1] != null ? sim.turn[n - 1] : REST, sideWidths[n - 1]) / 2;
+          if (sim.x[0] != null && sim.x[0] < first) { sim.x[0] = first; sim.vx[0] = Math.abs(sim.vx[0] != null ? sim.vx[0] : 0) * 0.3; }
+          if (sim.x[n - 1] != null && sim.x[n - 1] > last) { sim.x[n - 1] = last; sim.vx[n - 1] = -Math.abs(sim.vx[n - 1] != null ? sim.vx[n - 1] : 0) * 0.3; }
+        }
+      }
+      for (var p = 0; p < n; p++) {
+        paint(p);
+        if (Math.abs(sim.vx[p] != null ? sim.vx[p] : 0) > 0.4 ||
+            (now > sim.free && Math.abs((sim.x[p] != null ? sim.x[p] : 0) - (sim.tx[p] != null ? sim.tx[p] : 0)) > 0.25) ||
+            Math.abs((sim.turn[p] != null ? sim.turn[p] : 0) - (sim.tturn[p] != null ? sim.tturn[p] : 0)) > 0.05 ||
+            Math.abs(sim.vturn[p] != null ? sim.vturn[p] : 0) > 0.05 ||
+            Math.abs(sim.swing[p] != null ? sim.swing[p] : 0) > 0.02 ||
+            Math.abs(sim.vswing[p] != null ? sim.vswing[p] : 0) > 0.05) busy = true;
+      }
+      if (sim.drag >= 0 || now < sim.free) busy = true;
+      if (busy && !document.hidden) sim.raf = requestAnimationFrame(step);
+      else {
+        sim.raf = 0; sim.last = 0;
+        for (var q = 0; q < n; q++) { if (now > sim.free) sim.x[q] = sim.tx[q] != null ? sim.tx[q] : 0; sim.swing[q] = 0; sim.vswing[q] = 0; sim.tag[q] = 0; sim.vtag[q] = 0; paint(q); }
+      }
+    }
+
+    function kick() {
+      if (sim.raf) return;
+      sim.last = 0;
+      sim.raf = requestAnimationFrame(step);
+    }
+    function impulse(i, amount) {
+      if (i < 0 || i >= count) return;
+      sim.vswing[i] = (sim.vswing[i] != null ? sim.vswing[i] : 0) + amount;
+      kick();
+    }
+
+    function layout() {
+      var h = size.h, width = size.width;
+      var boxW = h * ASPECT;
+      var railY = Math.round(h * 0.07) + 10;
+      var railR = Math.max(3, Math.round((RAIL_R / VB_H) * h * 10) / 10);
+      var bottom = 1; /* photos span the full 200x310 box */
+      stage.style.height = Math.round(railY + h * bottom + h * 0.05 + 12) + 'px';
+      railBar.style.top = (railY - railR) + 'px';
+      railBar.style.height = (railR * 2) + 'px';
+      railBar.firstChild.style.top = (railR * 2 + 1) + 'px';
+      var front = size.carousel ? (active != null ? active : carouselIndex) : active;
+      var xs = targets(h, width, size.carousel, front);
+      for (var i = 0; i < count; i++) {
+        sim.tx[i] = xs[i] != null ? xs[i] : 0;
+        sim.tturn[i] = i === front ? 0 : REST;
+        slots[i].style.top = (railY - (HOOK_TOP / VB_H) * h) + 'px';
+        slots[i].style.width = boxW + 'px';
+        slots[i].style.height = h + 'px';
+        var bw = Math.max(3, h * 0.022).toFixed(1);
+        slots[i].firstChild.firstChild.style.filter = 'blur(' + bw + 'px)';
+        paint(i);
+      }
+      kick();
+      /* dots */
+      if (size.carousel && count > 1) {
+        dotRow.style.display = 'flex';
+        if (dots.length !== count) {
+          dotRow.innerHTML = '';
+          dots = [];
+          items.forEach(function (it, di) {
+            var d = document.createElement('button');
+            d.type = 'button';
+            d.style.cssText = 'height:6px;width:6px;border-radius:9999px;border:0;padding:0;cursor:pointer;background:rgba(120,124,134,0.35);transition:width .3s,background-color .3s;';
+            d.addEventListener('click', function (e) { e.stopPropagation(); choose(di); });
+            dotRow.appendChild(d); dots[di] = d;
+          });
+        }
+        var cur = size.carousel ? (active != null ? active : carouselIndex) : null;
+        dots.forEach(function (d, di) {
+          if (!d) return;
+          d.style.width = di === cur ? '24px' : '6px';
+          d.style.background = di === cur ? '#3a3e46' : 'rgba(120,124,134,0.35)';
+        });
+      } else { dotRow.style.display = 'none'; }
+    }
+
+    /* verbatim measure (from useLayoutEffect) */
+    function measure(width) {
+      var sideW = sideWidths.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, sideWidths.length);
+      var restK = footprint(1, REST, sideW) + GAP;
+      var activeK = footprint(1, 0, sideW) + GAP;
+      var fit = (width - 24) / (count * restK + (activeK - restK));
+      var carousel = fit < MIN_WIDE_H;
+      var h = carousel ? Math.min(CAROUSEL_H, Math.max(220, width * 0.86)) : Math.min(MAX_H, fit);
+      if (Math.abs(size.width - width) >= 0.5 || size.carousel !== carousel || Math.abs(size.h - h) >= 0.5) {
+        size = { width: width, h: Math.round(h), carousel: carousel };
+        layout();
+      }
+    }
+
+    /* verbatim choose (impulses on neighbours) */
+    function choose(index) {
+      if (index === active) return;
+      if (index != null) { impulse(index - 1, -30); impulse(index + 1, 30); }
+      if (active != null && active !== index) { impulse(active - 1, 14); impulse(active + 1, -14); }
+      if (index != null) carouselIndex = index;
+      active = index;
+      layout();
+    }
+
+    /* verbatim nearest-hit picking */
+    function nearest(clientX, clientY) {
+      var box = stage.getBoundingClientRect();
+      var x = clientX - box.left;
+      var y = clientY - box.top;
+      var h = size.h;
+      if (y < 0 || y > h + 46) return null;
+      var best = null, distance = Infinity;
+      for (var i = 0; i < count; i++) {
+        var half = footprint(h, sim.turn[i] != null ? sim.turn[i] : REST, sideWidths[i]) / 2 + 4;
+        var d = Math.abs(x - (sim.x[i] != null ? sim.x[i] : 0));
+        if (d < half && d < distance) { best = i; distance = d; }
+      }
+      return best;
+    }
+
+    var pointer = { id: -1, index: -1, x: 0, y: 0, moved: false, swipe: 0, lastX: 0, lastT: 0, v: 0 };
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      var hit = nearest(e.clientX, e.clientY);
+      pointer = { id: e.pointerId, index: hit != null ? hit : -1, x: e.clientX, y: e.clientY, moved: false, swipe: 0, lastX: e.clientX, lastT: performance.now(), v: 0 };
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (pointer.id === e.pointerId) {
+        var dx = e.clientX - pointer.x;
+        var now = performance.now();
+        if (!pointer.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(e.clientY - pointer.y)) {
+          pointer.moved = true;
+          if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (_e) {} }
+          if (!size.carousel && pointer.index >= 0) {
+            sim.drag = pointer.index;
+            sim.grab = (e.clientX - stage.getBoundingClientRect().left) - (sim.x[pointer.index] != null ? sim.x[pointer.index] : 0);
+          }
+        }
+        if (pointer.moved) {
+          var v = (e.clientX - pointer.lastX) / Math.max(1, now - pointer.lastT);
+          pointer.v = pointer.v * 0.6 + v * 0.4;
+          pointer.lastX = e.clientX; pointer.lastT = now;
+          if (sim.drag >= 0) {
+            var x = e.clientX - stage.getBoundingClientRect().left - sim.grab;
+            sim.vx[sim.drag] = pointer.v * 1000;
+            sim.x[sim.drag] = x;
+            sim.free = now + 900;
+            kick();
+          } else if (size.carousel) {
+            pointer.swipe = dx;
+            var xs = targets(size.h, size.width, true, active != null ? active : carouselIndex);
+            for (var i = 0; i < count; i++) sim.tx[i] = (xs[i] != null ? xs[i] : 0) + dx;
+            kick();
+          }
+        }
+        return;
+      }
+      /* hover: turn the piece under the mouse to the front (mouse only) */
+      if (e.pointerType !== 'mouse' || size.carousel) return;
+      var hit2 = nearest(e.clientX, e.clientY);
+      if (hit2 != null && hit2 !== active) choose(hit2);
+    });
+    function finish(e, cancelled) {
+      if (pointer.id !== e.pointerId) return;
+      if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) { try { stage.releasePointerCapture(e.pointerId); } catch (_e2) {} }
+      pointer.id = -1;
+      if (sim.drag >= 0) {
+        sim.drag = -1;
+        sim.free = performance.now() + 700;
+        kick();
+        return;
+      }
+      if (pointer.moved && size.carousel) {
+        var dx = e.clientX - pointer.x;
+        var current = active != null ? active : carouselIndex;
+        var s = Math.abs(dx) > 40 || Math.abs(pointer.v) > 0.45 ? (dx < 0 ? 1 : -1) : 0;
+        pointer.swipe = 0;
+        choose(clamp(current + s, 0, count - 1));
+        for (var i = 0; i < count; i++) impulse(i, clamp(-pointer.v * 22, -30, 30));
+        return;
+      }
+      if (cancelled || pointer.moved || pointer.index < 0) return;
+      choose(pointer.index);
+    }
+    stage.addEventListener('pointerup', function (e) { finish(e, false); });
+    stage.addEventListener('pointercancel', function (e) { finish(e, true); });
+
+    /* verbatim brushed entrance — pieces swing one by one */
+    var brushTimers = [];
+    var brushed = false;
+    function armBrush() {
+      if (brushed || !size.width || !size.h) return;
+      brushed = true;
+      items.forEach(function (_, i) {
+        brushTimers.push(setTimeout(function () { impulse(i, 46 - i * 2.5); }, 120 + i * 55));
+      });
+    }
+
+    var ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(function (entries) {
+        var box = entries && entries[0];
+        if (box) { measure(box.contentRect.width); armBrush(); }
+      });
+      ro.observe(stage);
+    } else {
+      measure(stage.clientWidth || 320); armBrush();
+    }
+    remember(host, function () {
+      cancelAnimationFrame(sim.raf); sim.raf = 0;
+      brushTimers.forEach(function (t) { clearTimeout(t); });
+      if (ro) { try { ro.disconnect(); } catch (_e3) {} }
+    });
+    return layer;
+  }
+
+  /* ==================================================================== *
    *  Dispatcher + host CSS                                               *
    * ==================================================================== */
   var MOUNTS = {
@@ -1834,7 +2518,9 @@ void main(){
     'ips': mountPerspectiveSlider,
     'halftone': mountHalftone,
     'beams': mountBeams,
-    'astro': mountAstro
+    'astro': mountAstro,
+    'shader-hero': mountShaderHero,
+    'rail-gallery': mountRailGallery
   };
   /* r126 backward-compat aliases — stores saved before r127 keep working */
   var ALIASES = { 'grain': 'grainient', 'stream': 'image-stream', 'bubble': 'astro', 'slider': 'ips' };
