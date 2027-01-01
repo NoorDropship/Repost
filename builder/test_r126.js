@@ -87,8 +87,8 @@ t('accent picker sets --accent and --accent-ink', () => {
 });
 
 console.log('r126: templates');
-t('8 template cards defined', () => {
-  for (const id of ['aurora', 'grain', 'beams', 'halftone', 'stream', 'bubble', 'slider', 'rail']) {
+t('8 template cards defined (r127: 6 real-source ids + 2 honestly locked)', () => {
+  for (const id of ['grainient', 'image-stream', 'beams', 'halftone', 'astro', 'ips', 'shader-hero', 'rail-gallery']) {
     assert(editor.includes("id: '" + id + "'"), 'missing template ' + id);
   }
 });
