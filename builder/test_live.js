@@ -30,7 +30,7 @@ const db = {
         if (table === "stores") return query({ data: [{ id: "catalog-id", slug: "catalog" }] });
         if (table === "products") {
           if (String(selection).includes("stock_status")) return query({ error: { message: "column stock_status does not exist" } });
-          return query({ data: catalogProducts, count: 205 });
+          return query({ data: catalogProducts.filter((product) => String(product.image_url).includes("mohasagor")), count: 205 });
         }
         return query({ data: [] });
       },
@@ -68,12 +68,14 @@ async function main() {
   assert.equal(api.mapOrder({ id: "o1", customer_name: "Customer", customer_phone: "01", amount: "125" }).customer, "Customer");
 
   const catalog = await api.fetchSupplierCatalog({ offset: 100, limit: 100, query: "shirt" });
-  assert.equal(catalog.products.length, 2);
+  assert.equal(catalog.products.length, 1);
+  assert.equal(catalog.products[0].supplier, "Mohasagor");
   assert.equal(catalog.total, 205);
   assert.equal(catalog.offset, 100);
   assert.equal(catalog.hasMore, true);
   assert.equal(calls.some((call) => call.method === "range" && call.from === 100 && call.to === 199), true);
   assert.equal(calls.some((call) => call.method === "ilike" && call.column === "title"), true);
+  assert.equal(calls.some((call) => call.method === "ilike" && call.column === "image_url" && call.value === "%mohasagor%"), true);
 
   const product = await api.saveProduct({ id: "user-1" }, { id: "store-1" }, { title: "New product", price: 50 });
   assert.equal(product.id, "new-row-id");

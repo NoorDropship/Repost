@@ -23,13 +23,17 @@ Provide a runtime configuration before `app.js` loads. Do not commit real keys; 
 </script>
 ```
 
+### GitHub Pages
+
+`.github/workflows/pages.yml` builds the static site and generates `builder/runtime-config.js` in the deployment artifact from the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` repository secrets. In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. The checked-in `builder/runtime-config.js` is only a null fallback for local or legacy use; the workflow replaces it in the deployment artifact. Do not commit real keys or use `SUPABASE_SERVICE_KEY` in browser configuration.
+
 When configuration is present, demo login is disabled and authentication uses Supabase. If no store exists for the first authenticated user, the builder creates one owned by that user. Store, product, order, slug, and ticket operations use the existing owner RLS policies; a failed remote request is reported instead of silently replacing live data with demo data.
 
 ## Supplier catalog and automations
 
-The Store Editor's Supplier Catalog reads the shared Supabase store whose slug is `catalog`. Requests are paginated, with server-side title search and category filtering, so the full BanglaShoppers and Mohasagor catalog does not need to be sent in one browser message. Imports apply the selected markup, check duplicates and stock, and write only to the signed-in user's store.
+The Store Editor's Mohasagor Catalog reads only Mohasagor products from the shared Supabase store whose slug is `catalog`. BanglaShoppers and other suppliers are excluded from new imports, and the import bridge rejects non-Mohasagor products as a second safeguard. Existing products already in a seller's store are not deleted. Requests are paginated, with server-side title search and category filtering.
 
-The existing supplier bot and GitHub workflows remain the automation layer: `.github/workflows/supplier-sync.yml` imports the committed BanglaShoppers and Mohasagor feeds, and the supplier crawler/status workflows maintain the shared catalog and order automation. No service-role credential is used by the browser builder.
+The existing supplier bot and GitHub workflows remain the automation layer: `.github/workflows/supplier-sync.yml` imports the committed BanglaShoppers and Mohasagor feeds into the shared catalog, while the builder exposes only Mohasagor products for import. The supplier crawler/status workflows maintain the shared catalog and order automation. No service-role credential is used by the browser builder.
 
 ## Tickets and admin access
 

@@ -891,6 +891,10 @@ async function importCatalogProduct(message) {
     reply(false, { error: "Product title is required" });
     return;
   }
+  if (productSupplier(message) !== "Mohasagor") {
+    reply(false, { error: "Only Mohasagor products can be imported" });
+    return;
+  }
   const products = state.store.products || (state.store.products = []);
   const normalized = title.toLowerCase().replace(/\s+/g, " ").trim();
   if (products.some((product) => String(product.title || "").toLowerCase().replace(/\s+/g, " ").trim() === normalized)) {
