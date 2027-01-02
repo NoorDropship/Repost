@@ -271,9 +271,20 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
   .shell.drawer-open .shell-sidebar { transform: none; }
   .shell.collapsed .shell-sidebar .ws-meta, .shell.collapsed .shell-sidebar .nav-item span:not(.badge), .shell.collapsed .shell-sidebar .nav-label, .shell.collapsed .shell-sidebar .shell-user .user-meta { display: initial; }
   #mobileMenuBtn { display: inline-flex; }
-  .search-box { display: none; }
+  /* r139: only the header order-search stays hidden — the catalog search box
+     inside the product card is back and takes the full row */
+  .shell-header .search-box { display: none; }
+  .card-head { flex-wrap: wrap; }
+  .card .search-box { flex: 1 1 100%; }
+  .card .search-box input { width: 100%; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .topnav { display: none; }
+  /* r139: the Dashboard / Store Products / Store Editor switcher is back on mobile —
+     compact, horizontally scrollable if the screen is narrow */
+  .topbar { gap: 10px; padding: 0 12px; }
+  .topnav { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav button { padding: 8px 10px; font-size: 12px; white-space: nowrap; flex: none; }
+  .brand { font-size: 13px; }
   .shell-content { padding: 16px; }
   .tickets-grid { grid-template-columns: 1fr; }
   .tickets-grid > .card:last-child:nth-child(odd) { grid-column: auto; }
