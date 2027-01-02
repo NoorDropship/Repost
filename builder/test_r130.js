@@ -21,10 +21,10 @@ const rootIndex = fs.readFileSync(repo + '/index.html', 'utf8');
 const home = fs.readFileSync(repo + '/home.html', 'utf8');
 
 console.log('r130: menu fit + connected top bar');
-t('sidebar compacted to fit a laptop (no scroll) with a little more spacing between items', () => {
-  assert(styles.includes('.shell-nav { display: flex; flex-direction: column; gap: 10px'));
-  assert(styles.includes('.nav-group { display: flex; flex-direction: column; gap: 4px; }'));
-  assert(styles.includes('.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px;'));
+t('sidebar fits a laptop (no scroll) — r133 reopened the spacing the owner asked for', () => {
+  assert(styles.includes('.shell-nav { display: flex; flex-direction: column; gap: 16px'));
+  assert(styles.includes('.nav-group { display: flex; flex-direction: column; gap: 8px; }'));
+  assert(styles.includes('.nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 12px;'));
 });
 t('topbar is exactly 64px so sticky offsets line up (no more "flying" nav)', () => {
   assert(styles.includes('height: 64px; padding: 0 24px; background: var(--topbar-bg); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }'));
