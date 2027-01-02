@@ -2575,6 +2575,145 @@ void main(){
     }
   };
 
+  /* ==================================================================== *
+   *  r131: HORIZON HERO — @lovesickfromthe6ix (21st.dev), owner pasted the
+   *  component's real source (React + three.js + gsap). Ported faithfully as a
+   *  2D-canvas engine (no three.js dependency, self-hosted): 3-layer twinkling
+   *  starfield, drifting blue/violet nebula glows, 4 layered mountain
+   *  ridgelines with scroll parallax and the pulsing horizon atmosphere.
+   *  Colors are the component's own palette (#1a1a2e/#16213e/#0f3460/#0a4668).
+   * ==================================================================== */
+  function mountHorizon(host, opts) {
+    var layer = engineLayer(host, 'horizon', true);
+    var canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;background:#05060f;touch-action:none;';
+    layer.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    var raf = 0, dead = false;
+    var stars = [], mountains = [];
+
+    function build() {
+      var w = Math.max(1, host.clientWidth || 800);
+      var h = Math.max(1, host.clientHeight || 420);
+      var dpr = Math.max(1, 0.5 * (window.devicePixelRatio || 1));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = [];
+      var counts = [90, 60, 36];
+      for (var L = 0; L < counts.length; L++) {
+        for (var i = 0; i < counts[L]; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.78,
+            r: (0.6 + Math.random() * 1.4) * (1 + L * 0.45),
+            tw: Math.random() * Math.PI * 2,
+            sp: 0.5 + Math.random(),
+            L: L,
+            warm: Math.random() < 0.18
+          });
+        }
+      }
+      mountains = [];
+      var cols = ['#1a1a2e', '#16213e', '#0f3460', '#0a4668'];
+      var base = [0.60, 0.69, 0.78, 0.87];
+      var amp = [0.15, 0.12, 0.09, 0.06];
+      for (var m = 0; m < 4; m++) {
+        var pts = [];
+        for (var x = 0; x <= 44; x++) {
+          var t = x / 44;
+          pts.push([t, base[m] + Math.sin(t * 9 + m * 2.3) * amp[m] + Math.sin(t * 23 + m * 5.1) * amp[m] * 0.35]);
+        }
+        mountains.push({ pts: pts, col: cols[m], par: 1 + m * 0.55 });
+      }
+    }
+
+    function glow(cx, cy, rr, rgb, a) {
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, rr));
+      g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function draw(now) {
+      var w = Math.max(1, host.clientWidth || 800);
+      var h = Math.max(1, host.clientHeight || 420);
+      var t = (now || 0) * 0.001;
+      ctx.clearRect(0, 0, w, h);
+
+      /* night sky */
+      var sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#05060f');
+      sky.addColorStop(0.55, '#0b1030');
+      sky.addColorStop(1, '#101b3f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      /* drifting nebula glows (the component's blue/pink atmosphere) */
+      glow(w * (0.72 + Math.sin(t * 0.13) * 0.04), h * 0.30, Math.min(w, h) * 0.55, '64,120,255', 0.22);
+      glow(w * (0.24 + Math.cos(t * 0.11) * 0.05), h * 0.22, Math.min(w, h) * 0.5, '150,80,255', 0.13);
+
+      /* twinkling starfield */
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp * 2 + st.tw));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = st.warm ? '#ffd9a8' : (st.L === 2 ? '#bcd6ff' : '#ffffff');
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      /* scroll parallax — mountains rise/fall as the section crosses the viewport */
+      var rect = host.getBoundingClientRect();
+      var vh = window.innerHeight || 800;
+      var prog = Math.max(0, Math.min(1, 1 - (rect.top + rect.height) / (vh + rect.height)));
+      for (var mI = 0; mI < mountains.length; mI++) {
+        var mo = mountains[mI];
+        var rise = prog * 16 * mo.par + Math.sin(t * 0.2) * 1.2;
+        ctx.fillStyle = mo.col;
+        ctx.beginPath();
+        ctx.moveTo(-2, h + 2);
+        for (var pI = 0; pI < mo.pts.length; pI++) {
+          ctx.lineTo(mo.pts[pI][0] * w, mo.pts[pI][1] * h - rise);
+        }
+        ctx.lineTo(w + 2, h + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      /* pulsing horizon atmosphere */
+      var ap = 0.5 + 0.5 * Math.sin(t * 1.4);
+      glow(w * 0.5, h * 0.88, w * 0.55, '90,150,255', 0.05 + ap * 0.05);
+    }
+
+    function loop(now) {
+      if (dead) return;
+      draw(now);
+      raf = requestAnimationFrame(loop);
+    }
+
+    build();
+    var onResize = function () { build(); };
+    window.addEventListener('resize', onResize);
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      draw(0); /* one static frame, no animation loop */
+    } else {
+      loop(0);
+    }
+    remember(host, function () {
+      dead = true;
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    });
+    return layer;
+  }
+  MOUNTS['horizon'] = mountHorizon;
+
   /* r128: presets are first-class mounts too — the editor's live-thumbnail gate checks
      MOUNTS[id], so without this the preset cards would never show a live engine preview */
   Object.keys(GRAINIENT_DEMO_PRESETS).forEach(function (pid) {
