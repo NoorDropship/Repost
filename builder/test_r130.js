@@ -102,17 +102,19 @@ t('root index.html is the marketing homepage (copy of home.html), dashboard stay
   assert(index.includes('id="shell"'));
 });
 
-console.log('r130: bKash required at sign-in');
-t('auth form has a required bKash field', () => {
-  assert(index.includes('id="authBkash" type="tel" required'));
+console.log('r130: bKash at sign-in (r143: SIGN-UP only - login needs neither store name nor bKash)');
+t('auth form has a bKash field that starts hidden and carries no hard required attr', () => {
+  assert(index.includes('<label id="bkashField" class="hidden">bKash number <input id="authBkash"'));
+  assert(!/id="authBkash"[^>]*required/.test(index));
 });
-t('app.js validates the bKash number in BOTH login and signup', () => {
+t('app.js validates the bKash number (and store name) on signup', () => {
   assert(app.includes('/^01\\d{9}$/.test(bkash)'));
   assert(app.includes('Please enter a valid bKash number'));
+  assert(app.includes('if (mode === "signup") {'));
 });
 t('signup stores the bKash number with the account; demo mode keeps it too', () => {
-  assert(app.includes('options: { data: { name: $("#authName").value, bkash } }'));
-  assert(app.includes('setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email, bkash })'));
+  assert(app.includes('options: { data: { name: storeName, full_name: storeName, bkash } }'));
+  assert(app.includes('user_metadata: { name: storeName || "My Store", bkash }'));
 });
 
 console.log('r130: payments section is COD regardless');
