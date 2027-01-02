@@ -3134,6 +3134,14 @@ const HERO_PRESETS = [
                   }).map(function (e) {
                     return { id: e.id, name: String(e.name || e.id), target: ['hero', 'middle', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: Array.isArray(e.images) ? e.images.filter(function (u) { return /^https?:\/\//.test(String(u)); }) : String(e.images || 'products') };
                   });
+                  /* r151: ONE engine only - old pre-r148 saves can carry a hero effect AND
+                     a whole-store effect, which painted the SAME template twice (once in
+                     the hero, once behind the whole store). Keep a single effect: prefer
+                     the whole-store locked background so the look stays fixed, else the
+                     first saved effect. */
+                  if (window.dkEffects.length > 1) {
+                    window.dkEffects = [window.dkEffects.filter(function (e) { return e.target === 'all'; })[0] || window.dkEffects[0]];
+                  }
                 }
               } catch (_eE) { /* malformed saved effects: fall back to the legacy single mount */ }
               /* r144: restore the BELOW-HERO theme picked for the product section */

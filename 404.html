@@ -904,6 +904,35 @@
       display: none !important
     }
 
+    /* r151: MOBILE DASHBOARD BREATHING ROOM - the Overview panel was cramped on
+       phones (cards, chart and product tiles squeezed together). A small phone-only
+       block opens the spacing up: more padding inside the analytics card, bigger
+       gaps between the shop cards, the chart, and the product tiles, and a little
+       more room under the Overview heading. Laptop layout is untouched. */
+    @media (max-width: 640px) {
+      #panel-dash > div > h2 {
+        margin-top: 2px;
+        margin-bottom: 4px;
+      }
+      #panel-dash .glass-card {
+        padding: 20px 18px !important;
+      }
+      #panel-dash .dk-analytics-grid {
+        gap: 20px !important;
+        margin-top: 18px !important;
+      }
+      #panel-dash .dk-analytics-cards {
+        gap: 14px !important;
+      }
+      #panel-dash #dashGrid {
+        gap: 12px !important;
+        margin-top: 18px !important;
+      }
+      #panel-dash .dk-analytics-chart {
+        height: 200px !important;
+      }
+    }
+
     </style>
       <style id="dkEditorThemeStyle">
 /* --- MIRRORED FROM THE DOKKANIO STORE EDITOR (exact storefront CSS) --- */
@@ -7493,6 +7522,14 @@
                 }).map(function (e) {
                   return { id: e.id, target: ['hero', 'middle', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: Array.isArray(e.images) ? e.images.filter(function (u) { return /^https?:\/\//.test(String(u)); }) : String(e.images || 'products') };
                 });
+                /* r151: ONE engine only - old pre-r148 saves can carry a hero effect AND a
+                   whole-store effect, which painted the SAME template TWICE (one prisma in
+                   the hero, another behind the whole store). Keep a single effect: prefer
+                   the whole-store locked background so the one copy sits fixed behind the
+                   store, else the first saved effect. */
+                if (effects.length > 1) {
+                  effects = [effects.filter(function (e) { return e.target === 'all'; })[0] || effects[0]];
+                }
               }
             } catch (_eE) { effects = null; }
             const dkStoreImages = function (im) {
