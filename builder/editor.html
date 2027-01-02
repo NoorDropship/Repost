@@ -967,8 +967,6 @@
         </div>
       </section>
 
-    </div>
-
       <section class="section-container">
         <div class="dk-catalog-head">
           <div class="hero-eyebrow">THE COLLECTION • LIVE CATALOG</div>
@@ -1006,8 +1004,11 @@
         </div>
       </section>
 
-      <!-- r142: the proof features now sit AFTER the products, so the product
-           section is directly below the hero (standard store order) -->
+      <!-- r142: the proof features sit AFTER the products, so the product section is
+           directly below the hero (standard store order). r144: both sections live back
+           INSIDE #view-home again - at canvas level they stayed visible on the Product
+           and Checkout views (the "boxes all below and in error" report) and the
+           Page Parts catalog selector #view-home > .section-container stopped matching. -->
       <section class="proof-section">
         <div class="proof-grid">
           <div class="proof-item">
@@ -1024,6 +1025,8 @@
           </div>
         </div>
       </section>
+
+    </div>
 
     <!-- VIEW 2: SYNC-READY PRODUCT PAGE WITH VARIATIONS & BUNDLES -->
     <div class="view-panel" id="view-product">
@@ -2704,7 +2707,7 @@ const HERO_PRESETS = [
       try {
         const cs = getComputedStyle(document.documentElement);
         /* r129: --dk-effects carries the full effect stack (id/target/pictures) through the same dk_theme save path */
-        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on','--dk-banner-text'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
+        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-below-vars','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on','--dk-banner-text'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
       } catch (_) {}
       return {
         heroHeadline: grab('heroHeadline'),
@@ -3149,6 +3152,12 @@ const HERO_PRESETS = [
                   });
                 }
               } catch (_eE) { /* malformed saved effects: fall back to the legacy single mount */ }
+              /* r144: restore the BELOW-HERO theme picked for the product section */
+              try {
+                const bvRaw = String(dkT['--dk-below-vars'] || '').trim();
+                const bv = bvRaw ? JSON.parse(bvRaw) : null;
+                if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(bv && typeof bv === 'object' ? bv : null);
+              } catch (_eBv) { /* malformed saved below-vars: skip */ }
               cv.setAttribute('data-dk-tpl', tplId);
               if (window.dkTemplates && typeof window.dkTemplates.canvasCss === 'function' && !document.getElementById('dkTplStyle')) {
                 const st = document.createElement('style');
@@ -4424,15 +4433,27 @@ const HERO_PRESETS = [
         e.preventDefault();
         e.stopPropagation();
         const willOpen = !g.classList.contains('dk-part-open');
-        parts.forEach((p) => { p.g.classList.remove('dk-part-open'); p.apply(); });
+        /* r144: only collapse groups in the SAME tab - opening a group here must not
+           close the groups the owner left open on the other tabs */
+        const myTab = g.getAttribute('data-etab') || 'parts';
+        parts.forEach((p) => {
+          if ((p.g.getAttribute('data-etab') || 'parts') === myTab) { p.g.classList.remove('dk-part-open'); p.apply(); }
+        });
         if (willOpen) { g.classList.add('dk-part-open'); apply(); }
       });
       parts.push({ g, apply, title, chev });
     });
     const init = () => {
       if (!isMobile()) { parts.forEach((p) => { p.g.classList.remove('dk-part-open'); p.apply(); }); return; }
-      parts.forEach((p, i) => {
-        if (i === 0) p.g.classList.add('dk-part-open'); else p.g.classList.remove('dk-part-open');
+      /* r144: open the FIRST group of EVERY tab (Editor / Colors / Templates). Before,
+         only the very first group in the DOM opened, so on a phone the Colors and
+         Templates tabs looked completely EMPTY until each header was tapped open. */
+      const seenTab = {};
+      parts.forEach((p) => {
+        const tab = p.g.getAttribute('data-etab') || 'parts';
+        const first = !seenTab[tab];
+        seenTab[tab] = true;
+        if (first) p.g.classList.add('dk-part-open'); else p.g.classList.remove('dk-part-open');
         p.apply();
       });
     };
@@ -5652,6 +5673,36 @@ const HERO_PRESETS = [
       });
     })();
 
+    /* r144: BELOW-HERO THEME \u2014 a template picked for the PRODUCT SECTION paints its
+       theme on everything below the hero (products, proof, other views, footer), even
+       when a DIFFERENT template owns the Whole-store locked background. The scoped set
+       travels to the live store through the --dk-below-vars saved var. */
+    const DK_BELOW_SEL = ['.section-container', '.proof-section', '.dk-middle-spot', '.dk-marquee-banner', '#view-product', '#view-checkout', '.footer-aesthetic'];
+    window.dkClearBelowTheme = function () {
+      const cv = document.getElementById('storeCanvas');
+      if (!cv) return;
+      const keys = window.__dkBelowKeys || [];
+      DK_BELOW_SEL.forEach(function (sel) {
+        Array.prototype.forEach.call(cv.querySelectorAll(sel), function (el) {
+          keys.forEach(function (k) { try { el.style.removeProperty(k); } catch (_eR) {} });
+        });
+      });
+      window.__dkBelowKeys = [];
+    };
+    window.dkApplyBelowTheme = function (vars) {
+      window.dkClearBelowTheme();
+      if (!vars || typeof vars !== 'object') return;
+      const cv = document.getElementById('storeCanvas');
+      if (!cv) return;
+      const keys = Object.keys(vars);
+      window.__dkBelowKeys = keys;
+      DK_BELOW_SEL.forEach(function (sel) {
+        Array.prototype.forEach.call(cv.querySelectorAll(sel), function (el) {
+          keys.forEach(function (k) { try { el.style.setProperty(k, vars[k]); } catch (_eS) {} });
+        });
+      });
+    };
+
     function applyTemplate(tpl, cardEl) {
       /* r127: locked cards never apply \u2014 their authors hide the real code behind a
          free 21st.dev login; we do NOT ship invented substitutes for them. */
@@ -5668,7 +5719,6 @@ const HERO_PRESETS = [
       document.querySelectorAll('.tpl-card').forEach(function (c) { c.classList.remove('active'); });
       if (cardEl) cardEl.classList.add('active');
       const rootStyle = document.documentElement.style;
-      Object.keys(tpl.vars).forEach(function (k) { rootStyle.setProperty(k, tpl.vars[k]); });
       let target = 'hero', images = 'products';
       try {
         const ts = document.getElementById('dkEffectTarget'); if (ts) target = ts.value || 'hero';
@@ -5676,6 +5726,15 @@ const HERO_PRESETS = [
         const iu = document.getElementById('dkEffectImageUrl');
         if (images === 'url' && iu && /^https?:\/\//.test(iu.value.trim())) images = iu.value.trim();
       } catch (_) {}
+      /* r144: a PRODUCT-SECTION pick paints its theme only BELOW the hero \u2014 the
+         Whole-store locked background (and the hero) keep their own look. Every other
+         spot keeps the whole-store theme behaviour. */
+      if (target === 'products') {
+        window.dkApplyBelowTheme(tpl.vars);
+        rootStyle.setProperty('--dk-below-vars', JSON.stringify(tpl.vars));
+      } else {
+        Object.keys(tpl.vars).forEach(function (k) { rootStyle.setProperty(k, tpl.vars[k]); });
+      }
       const eff = { id: tpl.id, name: tpl.name, target: target, images: images };
       /* r129: each spot (hero / products) holds ONE engine. A new effect takes over the
          spots it covers and displaces any effect that occupied them \u2014 so stacking means

@@ -206,7 +206,7 @@ ok(editor.includes("r131: effects are keyed by SPOTS, not by template id") &&
 ok(editor.includes("String(dkT['--dk-effects'] || '')"),
   'editor restore rebuilds the full effect stack from --dk-effects');
 ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&
-   live.includes("'--font-display','--font-body','--dk-effects','--dk-banner-text']"),
+   live.includes("'--font-display','--font-body','--dk-effects','--dk-below-vars','--dk-banner-text']"),
   'live store parses --dk-effects and mounts the full stack (meta passed for hero photo)');
 ok(live.includes('mounted >= 4'),
   'live store caps engines at 4 to keep customer phones fast');
