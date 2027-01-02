@@ -202,7 +202,7 @@ function setUser(user) {
   loadData();
   syncDashboardStore();
   renderDashboard();
-  if (user) showView("editor");
+  if (user) showView("dashboard");
   if (api && api.isLiveUser(user)) loadLiveWorkspace();
   else setSyncStatus("");
 }
@@ -661,8 +661,9 @@ const CATALOG_CATEGORIES = ["All", "Men", "Women", "Electronics", "Home & Kitche
 function renderCatalogCategories() {
   const bar = $("#catalogCats");
   if (!bar) return;
-  bar.innerHTML = CATALOG_CATEGORIES.map((cat) => `
-    <button type="button" class="catalog-cat${(supplierCatalogUi.category || "") === (cat === "All" ? "" : cat) ? " active" : ""}" data-catalog-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join("");
+  const current = supplierCatalogUi.category || "All";
+  bar.innerHTML = CATALOG_CATEGORIES.map((cat) =>
+    `<option value="${escapeHtml(cat)}"${current === cat ? " selected" : ""}>${escapeHtml(cat)}</option>`).join("");
 }
 
 async function loadSupplierCatalog(reset) {
@@ -1337,13 +1338,10 @@ $("#catalogSearch").addEventListener("input", (event) => {
 
 $("#catalogMore").addEventListener("click", () => loadSupplierCatalog(false));
 
-/* r126: category chips — pick a bucket, the catalog refilters from page one */
-$("#catalogCats").addEventListener("click", (event) => {
-  const chip = event.target.closest("[data-catalog-cat]");
-  if (!chip) return;
-  const cat = chip.dataset.catalogCat;
+/* r135: categories are a dropdown — pick a bucket, the catalog refilters from page one */
+$("#catalogCats").addEventListener("change", (event) => {
+  const cat = event.target.value;
   supplierCatalogUi.category = cat === "All" ? "" : cat;
-  renderCatalogCategories();
   loadSupplierCatalog(true);
 });
 

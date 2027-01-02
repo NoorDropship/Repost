@@ -26,10 +26,12 @@ t('app.js has category chips list with Mohasagor buckets', () => {
     assert(app.includes('"' + c + '"'), 'missing ' + c);
   }
 });
-t('chips render + click handler wired', () => {
+t('categories dropdown renders options + change handler wired (r135)', () => {
   assert(app.includes('renderCatalogCategories'));
-  assert(app.includes('data-catalog-cat'));
+  assert(app.includes('<option value="${escapeHtml(cat)}"'));
+  assert(app.includes('$("#catalogCats").addEventListener("change"'));
   assert(app.includes('supplierCatalogUi.category = cat === "All" ? "" : cat'));
+  assert(!app.includes('data-catalog-cat'), 'chips should be gone');
 });
 t('catalog fetch passes category through', () => {
   assert(app.includes('category: supplierCatalogUi.category || ""'));
