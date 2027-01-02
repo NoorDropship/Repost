@@ -42,7 +42,7 @@ t('phone: the editor is easier — big tabs, fat headers, thumb-sized buttons', 
   assert(m.includes('.studio-scroll > .control-group > .control-title { font-size: 14px; padding: 14px 2px; }'), 'fat accordion headers');
   assert(m.includes('#dkUndoBtn, #dkInlineEditBtn, #dkFullscreenBtn { padding: 11px 16px !important;'), 'thumb-sized tool buttons');
   assert(m.includes('.studio-input { min-height: 42px; font-size: 14px; }'), 'bigger inputs');
-  assert(m.includes('.dk-spot-row { padding: 11px 13px; }'), 'fatter spot rows');
+  /* r149: the spot rows are gone - nothing left to fatten */
 });
 
 console.log('');

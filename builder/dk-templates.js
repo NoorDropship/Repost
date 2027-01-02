@@ -37,6 +37,31 @@
   if (window.dkTemplates) return;
 
   /* ------------------------------------------------------------------ *
+   *  r149: GLOBAL 30fps CAP for every engine animation loop.           *
+   *  Every requestAnimationFrame inside this file is an effect loop    *
+   *  (shaders, canvases, sliders). Capping them to ~30 frames per      *
+   *  second halves the GPU/CPU cost with no visible difference for     *
+   *  background effects - this is what makes stores with a template    *
+   *  stop lagging. Installed ONCE, before any engine mounts.           *
+   * ------------------------------------------------------------------ */
+  try {
+    if (!window.__dkRafCapped) {
+      window.__dkRafCapped = true;
+      var __origRaf = window.requestAnimationFrame
+        ? window.requestAnimationFrame.bind(window)
+        : function (cb) { return setTimeout(function () { cb(Date.now()); }, 16); };
+      var __lastFrame = 0;
+      window.requestAnimationFrame = function (cb) {
+        var queued = function (now) {
+          if (now - __lastFrame >= 30) { __lastFrame = now; cb(now); }
+          else { __origRaf(queued); }
+        };
+        return __origRaf(queued);
+      };
+    }
+  } catch (_eRaf) {}
+
+  /* ------------------------------------------------------------------ *
    *  Shared engine plumbing                                            *
    * ------------------------------------------------------------------ */
   var DISPOSERS = typeof WeakMap === 'function' ? new WeakMap() : new Map();

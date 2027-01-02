@@ -893,15 +893,10 @@
           <option value="products">Product section</option>
           <option value="all">Whole store (locked background)</option>
         </select>
-        <!-- r148: HERO ONLY - templates and effects can be used on the HERO alone now.
-             The Whole-store and Product-page rows (and the old middle banner row) are gone,
-             so at most ONE light engine runs and the store stays fast. A new pick replaces
-             the whole saved stack; stores that saved the older multi-spot stacks still
-             restore them on the live store. Click the row and a dropdown opens listing
-             every template WITH its picture plus a "No template" escape. -->
-        <div id="dkSpotRows" class="dk-spot-rows" role="group" aria-label="Pick the hero template">
-          <button type="button" class="dk-spot-row" data-spot="hero"><span class="dk-spot-name">Hero banner</span><span class="dk-spot-desc">the only spot templates go</span><span class="dk-spot-cur"></span></button>
-        </div>
+        <!-- r149: SIMPLER - the spot rows and their picture dropdowns are GONE. The
+             template cards are enough: tap a card and its effect goes on the HERO.
+             Nothing else changes - no theme, no other section. The hidden select stays
+             only so OLD saved stores with multi-spot stacks still restore and render. -->
         <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin:10px 0 4px;">Pictures the effect uses</label>
         <select id="dkEffectImages" class="studio-input" aria-label="Effect pictures">
           <option value="products">My product photos</option>
@@ -910,20 +905,20 @@
         </select>
         <input type="url" id="dkEffectImageUrl" class="studio-input" placeholder="https://…/picture.jpg" style="display:none; margin-top:6px;" aria-label="Custom picture URL" />
         <div id="dkEffectList" class="dk-effect-list" aria-live="polite"></div>
-        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Three spots \u2014 hero, middle banner, products \u2014 each holds one effect, and the SAME template can be used on several spots: one template on the hero, another effect in the middle, another template on the products. Remove any with the ✕.</div>
+        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Tap a template card below - its effect goes on the hero and nothing else changes. Remove it any time with the \u2715 in the list above.</div>
       </div>
 
 
       <!-- r139: second AREA — the template cards -->
       <div class="tpl-area-head" data-etab="templates">
         <strong>Templates</strong>
-        <span>One click restyles your whole store and adds its effect where you chose. Undo button reverts.</span>
+        <span>Tap a card - its effect goes on the hero only. Tap another card to switch. The \u2715 in the effects list removes it.</span>
       </div>
       <!-- r126 TEMPLATES: full store looks (picture + text cards) -->
       <div class="control-group" data-etab="templates">
         <div class="control-title">Store Templates</div>
         <div class="tpl-grid" id="dkTplGrid"></div>
-        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65));">One click restyles your whole store — background, colors, hero effect and product layout. Undo button reverts.</div>
+        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65));">One tap - the effect plays on the hero. No theme, no colors, no other section changes. The \u2715 in the effects list removes it.</div>
       </div>
     </div>
 
@@ -951,10 +946,9 @@
   <main class="preview-wrapper" id="storeCanvas">
     <header class="store-nav">
       <div class="store-logo" id="brandName">ATELIER DOKKANIO</div>
-      <nav class="store-nav-links">
-        <button class="store-nav-btn active" data-nav="home" onclick="switchView('home')">Overview</button>
-        <button class="store-nav-btn" data-nav="product" onclick="switchView('product')">Product & Bundles</button>
-      </nav>
+      <!-- r149: the Overview / Product & Bundles buttons are gone from the top bar -
+           the studio tabs on the left already switch the preview, so the store preview
+           now looks like the real storefront (the live store never showed them). -->
     </header>
 
     <!-- VIEW 1: STOREFRONT HOME -->
@@ -2235,9 +2229,6 @@ const HERO_PRESETS = [
     .control-group .dk-part-chev { font-size: 13px; }
     #dkUndoBtn, #dkInlineEditBtn, #dkFullscreenBtn { padding: 11px 16px !important; font-size: 13px !important; }
     .studio-input { min-height: 42px; font-size: 14px; }
-    .dk-spot-row { padding: 11px 13px; }
-    .dk-spot-menu { max-height: 46vh; }
-    .dk-spot-opt { padding: 9px 10px; font-size: 13px; }
     .tpl-card { padding: 9px; }
     .tpl-meta strong { font-size: 13px; }
     .tpl-meta em { font-size: 11px; }
@@ -2307,22 +2298,6 @@ const HERO_PRESETS = [
   /* r140: whole-store effect = ONE locked full-bleed background layer behind all content */
   #storeCanvas > .dk-store-bg { position: absolute; left: 0; top: 0; width: 100%; z-index: 0; overflow: hidden; pointer-events: none; }
   #storeCanvas.dk-has-store-bg > *:not(.dk-store-bg):not(style) { position: relative; z-index: 1; }
-  /* r141: picker-per-spot rows */
-  .dk-spot-rows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px; }
-  .dk-spot-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; text-align: left; width: 100%; border: 1px solid #2a2a33; background: #18181d; color: #d9d9e3; border-radius: 10px; padding: 8px 11px; cursor: pointer; transition: 0.15s; }
-  .dk-spot-row:hover { border-color: #6758df; }
-  .dk-spot-row.active { border-color: #6758df; background: rgba(103,88,223,0.16); color: #fff; }
-  .dk-spot-name { font-size: 12px; font-weight: 700; }
-  .dk-spot-desc { font-size: 10.5px; color: var(--ink-muted, rgba(245,245,247,0.65)); }
-  .dk-spot-cur { margin-left: auto; font-size: 10.5px; color: #a99cff; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* r146: the per-spot dropdown - every template choice shows its OWN picture, plus a No template escape */
-  .dk-spot-menu { display: none; border: 1px solid #2a2a33; background: #141419; border-radius: 10px; margin: -1px 0 6px; padding: 4px; max-height: 230px; overflow-y: auto; }
-  .dk-spot-menu.open { display: block; }
-  .dk-spot-opt { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 0; background: transparent; color: #d9d9e3; border-radius: 7px; padding: 6px 8px; cursor: pointer; font: inherit; font-size: 12.5px; transition: 0.15s; }
-  .dk-spot-opt:hover { background: rgba(103,88,223,0.18); color: #fff; }
-  .dk-spot-opt.active { background: rgba(103,88,223,0.28); color: #fff; }
-  .dk-spot-opt-art { width: 42px; height: 27px; flex: none; border-radius: 5px; overflow: hidden; display: inline-block; }
-  .dk-spot-opt-art .tpl-art { width: 100%; height: 100%; border-radius: 5px; }
   /* r141: optional middle text banner — glides left to right */
   .dk-marquee-banner { position: relative; overflow: hidden; padding: 9px 0; background: var(--accent, #14532d); color: var(--accent-ink, #fff); z-index: 1; }
   .dk-marquee-track { display: flex; width: max-content; animation: dkMarquee 18s linear infinite; }
@@ -2408,8 +2383,7 @@ const HERO_PRESETS = [
   /* r130: effect rows stack a header line and an optional picture editor */
   .dk-effect-row { flex-wrap: wrap; }
   .dk-eff-head { display: flex; align-items: center; gap: 8px; width: 100%; }
-  .dk-effect-row .dk-eff-up, .dk-effect-row .dk-eff-down { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 9px; line-height: 1; cursor: pointer; }
-  .dk-effect-row .dk-eff-up:hover, .dk-effect-row .dk-eff-down:hover { border-color: #7c6ef0; color: #a99cff; }
+  /* r149: the old spot-move button styles were removed - the hero is the only spot */
   .dk-effect-row .dk-eff-pic { flex: 0 0 auto; height: 20px; padding: 0 7px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 10px; line-height: 1; cursor: pointer; }
   .dk-effect-row .dk-eff-pic:hover, .dk-effect-row .dk-eff-pic.on { border-color: #7c6ef0; color: #a99cff; }
   .dk-eff-pics { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed #3a3a44; border-radius: 10px; background: #141419; }
@@ -2458,7 +2432,7 @@ const HERO_PRESETS = [
   html[data-dk-chrome="light"] .dk-effect-row { background: #f4f4f8; border-color: #e3e3ea; color: #2a2a32; }
   html[data-dk-chrome="light"] .dk-effect-row strong { color: #1a1a20; }
   html[data-dk-chrome="light"] .dk-effect-row .dk-eff-where { color: #71717e; }
-  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-x, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-up, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-down { border-color: #c9c9d4; color: #55555f; }
+  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-x { border-color: #c9c9d4; color: #55555f; }
   html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic { border-color: #c9c9d4; color: #55555f; }
   html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic:hover, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic.on { border-color: #7c6ef0; color: #5546c8; }
   html[data-dk-chrome="light"] .dk-eff-pics { border-color: #d5d5df; background: #eef0f6; }
@@ -5549,105 +5523,14 @@ const HERO_PRESETS = [
       return parts.length > 30 ? parts.slice(0, 27) + '\u2026' : parts;
     }
     window.dkPicsOpen = -1;
-    /* ============ r141/r146/r148: PICKER PER SPOT -> HERO ONLY ============
-       One row now (Hero banner). r148: templates and effects can only be used on the
-       HERO, so at most one engine runs and the store stays fast. A row click selects
-       the hero (it drives the same #dkEffectTarget the template cards read) and OPENS
-       A DROPDOWN listing every template with its picture, plus a "No template" choice.
-       Older saved multi-spot stacks still restore and render on the live store. */
-    window.dkSyncSpotRows = function () {
-      const ts = document.getElementById('dkEffectTarget');
-      if (!ts) return;
-      const cur = ts.value || 'hero';
-      Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-row'), function (r) {
-        const spot = r.getAttribute('data-spot');
-        r.classList.toggle('active', spot === cur);
-        const eff = (window.dkEffects || []).filter(function (e) { return e && e.target === spot; })[0];
-        const c = r.querySelector('.dk-spot-cur');
-        if (c) c.textContent = eff ? (eff.name || eff.id) : 'Empty';
-        /* r146: highlight the template that currently owns this spot inside its dropdown */
-        const menu = r.nextElementSibling;
-        if (menu && menu.classList && menu.classList.contains('dk-spot-menu')) {
-          Array.prototype.forEach.call(menu.querySelectorAll('.dk-spot-opt'), function (o) {
-            o.classList.toggle('active', eff ? o.getAttribute('data-tpl') === eff.id : o.hasAttribute('data-none'));
-          });
-        }
-      });
-    };
-    /* r148: "No template" - the hero is the ONLY spot, so clearing it clears the whole
-       saved stack (and the r144 below-hero theme). The live store then mounts nothing
-       (r146: an explicitly empty stack mounts nothing on the live store). */
-    window.dkClearSpot = function (spot) {
-      window.dkEffects = [];
-      const rootStyle = document.documentElement.style;
-      if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
-      try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR) {}
-      window.dkSaveEffects();
-      window.dkSyncSpotRows();
-    };
-    (function dkBindSpotRows() {
-      const ts = document.getElementById('dkEffectTarget');
-      const rowsHost = document.getElementById('dkSpotRows');
-      /* r139/r146: the SAME templates the cards hide (grainient colors live in the
-         Colors tab) never appear in the spot dropdowns either */
-      const DK_SPOT_HIDDEN = { 'grainient': 1, 'grainient-ember': 1, 'grainient-violet': 1, 'grainient-lagoon': 1 };
-      const closeAll = function () {
-        Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-menu.open'), function (m) { m.classList.remove('open'); });
-      };
-      const buildMenu = function (spot) {
-        const menu = document.createElement('div');
-        menu.className = 'dk-spot-menu';
-        menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', 'Choose the template for this spot');
-        const none = document.createElement('button');
-        none.type = 'button';
-        none.className = 'dk-spot-opt dk-spot-none';
-        none.setAttribute('data-none', '1');
-        none.innerHTML = '<span class="dk-spot-opt-art" style="background:#26262e;display:grid;place-items:center;color:#9a9aa6;font-size:15px;">&times;</span><span class="dk-spot-opt-name">No template</span>';
-        none.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          window.dkClearSpot(spot);
-          closeAll();
-        });
-        menu.appendChild(none);
-        TEMPLATES.forEach(function (t) {
-          if (DK_SPOT_HIDDEN[t.id]) return;
-          const opt = document.createElement('button');
-          opt.type = 'button';
-          opt.className = 'dk-spot-opt';
-          opt.setAttribute('data-tpl', t.id);
-          /* the option shows the template's OWN picture - same art the cards use */
-          opt.innerHTML = '<span class="dk-spot-opt-art">' + tplArtHtml(t) + '</span><span class="dk-spot-opt-name">' + t.name + '</span>';
-          opt.addEventListener('click', function (ev) {
-            ev.stopPropagation();
-            if (ts) ts.value = spot;
-            window.dkSyncSpotRows();
-            applyTemplate(t);
-            closeAll();
-          });
-          menu.appendChild(opt);
-        });
-        return menu;
-      };
-      Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-row'), function (r) {
-        const spot = r.getAttribute('data-spot') || 'hero';
-        r.insertAdjacentElement('afterend', buildMenu(spot));
-        r.addEventListener('click', function () {
-          if (ts) ts.value = spot;
-          const menu = r.nextElementSibling;
-          const wasOpen = menu && menu.classList.contains('open');
-          closeAll();
-          window.dkSyncSpotRows();
-          if (menu && !wasOpen) menu.classList.add('open');
-        });
-      });
-      if (ts) ts.addEventListener('change', function () { window.dkSyncSpotRows(); });
-      document.addEventListener('click', function (ev) {
-        if (rowsHost && rowsHost.contains(ev.target)) return;
-        closeAll();
-      });
-      window.dkSyncSpotRows();
-    })();
+    /* ============ r149: SPOT PICKER REMOVED - THE CARDS ARE ENOUGH ============
+       The spot rows, their picture dropdowns and the "No template" escape are all
+       GONE: tapping a template card puts its effect on the HERO and nothing else,
+       and the \u2715 in the effects list removes it. dkSyncSpotRows stays as a no-op
+       so the effect-list render and restore paths keep calling it safely, and the
+       hidden #dkEffectTarget select stays so OLD saved multi-spot stacks still
+       restore and render on the live store. */
+    window.dkSyncSpotRows = function () {};
     window.dkRenderEffectList = function () {
       const list = document.getElementById('dkEffectList');
       if (!list) return;
@@ -5672,8 +5555,6 @@ const HERO_PRESETS = [
           '<span class="dk-eff-dot" style="background:' + effArt + '"></span>' +
           '<span><strong>' + dkEsc(eff.name || eff.id) + '</strong></span>' +
           '<span class="dk-eff-where">' + dkTargetLabel(eff.target) + ' \u00b7 ' + dkImagesLabel(eff.images) + '</span>' +
-          '<button type="button" class="dk-eff-up" title="Put on the hero (top)" aria-label="Move ' + dkEsc(eff.name || eff.id) + ' to hero">\u25b2</button>' +
-          '<button type="button" class="dk-eff-down" title="Put on the product section (below)" aria-label="Move ' + dkEsc(eff.name || eff.id) + ' to products">\u25bc</button>' +
           '<button type="button" class="dk-eff-pic' + (window.dkPicsOpen === i ? ' on' : '') + '" title="Add, remove or edit this effect\u2019s pictures" aria-label="Edit pictures">Pictures</button>' +
           '<button type="button" class="dk-eff-x" aria-label="Remove ' + dkEsc(eff.name || eff.id) + '" data-dk-eff-i="' + i + '">\u2715</button>' +
           '</div>';
@@ -5695,8 +5576,7 @@ const HERO_PRESETS = [
           row.appendChild(panel);
         }
         row.querySelector('.dk-eff-x').addEventListener('click', function () { window.dkPicsOpen = -1; window.dkRemoveEffect(i); });
-        row.querySelector('.dk-eff-up').addEventListener('click', function () { window.dkMoveEffect(i, 'hero'); });
-        row.querySelector('.dk-eff-down').addEventListener('click', function () { window.dkMoveEffect(i, 'products'); });
+        /* r149: no up/down buttons - the hero is the only spot, the cards are enough */
         row.querySelector('.dk-eff-pic').addEventListener('click', function () { window.dkPicsOpen = window.dkPicsOpen === i ? -1 : i; window.dkRenderEffectList(); });
         const ownBtn = row.querySelector('[data-dk-eff-own]');
         if (ownBtn) ownBtn.addEventListener('click', function () {
@@ -5836,21 +5716,18 @@ const HERO_PRESETS = [
         const iu = document.getElementById('dkEffectImageUrl');
         if (images === 'url' && iu && /^https?:\/\//.test(iu.value.trim())) images = iu.value.trim();
       } catch (_) {}
-      /* r144: a PRODUCT-SECTION pick paints its theme only BELOW the hero \u2014 the
-         Whole-store locked background (and the hero) keep their own look. Every other
-         spot keeps the whole-store theme behaviour. */
-      if (target === 'products') {
-        window.dkApplyBelowTheme(tpl.vars);
-        rootStyle.setProperty('--dk-below-vars', JSON.stringify(tpl.vars));
-      } else {
-        Object.keys(tpl.vars).forEach(function (k) { rootStyle.setProperty(k, tpl.vars[k]); });
-      }
+      /* r149: EFFECT ONLY - a template pick does NOT touch the theme any more. No
+         tpl.vars, no whole-store paint, no below-hero paint: the Full-System Themes
+         tab is the only thing that restyles the store, and the template's job is
+         just its hero effect. Any below-hero theme an OLD save carried is dropped
+         here so a fresh pick starts clean. */
+      if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
+      try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eBelow) {}
       const eff = { id: tpl.id, name: tpl.name, target: target, images: images };
       /* r148: HERO-ONLY placement — the hero is the only spot a template/effect can go
          on, so a new pick REPLACES the whole saved stack. Leftover whole-store /
-         product-page / middle effects from earlier saves would keep heavy engines running
-         (lag) and paint looks the picker no longer offers; the r144 below-hero theme is
-         dropped with them. Older saved stores still RESTORE their full stack unchanged. */
+         product-page / middle effects from earlier saves would keep heavy engines
+         running (lag). Older saved stores still RESTORE their full stack unchanged. */
       if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
       try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR2) {}
       window.dkEffects = [eff];

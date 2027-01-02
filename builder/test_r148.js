@@ -18,43 +18,35 @@ const editor = fs.readFileSync('editor.html', 'utf8');
 const live = fs.readFileSync('../404.html', 'utf8');
 const T = fs.readFileSync('dk-templates.js', 'utf8');
 
-console.log('r148: hero-only picker');
-t('exactly ONE spot row remains - Hero banner', () => {
-  const n = (editor.match(/class="dk-spot-row" data-spot=/g) || []).length;
-  assert(n === 1, 'exactly 1 spot row, found ' + n);
-  assert(editor.includes('class="dk-spot-row" data-spot="hero"'), 'the remaining row is the hero row');
-  assert(editor.includes('<span class="dk-spot-name">Hero banner</span>'));
-  assert(editor.includes('the only spot templates go'), 'hero row desc says it is the only spot');
-  assert(editor.includes('r148: HERO ONLY - templates and effects can be used on the HERO alone'));
-  assert(!editor.includes('data-spot="all"'), 'whole-store (locked) row removed from the UI');
-  assert(!editor.includes('data-spot="products"'), 'product-page row removed from the UI');
-  assert(!editor.includes('data-spot="middle"'), 'middle row removed from the UI');
-});
-t('restore compat: hidden select keeps all four target options', () => {
-  assert(editor.includes('<option value="hero"'));
+console.log('r148: hero-only picker (picker UI itself removed in r149)');
+t('r149: no spot rows at all - the template cards are the only picker', () => {
+  assert(!editor.includes('dk-spot-row') && !editor.includes('dkSpotRows'), 'spot rows gone (r149)');
+  assert(!editor.includes('dk-spot-menu') && !editor.includes('dk-spot-opt'), 'picture dropdowns gone (r149)');
+  assert(editor.includes('r149: SPOT PICKER REMOVED - THE CARDS ARE ENOUGH'));
+  assert(editor.includes('the studio tabs on the left already switch the preview'), 'r149: preview top-nav buttons gone');
+  const nav = editor.slice(editor.indexOf('<header class="store-nav">'), editor.indexOf('</header>', editor.indexOf('<header class="store-nav">')));
+  assert(!nav.includes('store-nav-btn'), 'the store preview top bar has NO buttons left');
+  assert(editor.includes('r149: the Overview / Product & Bundles buttons are gone'), 'r149 nav comment present');
+  /* restore compat: hidden select + live mapping untouched */
   assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
-  assert(editor.includes('<option value="products"'));
-  assert(editor.includes('<option value="all"'));
-  /* the live target mapping is UNCHANGED so old multi-spot saves still render */
   assert(live.includes("['hero', 'middle', 'products', 'all'].indexOf(e.target)"));
-  /* r147 guarantees intact while we touched the picker */
-  assert(editor.includes("dkTemplates.hostCss()"), 'editor still prefers hostCss() (r147)');
-  assert(live.includes("root.removeAttribute('data-dk-tpl')"), 'live stack path still drops data-dk-tpl (r147)');
 });
 t('a new pick REPLACES the whole saved stack (one engine max)', () => {
   assert(editor.includes('r148: HERO-ONLY placement'));
   assert(editor.includes('window.dkEffects = [eff];'), 'applyTemplate swaps the entire stack');
   assert(!editor.includes('window.dkEffects.push(eff)'), 'no more pushing onto old stacks');
-  assert(editor.includes("rootStyle.removeProperty('--dk-below-vars'); } catch (_eR2) {}"),
+  assert(editor.includes("try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eBelow) {}"),
     'the r144 below-hero theme is dropped with the old stack on a new pick');
 });
-t('"No template" clears the ENTIRE stack', () => {
-  assert(editor.includes('r148: "No template" - the hero is the ONLY spot, so clearing it clears the whole'));
-  const fn = editor.slice(editor.indexOf('window.dkClearSpot = function (spot) {'), editor.indexOf('window.dkClearSpot = function (spot) {') + 500);
-  assert(fn.includes('window.dkEffects = [];'), 'dkClearSpot empties the stack');
-  assert(fn.includes('window.dkApplyBelowTheme(null)'), 'and drops the below-hero theme');
-  assert(fn.includes("rootStyle.removeProperty('--dk-below-vars')"));
-  assert(fn.includes('window.dkSaveEffects();\n      window.dkSyncSpotRows();'), 'clear still saves + syncs');
+t('r149: a template pick changes ONLY the hero - no theme vars anywhere', () => {
+  assert(!editor.includes('Object.keys(tpl.vars).forEach'), 'no whole-store theme paint on a pick');
+  assert(!editor.includes("window.dkApplyBelowTheme(tpl.vars);"), 'no below-hero theme paint on a pick');
+  assert(editor.includes('r149: EFFECT ONLY - a template pick does NOT touch the theme any more'));
+  assert(editor.includes('One tap - the effect plays on the hero. No theme, no colors, no other section changes.'));
+});
+t('r149: removing the effect via the list is the way to clear', () => {
+  assert(editor.includes('window.dkRemoveEffect = function (i) {'), 'the remove button path stays');
+  assert(!editor.includes('dkClearSpot'), 'the old dropdown clear path is gone with the dropdowns');
 });
 
 console.log('r148: performance - global engine resolution cap');
@@ -86,15 +78,13 @@ t('moving text wiring: controls, save, restore, live render, startup insurance',
 });
 
 console.log('r148: nothing else moved');
-t('trust-box order + spot dropdown machinery kept', () => {
+t('trust-box order kept; effect rows keep pictures + remove only', () => {
   assert(editor.includes('r146: the trust boxes are back in their ORIGINAL spot'));
-  assert(editor.includes("(function dkBindSpotRows() {"), 'per-spot dropdown builder still bound');
-  assert(editor.includes("none.setAttribute('data-none', '1');"), 'No template option still built');
-  assert(editor.includes('<span class="dk-spot-opt-name">No template</span>'));
-  assert(editor.includes("opt.innerHTML = '<span class=\"dk-spot-opt-art\">' + tplArtHtml(t) + '</span><span class=\"dk-spot-opt-name\">' + t.name + '</span>';"),
-    'dropdown options still show the template picture');
-  assert(editor.includes("if (target === 'products') {\n        window.dkApplyBelowTheme(tpl.vars);"),
-    'r144 below-hero theme branch kept for old saved stores');
+  assert(editor.includes('class="dk-eff-pic'), 'pictures button kept');
+  assert(editor.includes('class="dk-eff-x"'), 'remove button kept');
+  assert(!editor.includes('class="dk-eff-up"') && !editor.includes('class="dk-eff-down"'), 'up/down placement buttons removed (r149)');
+  assert(!editor.includes(".dk-effect-row .dk-eff-up"), 'up/down CSS removed (r149)');
+  assert(editor.includes('window.dkSyncSpotRows = function () {};'), 'sync stub keeps old callers safe');
 });
 t('hero -> proof -> products order holds in editor AND live', () => {
   const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<!-- VIEW 2'));

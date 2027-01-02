@@ -12,34 +12,24 @@ function t(name, fn) { console.log(name); fn(); }
 const editor = fs.readFileSync('editor.html', 'utf8');
 const live = fs.readFileSync('../404.html', 'utf8');
 
-console.log('r141: picker per spot');
-t('ONE spot row remains (Hero banner) — r148 hero-only picker', () => {
-  assert(editor.includes('id="dkSpotRows" class="dk-spot-rows"'));
-  assert(editor.includes('class="dk-spot-row" data-spot="hero"'), 'hero row must exist');
-  for (const spot of ['all', 'products', 'middle']) {
-    assert(!editor.includes('class="dk-spot-row" data-spot="' + spot + '"'), 'row ' + spot + ' must be gone from the UI (r148)');
-  }
+console.log('r141: picker per spot (REMOVED in r149 - the cards are enough)');
+t('NO spot rows at all - r149 removed the picker UI, template cards only', () => {
+  assert(!editor.includes('id="dkSpotRows"'), 'spot rows host is gone (r149)');
+  assert(!editor.includes('dk-spot-row'), 'no spot row markup or CSS (r149)');
+  assert(!editor.includes('dk-spot-menu'), 'no picture dropdown (r149)');
+  assert(!editor.includes('dk-spot-opt'), 'no dropdown options (r149)');
   /* the hidden select keeps every option so saved multi-spot stores still restore */
   assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
-  assert(editor.includes('<span class="dk-spot-name">Hero banner</span>'));
-});
-t('rows drive the same #dkEffectTarget the template cards read', () => {
-  assert(editor.includes('window.dkSyncSpotRows = function () {'));
-  assert(editor.includes("if (ts) ts.value = spot;"));
-  assert(editor.includes("window.dkSyncSpotRows();"));
-  /* the select stays in the DOM (hidden) as the state holder */
   assert(editor.includes('id="dkEffectTarget" class="studio-input" aria-label="Effect placement" style="display:none;"'));
-  /* rows show the template currently on each spot */
-  assert(editor.includes("c.textContent = eff ? (eff.name || eff.id) : 'Empty';"));
 });
-t('spot rows refresh after every effect-list render', () => {
+t('dkSyncSpotRows is a safe no-op stub (old callers keep working)', () => {
+  assert(editor.includes('r149: SPOT PICKER REMOVED - THE CARDS ARE ENOUGH'));
+  assert(editor.includes('window.dkSyncSpotRows = function () {};'));
+  assert(editor.includes('window.dkRenderEffectList = function () {'));
+});
+t('effect-list render still calls the (no-op) sync', () => {
   assert(editor.includes("window.dkSyncSpotRows();\n        return;"));
   assert(editor.includes("      });\n      window.dkSyncSpotRows();\n    };\n    window.dkRemoveEffect"));
-});
-t('spot row CSS present', () => {
-  assert(editor.includes('.dk-spot-rows { display: flex; flex-direction: column; gap: 6px;'));
-  assert(editor.includes('.dk-spot-row.active { border-color: #6758df;'));
-  assert(editor.includes('.dk-spot-cur { margin-left: auto;'));
 });
 
 console.log('r141: optional middle text banner');

@@ -74,7 +74,8 @@ t('old orders and r146 features untouched', () => {
          vh.indexOf('<section class="proof-section">') < vh.indexOf('<section class="section-container">'),
     'hero -> proof -> products stays');
   assert(!editor.includes('class="dk-spot-row" data-spot="middle"'), 'middle spot row stays gone');
-  assert(editor.includes('window.dkClearSpot = function (spot) {'), 'No template stays');
+  assert(!editor.includes('dk-spot-row'), 'r149: the whole spot-row UI is gone');
+  assert(editor.includes('r149: SPOT PICKER REMOVED'), 'r149 marker present');
 });
 
 console.log('');
