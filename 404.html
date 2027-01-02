@@ -7488,7 +7488,7 @@
                 effects = parsed.filter(function (e) {
                   return e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id);
                 }).map(function (e) {
-                  return { id: e.id, target: ['hero', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: String(e.images || 'products') };
+                  return { id: e.id, target: ['hero', 'middle', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: Array.isArray(e.images) ? e.images.filter(function (u) { return /^https?:\/\//.test(String(u)); }) : String(e.images || 'products') };
                 });
               }
             } catch (_eE) { effects = null; }
@@ -7513,6 +7513,20 @@
               tgt.classList.add('dk-engine-target');
               try { window.dkTemplates.mount(tgt, id, { images: dkStoreImages(im) }); } catch (_eM2) {}
             };
+            /* r131: the MIDDLE banner spot — a section between the hero and the products,
+               created on demand so a third effect has somewhere to live */
+            const dkEnsureMiddleSpot = function () {
+              let mid = root.querySelector('.dk-middle-spot');
+              if (mid) return mid;
+              const gridEl2 = root.querySelector('.dk-catalog-grid');
+              const productsEl2 = gridEl2 ? (gridEl2.closest('section') || gridEl2.closest('.section-container') || gridEl2.parentElement) : null;
+              mid = document.createElement('section');
+              mid.className = 'dk-middle-spot';
+              mid.style.cssText = 'position:relative;overflow:hidden;min-height:0;padding:0;';
+              if (productsEl2 && productsEl2.parentNode) productsEl2.parentNode.insertBefore(mid, productsEl2);
+              else root.appendChild(mid);
+              return mid;
+            };
             if (effects && effects.length && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
               const heroEl = root.querySelector('.hero');
               const gridEl = root.querySelector('.dk-catalog-grid');
@@ -7522,9 +7536,15 @@
                 if (mounted >= 4) return;
                 const targets = [];
                 if (eff.target === 'hero' && heroEl) targets.push(heroEl);
+                if (eff.target === 'middle') { const mid = dkEnsureMiddleSpot(); if (mid) targets.push(mid); }
                 if (eff.target === 'products' && productsEl) targets.push(productsEl);
                 if (eff.target === 'all') { if (heroEl) targets.push(heroEl); if (productsEl && productsEl !== heroEl) targets.push(productsEl); }
-                targets.forEach(function (t) { if (mounted < 4) { dkMountInto(t, eff.id, eff.images); mounted++; } });
+                targets.forEach(function (t) {
+                  if (mounted >= 4) return;
+                  dkMountInto(t, eff.id, eff.images);
+                  if (t.classList && t.classList.contains('dk-middle-spot')) t.style.minHeight = '320px';
+                  mounted++;
+                });
               });
               if (!mounted) {
                 /* stack existed but no targets resolved (e.g. catalog hidden) \u2014 hero fallback */
@@ -7538,6 +7558,34 @@
             root.removeAttribute('data-dk-tpl');
           }
         } catch (_eT) {}
+        /* r131: MOVING TEXT near the hero — render the saved floating text on the live store */
+        try {
+          const mtText = String(dk['--dk-move-text'] || '').trim();
+          const mtOn = String(dk['--dk-move-text-on'] || '').trim() === '1';
+          const oldMt = root.querySelector('.dk-move-text');
+          if (oldMt) oldMt.remove();
+          if (mtOn && mtText) {
+            const heroMt = root.querySelector('.hero');
+            if (heroMt) {
+              if (!document.getElementById('dkMoveTextStyles')) {
+                const st2 = document.createElement('style');
+                st2.id = 'dkMoveTextStyles';
+                st2.textContent = '.dk-move-text{position:absolute;z-index:3;pointer-events:none;white-space:nowrap;font-weight:700;letter-spacing:0.02em;text-shadow:0 2px 14px rgba(0,0,0,0.35);translate:-50% -50%;animation:dkMoveTextBob 5.5s ease-in-out infinite;}@keyframes dkMoveTextBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@media (prefers-reduced-motion:reduce){.dk-move-text{animation:none}}';
+                document.head.appendChild(st2);
+              }
+              const mtEl = document.createElement('div');
+              mtEl.className = 'dk-move-text';
+              mtEl.textContent = mtText;
+              mtEl.style.color = String(dk['--dk-move-text-color'] || '#ffd166').trim() || '#ffd166';
+              mtEl.style.fontSize = (parseInt(dk['--dk-move-text-size'], 10) || 20) + 'px';
+              mtEl.style.fontFamily = String(dk['--font-display'] || 'inherit');
+              const mtX = String(dk['--dk-move-text-x'] || 'center').trim();
+              mtEl.style.left = mtX === 'left' ? '26%' : mtX === 'right' ? '74%' : '50%';
+              mtEl.style.top = (parseInt(dk['--dk-move-text-y'], 10) || 76) + '%';
+              heroMt.appendChild(mtEl);
+            }
+          }
+        } catch (_eMt) {}
         set('--dk-edit-bg-grad', dk['--bg-gradient']);
         set('--dk-edit-font-display', dk['--font-display']);
         set('--dk-edit-font-body', dk['--font-body']);

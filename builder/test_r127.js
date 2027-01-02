@@ -61,10 +61,10 @@ ok(typeof T.ishKeyframes === 'function' && typeof T.astroBubbleCss === 'function
 ok(T.INTRO_SECONDS === 1.6, 'Grainient intro animation exact (1.6s)');
 
 /* 3. dispatcher + backward compatibility */
-ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 11 &&
-   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro', 'shader-hero', 'rail-gallery'].every(k => T.MOUNTS[k]) &&
+ok(T.MOUNTS && Object.keys(T.MOUNTS).length === 12 &&
+   ['grainient', 'image-stream', 'ips', 'halftone', 'beams', 'astro', 'shader-hero', 'rail-gallery', 'horizon'].every(k => T.MOUNTS[k]) &&
    ['grainient-ember', 'grainient-violet', 'grainient-lagoon'].every(k => T.MOUNTS[k]),
-  'MOUNTS registers all 8 real engines + the 3 official Grainient presets');
+  'MOUNTS registers all 9 real engines (incl. r131 Horizon) + the 3 official Grainient presets');
 ok(T.ALIASES && T.ALIASES.grain === 'grainient' && T.ALIASES.stream === 'image-stream' &&
    T.ALIASES.bubble === 'astro' && T.ALIASES.slider === 'ips',
   'ALIASES keep r126 template ids working');
@@ -196,10 +196,11 @@ ok(editor.includes('id="dkEffectImages"') && editor.includes('id="dkEffectImageU
 ok(editor.includes('id="dkEffectList"') && editor.includes('window.dkRemoveEffect') &&
    editor.includes('window.dkApplyAllEffects') && editor.includes('window.dkResolveEffectTargets'),
   'editor stacks effects: apply/remove/apply-all machinery present');
-ok(editor.includes("if (e.id === tpl.id) return false; /* moved, not duplicated */") &&
+ok(editor.includes("r131: effects are keyed by SPOTS, not by template id") &&
+   !editor.includes("if (e.id === tpl.id) return false;") &&
    editor.includes("window.dkEffects.push(eff)") &&
    editor.includes("effSpots.indexOf(sp) === -1"),
-  'stacking model: each spot holds one effect; new effects displace, re-picking moves');
+  'stacking model: spots hold one effect each, new displaces, SAME template allowed on several spots');
 ok(editor.includes("String(dkT['--dk-effects'] || '')"),
   'editor restore rebuilds the full effect stack from --dk-effects');
 ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&
