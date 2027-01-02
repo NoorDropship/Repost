@@ -3187,11 +3187,16 @@ const HERO_PRESETS = [
                 const bv = bvRaw ? JSON.parse(bvRaw) : null;
                 if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(bv && typeof bv === 'object' ? bv : null);
               } catch (_eBv) { /* malformed saved below-vars: skip */ }
-              cv.setAttribute('data-dk-tpl', tplId);
+              /* r147: with a real effect stack, keep data-dk-tpl OFF the canvas and inject
+                 ONLY the engines' host CSS - the legacy painted hero decorations would
+                 render the template a SECOND time inside the hero (editor preview must
+                 match the live store). Legacy single-id saves keep the old behaviour. */
+              const dkHasStack = window.dkEffects.length > 0;
+              if (dkHasStack) cv.removeAttribute('data-dk-tpl'); else cv.setAttribute('data-dk-tpl', tplId);
               if (window.dkTemplates && typeof window.dkTemplates.canvasCss === 'function' && !document.getElementById('dkTplStyle')) {
                 const st = document.createElement('style');
                 st.id = 'dkTplStyle';
-                st.textContent = window.dkTemplates.canvasCss();
+                st.textContent = (dkHasStack && typeof window.dkTemplates.hostCss === 'function') ? window.dkTemplates.hostCss() : window.dkTemplates.canvasCss();
                 document.head.appendChild(st);
               }
               if (window.dkEffects.length && typeof window.dkApplyAllEffects === 'function') {
@@ -5106,7 +5111,9 @@ const HERO_PRESETS = [
        dk-templates.js (React Bits Grainient, Ruixen ImageStreamHero, kokonutui
        Beams, Kedhareswer Halftone Nebula + Astro bubbles, Hyperiux IPS) plus the
        r126 legacy aurora/rail rules so older saved stores keep rendering ---------- */
-    const DK_TPL_CSS = (window.dkTemplates && window.dkTemplates.canvasCss) ? window.dkTemplates.canvasCss() : [
+    /* r147: HOST_CSS only for the editor canvas - the legacy painted decorations must never
+       fire while a real engine is mounted, or the hero shows the template TWICE */
+    const DK_TPL_CSS = (window.dkTemplates && typeof window.dkTemplates.hostCss === 'function') ? window.dkTemplates.hostCss() : (window.dkTemplates && window.dkTemplates.canvasCss) ? window.dkTemplates.canvasCss() : [
       '[data-dk-tpl="aurora"] .hero { position: relative; overflow: hidden; }',
       '[data-dk-tpl="aurora"] .hero::before { content: ""; position: absolute; inset: -22%; z-index: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(38% 55% at 22% 38%, rgba(103,88,223,0.55), transparent 70%), radial-gradient(30% 45% at 74% 28%, rgba(56,213,255,0.35), transparent 70%), radial-gradient(35% 50% at 58% 78%, rgba(255,94,190,0.30), transparent 70%); filter: blur(34px); animation: dkAurora 14s ease-in-out infinite alternate; }',
       '[data-dk-tpl="aurora"] .hero > * { position: relative; z-index: 1; }',
