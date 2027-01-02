@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- r136: served at dokkanio.com/storefront/ -- the app files themselves live in /builder/ -->
+  <title>Dokkanio Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/builder/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#dashboard">DOKKANIO <span>BUILDER</span></a>
+    <nav class="topnav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="storeProducts">Store Products</button>
+      <button data-view="editor">Store Editor</button>
+    </nav>
+  </header>
+
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="authTitle">Login</h2>
+      <form id="authForm">
+        <label>Email <input id="authEmail" type="email" required></label>
+        <label>Password <input id="authPass" type="password" required></label>
+        <label id="nameField" class="hidden">Store name <input id="authName" type="text"></label>
+        <label>bKash number <input id="authBkash" type="tel" required placeholder="01XXXXXXXXX"></label>
+        <button type="submit" id="authSubmit">Login</button>
+      </form>
+      <div class="modal-row">
+        <button id="authSwitch">Need an account? Sign up</button>
+        <button id="demoLogin">Try demo</button>
+      </div>
+      <p id="authNote" class="muted">Demo mode works without Supabase. Live mode uses a secure config provided at deploy time.</p>
+    </div>
+  </div>
+
+  <main>
+    <section id="dashboard" class="view active">
+      <div class="shell" id="shell">
+        <div id="sideBackdrop" class="side-backdrop hidden"></div>
+        <aside class="shell-sidebar" id="shellSidebar" aria-label="Primary">
+          <div class="shell-workspace">
+            <span class="ws-avatar">D</span>
+            <div class="ws-meta"><b>Dokkanio</b><span>Scale plan</span></div>
+          </div>
+          <nav class="shell-nav">
+            <div class="nav-group">
+              <a href="#" class="nav-item active" data-panel="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="10" width="7" height="11" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg><span>Overview</span></a>
+              <a href="#" class="nav-item" data-panel="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Products</span></a>
+              <a href="#" class="nav-item" data-panel="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/></svg><span>Tickets</span></a>
+              <a href="#" class="nav-item hidden" id="adminTicketsNav" data-panel="adminTickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-3Z"/><path d="M9 12h6M12 9v6"/></svg><span>Admin tickets</span></a>
+            </div>
+            <div class="nav-group">
+              <p class="nav-label">Workspace</p>
+              <a href="#" class="nav-item" data-panel="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+            </div>
+          </nav>
+          <div class="shell-user">
+            <span class="avatar" id="shellAvatar">S</span>
+            <div class="user-meta"><b id="shellUserName">Seller</b><span id="shellUserEmail"></span></div>
+          </div>
+          <button id="collapseBtn" class="collapse-btn" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
+        </aside>
+
+        <div class="shell-main">
+          <header class="shell-header">
+            <button id="mobileMenuBtn" class="icon-btn" aria-label="Open navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+            <nav aria-label="Breadcrumb" class="breadcrumb">
+              <ol><li>Dokkanio</li><li aria-current="page" id="crumbCurrent">Overview</li></ol>
+            </nav>
+            <div class="header-actions">
+              <label class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="globalSearch" type="search" placeholder="Search orders">
+              </label>
+              <button id="exportBtn" class="btn-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Export</button>
+            </div>
+          </header>
+
+          <div class="shell-content">
+            <div class="page-head">
+              <div>
+                <h1 id="pageTitle">Overview</h1>
+                <p class="muted" id="pageSubtitle">Last 30 days · compared with the previous period</p>
+              </div>
+              <div class="range-control" id="rangeControl" role="group" aria-label="Date range">
+                <button data-range="7d">7D</button>
+                <button data-range="30d" class="active">30D</button>
+                <button data-range="90d">90D</button>
+                <button data-range="12m">12M</button>
+              </div>
+            </div>
+            <p id="syncStatus" class="sync-status hidden" role="status"></p>
+
+            <section data-panel-page="overview">
+              <section aria-label="Key metrics" class="kpi-grid" id="kpiGrid"></section>
+              <div class="shell-grid">
+                <section class="card chart-card">
+                  <div class="card-head">
+                    <div class="title-row"><h2>Revenue</h2><span class="muted" id="chartTotal"></span></div>
+                    <div class="range-control" id="chartView" role="group" aria-label="Chart view">
+                      <button data-chart-view="chart" class="active">Chart</button>
+                      <button data-chart-view="table">Table</button>
+                    </div>
+                  </div>
+                  <div id="revenueChart" class="revenue-chart"></div>
+                  <div id="revenueTable" class="hidden">
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>Period</th><th>This period</th><th>Prior</th></tr></thead>
+                        <tbody id="revenueTableBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+                </section>
+              </div>
+              <section class="card orders-card">
+                <div class="card-head">
+                  <div class="title-row"><h2>Orders</h2><span class="count" id="orderCount"></span></div>
+                  <div class="status-filters" role="group" aria-label="Filter by status">
+                    <button data-status="all" class="active">All</button>
+                    <button data-status="processing">Processing</button>
+                    <button data-status="delivered">Delivered</button>
+                    <button data-status="returned">Returned</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Channel</th><th>Date</th><th class="num">Amount</th></tr></thead>
+                    <tbody id="ordersBody"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <section data-panel-page="products" class="hidden">
+              <div class="products-stack">
+                <section class="card">
+                  <div class="card-head">
+                    <div class="title-row"><h2>Mohasagor catalog</h2><span class="count" id="catalogCount"></span></div>
+                    <label class="search-box">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input id="catalogSearch" placeholder="Search catalog" aria-label="Search catalog">
+                    </label>
+                  </div>
+                  <select id="catalogCats" class="catalog-cats-select" aria-label="Catalog categories"></select>
+                  <div id="supplierCatalog" class="catalog-grid muted"></div>
+                  <div class="catalog-foot"><button type="button" id="catalogMore" class="btn-secondary hidden">Load more</button></div>
+                </section>              </div>
+            </section>
+
+            <section data-panel-page="tickets" class="hidden">
+              <div class="panel-grid tickets-grid">
+                <section class="card ticket-list-card">
+                  <div class="card-head"><h2>Support tickets</h2><span class="count" id="ticketCount"></span></div>
+                  <div id="ticketList" class="ticket-list muted"></div>
+                </section>
+                <section class="card ticket-thread-card">
+                  <div id="ticketThread" class="ticket-thread"></div>
+                  <form id="ticketReplyForm" class="ticket-reply hidden">
+                    <label for="ticketReplyInput">Reply</label>
+                    <div class="ticket-reply-row"><input id="ticketReplyInput" required placeholder="Write a reply"><button type="submit" class="primary">Send</button></div>
+                  </form>
+                </section>
+                <section class="card">
+                  <div class="card-head"><h2>Create ticket</h2></div>
+                  <form id="ticketForm" class="panel-form">
+                    <label>Subject <input id="ticketSubject" required></label>
+                    <label>Category
+                      <select id="ticketCategory">
+                        <option>Delivery</option>
+                        <option>Refund</option>
+                        <option>Product</option>
+                        <option>Take &amp; Pay</option>
+                      </select>
+                    </label>
+                    <label>Message <textarea id="ticketMessage" rows="4" required></textarea></label>
+                    <button type="submit" class="primary">Create ticket</button>
+                  </form>
+                </section>
+              </div>
+            </section>
+
+            <section data-panel-page="adminTickets" class="hidden">
+              <div class="panel-grid tickets-grid">
+                <section class="card ticket-list-card">
+                  <div class="card-head"><h2>All support tickets</h2><span class="count" id="adminTicketCount"></span></div>
+                  <div id="adminTicketList" class="ticket-list muted"></div>
+                </section>
+                <section class="card ticket-thread-card">
+                  <div id="adminTicketThread" class="ticket-thread"></div>
+                  <form id="adminTicketReplyForm" class="ticket-reply hidden">
+                    <label for="adminTicketReplyInput">Reply as support</label>
+                    <div class="ticket-reply-row"><input id="adminTicketReplyInput" required placeholder="Write a support reply"><button type="submit" class="primary">Send</button></div>
+                  </form>
+                </section>
+              </div>
+            </section>
+
+            <section data-panel-page="settings" class="hidden">
+              <div class="panel-grid">
+                <section class="card">
+                  <div class="card-head"><h2>Store profile</h2></div>
+                  <form id="profileForm" class="panel-form">
+                    <label>Full name <input id="setFullName"></label>
+                    <label>Phone number <input id="setPhone"></label>
+                    <label>Store name <input id="setShop"></label>
+                    <label>Return / hub city <input id="setCity"></label>
+                    <button type="submit" class="primary">Save store settings</button>
+                  </form>
+                </section>
+                <section class="card">
+                  <div class="card-head"><h2>Payment &amp; notifications</h2></div>
+                  <form id="prefsForm" class="panel-form">
+                    <label class="check-row"><span>Realtime sound alert</span><input id="prefSound" type="checkbox"></label>
+                    <label class="check-row"><span>Auto-credit wallet profit</span><input id="prefCredit" type="checkbox"></label>
+                    <button type="submit" class="primary">Save preferences</button>
+                  </form>
+                </section>
+                <section class="card">
+                  <div class="card-head"><h2>Appearance</h2></div>
+                  <div class="range-control" id="themeControl" role="group" aria-label="Theme">
+                    <button data-theme-choice="dark" class="active">Dark</button>
+                    <button data-theme-choice="light">Light</button>
+                  </div>
+                </section>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="storeProducts" class="view">
+      <div class="store-products-stage">
+        <section class="card">
+          <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><div class="title-row"><label class="profit-label" for="defaultProfit">Profit % <input id="defaultProfit" type="number" min="0" max="900" step="1" value="10" class="profit-input" aria-label="Default profit percentage"></label><button type="button" id="openSupplierCatalog" class="btn-secondary">Import from catalog</button></div></div>
+          <p class="store-products-hint">These are the products on YOUR store. Edit a product's name, price, category or profit &mdash; it updates your live store instantly. Import new products from the Mohasagor catalog.</p>
+          <div id="productList" class="muted"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="editor" class="view">
+      <div class="editor-stage">
+        <!-- r134: floating Dashboard button removed — the top bar’s Dashboard button navigates -->
+        <iframe id="storeEditorFrame" title="Dokkanio Ecommerce Studio" src="/builder/editor.html"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script src="/builder/runtime-config.js"></script>
+  <script src="/builder/live.js"></script>
+  <script src="/builder/app.js"></script>
+</body>
+</html>
