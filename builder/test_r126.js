@@ -113,9 +113,11 @@ t('live store applies saved template (404.html)', () => {
 });
 
 console.log('r126: root copy sync');
-t('root index.html matches builder/index.html modulo the 5 asset paths', () => {
-  const stripped = rootIndex.replace(/builder\//g, '');
-  assert(stripped === index, 'root index.html out of sync');
+/* r130: the root index.html is now the real marketing HOMEPAGE (a copy of home.html) so
+   dokkanio.com opens the homepage first; the dashboard lives at /builder/index.html */
+t('root index.html is the homepage (exact copy of home.html)', () => {
+  const home = fs.readFileSync(repo + '/home.html', 'utf8');
+  assert(rootIndex === home, 'root index.html out of sync with home.html');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -187,6 +187,23 @@
     return mapProduct(Object.assign({}, product, payload, saved || {}));
   }
 
+  /* r130: edit an existing store product (name, price, category) in place */
+  async function updateProduct(user, store, product) {
+    const db = getClient();
+    if (!db || !isLiveUser(user)) return product;
+    if (!store.id) throw new Error("Your store is still loading; try again in a moment");
+    const payload = {
+      title: String(product.title || "Product").trim().slice(0, 300),
+      price: Math.max(0, Number(product.price) || 0),
+      category: String(product.category || "").slice(0, 60)
+    };
+    if (product.description !== undefined) payload.description = String(product.description || "");
+    if (product.image_url) payload.image_url = String(product.image_url);
+    const result = await db.from("products").update(payload).eq("id", product.id).eq("store_id", store.id).select().single();
+    const saved = unwrap(result);
+    return mapProduct(Object.assign({}, product, payload, saved || {}));
+  }
+
   function catalogQuery(db, catalogId, selection, options) {
     let query = db.from("products").select(selection, { count: "exact" }).eq("store_id", catalogId).ilike("image_url", "%mohasagor%");
     if (options.query) query = query.ilike("title", `%${String(options.query).replace(/[%_\\]/g, "\\$&")}%`);
@@ -297,6 +314,7 @@
     loadWorkspace,
     saveStore,
     saveProduct,
+    updateProduct,
     fetchSupplierCatalog,
     listTickets,
     createTicket,
