@@ -186,6 +186,8 @@ function setTheme(theme) {
   localStorage.setItem("dk-builder-theme", theme);
   applyTheme();
   renderSettings();
+  /* r130: the studio chrome follows the dashboard theme */
+  postToStudio({ type: "dokkanio-theme", theme });
 }
 
 function setUser(user) {
@@ -207,7 +209,6 @@ function setUser(user) {
 
 const PANEL_META = {
   overview: { title: "Overview", subtitle: "Your store at a glance" },
-  orders: { title: "Orders", subtitle: "Orders for your store" },
   products: { title: "Products", subtitle: "Your products and imports" },
   tickets: { title: "Tickets", subtitle: "Support tickets" },
   adminTickets: { title: "Admin tickets", subtitle: "All seller support tickets" },
@@ -232,7 +233,6 @@ function showPanel(name) {
 
 function renderPanel(name) {
   if (name === "overview") renderOverview();
-  if (name === "orders") renderOrders();
   if (name === "products") {
     renderProducts();
     renderCatalogCategories();
@@ -253,7 +253,10 @@ function showView(name) {
   $$(".view").forEach((view) => view.classList.toggle("active", view.id === name));
   $$("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
   if (name === "dashboard") showPanel(state.panel);
-  if (name === "editor") syncStudio();
+  if (name === "editor") {
+    postToStudio({ type: "dokkanio-theme", theme: currentTheme() });
+    syncStudio();
+  }
 }
 
 function sparklinePath(values, w = 100, h = 34) {
@@ -490,16 +493,11 @@ function applyChartView() {
   $$("#chartView button").forEach((b) => b.classList.toggle("active", b.dataset.chartView === chartView));
 }
 
-function renderRecentOrders() {
-  const orders = state.data.orders.slice(-6).reverse();
-  $("#recentCount").textContent = state.data.orders.length;
-  $("#recentOrdersBody").innerHTML = orders.length ? orders.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
-}
-
 function renderOverview() {
   renderKpis();
   renderRevenueChart();
-  renderRecentOrders();
+  /* r130: Orders lives directly on the Overview panel now (no separate tab) */
+  renderOrders();
   applyChartView();
 }
 
@@ -538,9 +536,11 @@ function orderRow(o) {
 }
 
 function renderOrders() {
+  const body = $("#ordersBody");
+  if (!body) return;
   const rows = filteredOrders();
   $("#orderCount").textContent = rows.length;
-  $("#ordersBody").innerHTML = rows.length ? rows.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
+  body.innerHTML = rows.length ? rows.map(orderRow).join("") : `<tr class="empty-row"><td colspan="6">No orders yet.</td></tr>`;
 }
 
 function productSupplier(product) {
@@ -553,20 +553,100 @@ function productSupplier(product) {
   return "";
 }
 
+/* r130: My products are editable here — name, price, category and profit %
+   (profit % recalculates the price from the supplier price when known). */
+const productEditUi = { id: null };
+
+function defaultProfitPercent() {
+  const input = $("#defaultProfit");
+  const value = input ? Number(input.value) : 10;
+  return Math.max(0, Math.min(900, Number.isFinite(value) ? value : 10));
+}
+
+function priceFromProfit(supplierPrice, profitPct) {
+  const base = Math.max(0, Number(supplierPrice) || 0);
+  const pct = Math.max(0, Math.min(900, Number(profitPct) || 0));
+  return Math.ceil((base * (100 + pct) / 1000) - 0.000000001) * 10;
+}
+
+function profitPercentOf(product) {
+  const base = Number(product.supplier_price);
+  if (!Number.isFinite(base) || base <= 0) return null;
+  return Math.round(((Number(product.price) - base) / base) * 100);
+}
+
 function renderProducts() {
   const products = state.store.products || [];
   $("#productCount").textContent = products.length;
-  $("#productList").innerHTML = products.length
-    ? `<ul class="channel-list">${products.map((product) => {
-      const supplier = productSupplier(product);
-      return `<li class="ch-row"><div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div><span>${bdt(product.price)}${product.category ? ` · ${escapeHtml(product.category)}` : ""}</span></li>`;
-    }).join("")}</ul>`
-    : "No products yet — import your first product.";
+  if (!products.length) {
+    $("#productList").innerHTML = "No products yet — import your first product.";
+    return;
+  }
+  $("#productList").innerHTML = `<ul class="channel-list">${products.map((product, index) => {
+    const supplier = productSupplier(product);
+    const editing = productEditUi.id === product.id;
+    if (editing) {
+      const profit = profitPercentOf(product);
+      const catOptions = CATALOG_CATEGORIES.filter((cat) => cat !== "All").map((cat) =>
+        `<option value="${escapeHtml(cat)}"${product.category === cat ? " selected" : ""}>${escapeHtml(cat)}</option>`).join("");
+      return `<li class="ch-row product-editing" data-product-edit="${escapeHtml(product.id)}">
+        <form class="product-edit-form" data-product-form="${escapeHtml(product.id)}">
+          <label>Name <input name="title" value="${escapeHtml(product.title)}" maxlength="300" required></label>
+          <div class="product-edit-row">
+            <label>Price (Tk) <input name="price" type="number" min="0" step="1" value="${Number(product.price) || 0}" required></label>
+            <label>Profit % <input name="profit" type="number" min="0" max="900" step="1" value="${profit == null ? "" : profit}" placeholder="${profit == null ? "set price" : ""}"></label>
+            <label>Category <select name="category">${catOptions}</select></label>
+          </div>
+          <div class="product-edit-actions">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" class="btn-secondary" data-product-cancel>Cancel</button>
+          </div>
+        </form>
+      </li>`;
+    }
+    const profit = profitPercentOf(product);
+    return `<li class="ch-row"><div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div>
+      <span>${bdt(product.price)}${product.category ? ` · ${escapeHtml(product.category)}` : ""}${profit != null ? ` · ${profit}% profit` : ""}
+      <button type="button" class="btn-secondary product-edit-btn" data-product-edit-btn="${escapeHtml(product.id)}">Edit</button></span></li>`;
+  }).join("")}</ul>`;
+}
+
+async function saveProductEdit(form) {
+  const id = form.dataset.productForm;
+  const products = state.store.products || [];
+  const product = products.find((item) => String(item.id) === String(id));
+  if (!product) { productEditUi.id = null; renderProducts(); return; }
+  const title = String(form.elements.title.value || "").trim();
+  if (!title) return;
+  const supplierPrice = Number(product.supplier_price);
+  const profitRaw = form.elements.profit.value.trim();
+  let price = Math.max(0, Number(form.elements.price.value) || 0);
+  if (profitRaw !== "" && Number.isFinite(supplierPrice) && supplierPrice > 0) {
+    price = priceFromProfit(supplierPrice, Number(profitRaw));
+  }
+  product.title = title.slice(0, 300);
+  product.price = price;
+  product.category = String(form.elements.category.value || "").slice(0, 60);
+  const api = liveApi();
+  if (api && api.isLiveUser(state.user) && state.store.id && product.id != null && !String(product.id).startsWith("local-")) {
+    try {
+      const saved = await api.updateProduct(state.user, state.store, product);
+      if (saved) Object.assign(product, saved);
+    } catch (error) {
+      setSyncStatus(`Could not save product: ${error.message || "unknown error"}`);
+    }
+  }
+  productEditUi.id = null;
+  persistStore();
+  sendCatalog();
+  renderProducts();
+  renderKpis();
 }
 
 /* r125: the Mohasagor catalog lives DIRECTLY in the dashboard Products panel —
    no clicking into the editor required. Search + paginated Load more + Import. */
-const supplierCatalogUi = { loaded: false, loading: false, products: [], total: null, offset: 0, limit: 60, query: "", category: "", error: "", queryTimer: null };
+/* r130: 20 per page so the grid loads fast; Load more fetches the next 20 */
+const supplierCatalogUi = { loaded: false, loading: false, products: [], total: null, offset: 0, limit: 20, query: "", category: "", error: "", queryTimer: null };
 
 /* r126: broad Mohasagor category chips — the same buckets the supplier sync writes.
    "All" clears the filter; picking a chip filters by category prefix in live.js. */
@@ -625,7 +705,7 @@ function renderSupplierCatalog() {
   } else {
     listEl.innerHTML = items.map((product, index) => `
       <figure class="catalog-item">
-        <div class="catalog-thumb">${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="" loading="lazy">` : ""}</div>
+        <div class="catalog-thumb">${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="" loading="lazy" decoding="async" width="200" height="200">` : ""}</div>
         <figcaption class="catalog-title" title="${escapeHtml(product.title)}">${escapeHtml(product.title)}</figcaption>
         ${product.category ? `<span class="catalog-cat-label">${escapeHtml(String(product.category).split("|")[0])}</span>` : ""}
         <span class="catalog-price">${bdt(product.price)}</span>
@@ -778,7 +858,6 @@ function renderSettings() {
   $("#setPhone").value = s.phone || "";
   $("#setShop").value = state.store.name || "";
   $("#setCity").value = s.city || "";
-  $("#setPaymentMethod").value = s.paymentMethod || "COD";
   $("#prefSound").checked = !!s.sound;
   $("#prefCredit").checked = !!s.autoCredit;
   $$("#themeControl button").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === currentTheme()));
@@ -1001,7 +1080,8 @@ async function importProductCore(message) {
       if (!row.error && row.data) description = String(row.data.description || "");
     } catch (_) {}
   }
-  const markup = Math.max(0, Math.min(200, Number(message.markup == null ? 10 : message.markup) || 0));
+  /* r130: default profit % comes from the My products control (fallback 10) */
+  const markup = Math.max(0, Math.min(900, Number(message.markup == null ? defaultProfitPercent() : message.markup) || 0));
   const supplierPrice = Math.max(0, Number(message.price) || 0);
   const product = {
     id: `local-${Math.random().toString(36).slice(2, 10)}`,
@@ -1010,6 +1090,7 @@ async function importProductCore(message) {
     image_url: String(message.image_url || ""),
     description,
     category: String(message.category || "").slice(0, 60),
+    supplier_price: supplierPrice,
     stock: message.stock,
     stock_status: message.stock_status,
     supplier: productSupplier(message)
@@ -1122,6 +1203,12 @@ async function handleAuth(event) {
   const mode = $("#authForm").dataset.mode || "login";
   const email = $("#authEmail").value.trim();
   const password = $("#authPass").value;
+  /* r130: every account must have a bKash number (orders are COD, payouts are bKash) */
+  const bkash = String($("#authBkash").value || "").replace(/[\s-]/g, "");
+  if (!/^01\d{9}$/.test(bkash)) {
+    $("#authNote").textContent = "Please enter a valid bKash number (11 digits, starts with 01).";
+    return;
+  }
   if (supabaseConfig()) {
     try {
       await ensureSupabaseScript();
@@ -1129,7 +1216,7 @@ async function handleAuth(event) {
       const client = api && api.getClient();
       if (!client) throw new Error("Supabase authentication is not configured");
       const result = mode === "signup"
-        ? await client.auth.signUp({ email, password, options: { data: { name: $("#authName").value } } })
+        ? await client.auth.signUp({ email, password, options: { data: { name: $("#authName").value, bkash } } })
         : await client.auth.signInWithPassword({ email, password });
       if (result.error) {
         $("#authNote").textContent = result.error.message;
@@ -1147,8 +1234,9 @@ async function handleAuth(event) {
     }
     return;
   }
-  setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email });
+  setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email, bkash });
   $("#authModal").classList.add("hidden");
+  $("#authNote").textContent = "";
 }
 
 $("#authSwitch").addEventListener("click", () => openAuth($("#authForm").dataset.mode === "signup" ? "login" : "signup"));
@@ -1179,6 +1267,23 @@ $$(".nav-item").forEach((item) => item.addEventListener("click", (event) => {
   event.preventDefault();
   showPanel(item.dataset.panel);
 }));
+
+/* r130: My products editing */
+$("#productList").addEventListener("click", (event) => {
+  const editBtn = event.target.closest("[data-product-edit-btn]");
+  if (editBtn) { productEditUi.id = editBtn.dataset.productEditBtn; renderProducts(); return; }
+  if (event.target.closest("[data-product-cancel]")) { productEditUi.id = null; renderProducts(); }
+});
+$("#productList").addEventListener("submit", (event) => {
+  const form = event.target.closest("[data-product-form]");
+  if (!form) return;
+  event.preventDefault();
+  saveProductEdit(form);
+});
+$("#defaultProfit").addEventListener("change", (event) => {
+  const value = Math.max(0, Math.min(900, Number(event.target.value) || 10));
+  event.target.value = value;
+});
 
 $("#globalSearch").addEventListener("input", (event) => {
   orderState.query = event.target.value;
@@ -1358,7 +1463,6 @@ $("#profileForm").addEventListener("submit", (event) => {
 
 $("#prefsForm").addEventListener("submit", (event) => {
   event.preventDefault();
-  state.data.settings.paymentMethod = $("#setPaymentMethod").value;
   state.data.settings.sound = $("#prefSound").checked;
   state.data.settings.autoCredit = $("#prefCredit").checked;
   saveData();

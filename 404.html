@@ -7495,6 +7495,8 @@
             const dkStoreImages = function (im) {
               return function () {
                 try {
+                  /* r130: an effect may carry its own saved LIST of picture URLs */
+                  if (Array.isArray(im)) return im.filter(function (u) { return /^https?:\/\//.test(String(u)); }).slice(0, 16);
                   if (im === 'hero') {
                     const b = (meta && (meta.banner_url || meta.heroPhoto)) || '';
                     return b ? [String(b)] : [];

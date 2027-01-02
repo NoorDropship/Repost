@@ -2333,6 +2333,69 @@ const HERO_PRESETS = [
   .dk-effect-row .dk-eff-x { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 11px; line-height: 1; cursor: pointer; }
   .dk-effect-row .dk-eff-x:hover { border-color: #e2763f; color: #e2763f; }
   .dk-effect-empty { font-size: 10.5px; color: #9e9ea9; }
+  /* r130: effect rows stack a header line and an optional picture editor */
+  .dk-effect-row { flex-wrap: wrap; }
+  .dk-eff-head { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .dk-effect-row .dk-eff-up, .dk-effect-row .dk-eff-down { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 9px; line-height: 1; cursor: pointer; }
+  .dk-effect-row .dk-eff-up:hover, .dk-effect-row .dk-eff-down:hover { border-color: #7c6ef0; color: #a99cff; }
+  .dk-effect-row .dk-eff-pic { flex: 0 0 auto; height: 20px; padding: 0 7px; border-radius: 6px; border: 1px solid #3a3a44; background: transparent; color: #c9c9d4; font-size: 10px; line-height: 1; cursor: pointer; }
+  .dk-effect-row .dk-eff-pic:hover, .dk-effect-row .dk-eff-pic.on { border-color: #7c6ef0; color: #a99cff; }
+  .dk-eff-pics { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed #3a3a44; border-radius: 10px; background: #141419; }
+  .dk-eff-pics-hint { margin: 0; font-size: 10px; color: #9e9ea9; line-height: 1.4; }
+  .dk-eff-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .dk-eff-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; background: #1e1e26; border: 1px solid #33333f; border-radius: 999px; padding: 2px 4px 2px 8px; font-size: 9.5px; color: #c9c9d4; }
+  .dk-eff-chip span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-eff-chip button { width: 15px; height: 15px; border-radius: 999px; border: none; background: transparent; color: #9e9ea9; font-size: 9px; line-height: 1; cursor: pointer; }
+  .dk-eff-chip button:hover { color: #ff8e8e; }
+  .dk-eff-pic-addrow { display: flex; gap: 5px; }
+  .dk-eff-pic-url { flex: 1; min-width: 0; height: 24px; border-radius: 6px; border: 1px solid #2a2a33; background: #18181d; color: #e4e4e9; font-size: 10px; padding: 0 7px; }
+  .dk-eff-pic-add { height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid #3a3a44; background: #23232c; color: #e4e4e9; font-size: 10px; cursor: pointer; }
+  .dk-eff-pic-add:hover { border-color: #7c6ef0; color: #a99cff; }
+
+  /* ============ r130: STUDIO CHROME FOLLOWS THE DASHBOARD THEME ============
+     The dashboard's light/dark toggle is mirrored onto <html data-dk-chrome> by
+     the dokkanio-theme postMessage. These overrides come LAST so they win. */
+  html[data-dk-chrome="light"] body { background: #f4f4f7; color: #1a1a20; }
+  html[data-dk-chrome="light"] .studio-sidebar { background: #ffffff; border-right-color: #e3e3ea; }
+  html[data-dk-chrome="light"] .studio-header { background: #fafafc; border-bottom-color: #e3e3ea; }
+  html[data-dk-chrome="light"] .studio-brand { color: #1a1a20; }
+  html[data-dk-chrome="light"] .studio-badge { background: rgba(103,88,223,0.10); color: #5546c8; border-color: rgba(103,88,223,0.35); }
+  html[data-dk-chrome="light"] .control-group { border-bottom-color: #ececf2; }
+  html[data-dk-chrome="light"] .control-title { color: #6d6d7a; }
+  html[data-dk-chrome="light"] .view-tabs { background: #eeeef3; color: #55555f; }
+  html[data-dk-chrome="light"] .studio-input, html[data-dk-chrome="light"] .studio-textarea { background: #f2f2f6; border-color: #dcdce4; color: #1a1a20; }
+  html[data-dk-chrome="light"] .studio-input::placeholder, html[data-dk-chrome="light"] .studio-textarea::placeholder { color: #9a9aa6; }
+  html[data-dk-chrome="light"] .preset-thumb { background: #eeeef3; border-color: #dcdce4; }
+  html[data-dk-chrome="light"] .btn-mini { background: #ececf2; border-color: #d8d8e1; color: #2a2a32; }
+  html[data-dk-chrome="light"] .btn-mini:hover { background: #e2e2ea; }
+  html[data-dk-chrome="light"] .studio-footer { background: #fafafc; border-top-color: #e3e3ea; }
+  html[data-dk-chrome="light"] .etab-bar { background: #f0f0f5; border-bottom-color: #e0e0e8; }
+  html[data-dk-chrome="light"] .etab { color: #6d6d7a; }
+  html[data-dk-chrome="light"] .etab:hover { color: #2a2a32; background: #e6e6ee; }
+  html[data-dk-chrome="light"] .etab.active { background: rgba(103,88,223,0.12); color: #5546c8; }
+  html[data-dk-chrome="light"] .dk-part-row { background: #f2f2f6; border-color: #e0e0e8; }
+  html[data-dk-chrome="light"] .dk-part-name { color: #2a2a32; }
+  html[data-dk-chrome="light"] .dk-part-row.dk-part-off .dk-part-name { color: #9a9aa6; }
+  html[data-dk-chrome="light"] .dk-part-btn { background: #ececf2; border-color: #d8d8e1; color: #2a2a32; }
+  html[data-dk-chrome="light"] .dk-part-btn.dk-on { background: rgba(28,140,90,0.12); border-color: rgba(28,140,90,0.45); color: #14724a; }
+  html[data-dk-chrome="light"] .tpl-card { background: #ffffff; border-color: #e0e0e8; box-shadow: 0 18px 40px -22px rgba(20,20,40,.35), 0 0 0 1px rgba(20,20,40,.05); }
+  html[data-dk-chrome="light"] .tpl-card.active { border-color: #e2763f; }
+  html[data-dk-chrome="light"] .tpl-meta strong { color: #22222a; }
+  html[data-dk-chrome="light"] .tpl-meta em { color: #71717e; }
+  html[data-dk-chrome="light"] .dk-tpl-note { color: #8a4a22; background: rgba(226,118,63,0.10); border-color: rgba(226,118,63,0.45); }
+  html[data-dk-chrome="light"] .dk-effect-row { background: #f4f4f8; border-color: #e3e3ea; color: #2a2a32; }
+  html[data-dk-chrome="light"] .dk-effect-row strong { color: #1a1a20; }
+  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-where { color: #71717e; }
+  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-x, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-up, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-down { border-color: #c9c9d4; color: #55555f; }
+  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic { border-color: #c9c9d4; color: #55555f; }
+  html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic:hover, html[data-dk-chrome="light"] .dk-effect-row .dk-eff-pic.on { border-color: #7c6ef0; color: #5546c8; }
+  html[data-dk-chrome="light"] .dk-eff-pics { border-color: #d5d5df; background: #eef0f6; }
+  html[data-dk-chrome="light"] .dk-eff-pics-hint { color: #71717e; }
+  html[data-dk-chrome="light"] .dk-eff-chip { background: #ffffff; border-color: #d8d8e1; color: #2a2a32; }
+  html[data-dk-chrome="light"] .dk-eff-chip button { color: #71717e; }
+  html[data-dk-chrome="light"] .dk-eff-pic-url { background: #ffffff; border-color: #dcdce4; color: #1a1a20; }
+  html[data-dk-chrome="light"] .dk-eff-pic-add { background: #ececf2; border-color: #d8d8e1; color: #2a2a32; }
+  html[data-dk-chrome="light"] .dk-effect-empty { color: #71717e; }
 </style>
 <script>
   /* --- ADDITIVE: AUTO-CHECKOUT OVERLAY + SAVE & PREVIEW + LIVE DOKKANIO CATALOG (no existing lines changed) --- */
@@ -3006,7 +3069,7 @@ const HERO_PRESETS = [
                   window.dkEffects = parsed.filter(function (e) {
                     return e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id);
                   }).map(function (e) {
-                    return { id: e.id, name: String(e.name || e.id), target: ['hero', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: String(e.images || 'products') };
+                    return { id: e.id, name: String(e.name || e.id), target: ['hero', 'products', 'all'].indexOf(e.target) !== -1 ? e.target : 'hero', images: Array.isArray(e.images) ? e.images.filter(function (u) { return /^https?:\/\//.test(String(u)); }) : String(e.images || 'products') };
                   });
                 }
               } catch (_eE) { /* malformed saved effects: fall back to the legacy single mount */ }
@@ -5052,7 +5115,11 @@ const HERO_PRESETS = [
       { name: 'Blush Studio', base: '#f7eef0', grad: 'radial-gradient(circle at 82% 16%, rgba(230,120,150,0.20), transparent 55%), linear-gradient(160deg, #faf3f4 0%, #efd9de 100%)' },
       { name: 'Forest Calm', base: '#101b12', grad: 'radial-gradient(circle at 78% 18%, rgba(110,180,120,0.20), transparent 55%), linear-gradient(180deg, #101b12 0%, #18281a 100%)' },
       { name: 'Carbon', base: '#0c0c0e', grad: 'radial-gradient(circle at 80% 12%, rgba(255,255,255,0.07), transparent 50%), linear-gradient(180deg, #0c0c0e 0%, #161619 100%)' },
-      { name: 'Sandstone', base: '#f2ead9', grad: 'radial-gradient(circle at 80% 14%, rgba(210,160,90,0.22), transparent 55%), linear-gradient(160deg, #f7f1e3 0%, #e6d9bf 100%)' }
+      { name: 'Sandstone', base: '#f2ead9', grad: 'radial-gradient(circle at 80% 14%, rgba(210,160,90,0.22), transparent 55%), linear-gradient(160deg, #f7f1e3 0%, #e6d9bf 100%)' },
+      /* r130: the three OFFICIAL Grainient palettes (user-supplied demo configs) as backdrops */
+      { name: 'Grainient \u2014 Ember', base: '#120f17', grad: 'linear-gradient(55deg, #120f17 0%, #2a0f0a 25%, #9a3412 50%, #f97316 75%, #fed7aa 100%)' },
+      { name: 'Grainient \u2014 Violet', base: '#601ea0', grad: 'linear-gradient(55deg, #601ea0 0%, #7c3aed 25%, #6366f1 50%, #a855f7 75%, #6366f1 100%)' },
+      { name: 'Grainient \u2014 Lagoon', base: '#071318', grad: 'linear-gradient(20deg, #071318 0%, #0e7490 35%, #2dd4bf 70%, #ccfbf1 100%)' }
     ];
     const gradGrid = document.getElementById('dkGradGrid');
     if (gradGrid) {
@@ -5188,12 +5255,15 @@ const HERO_PRESETS = [
       return t === 'products' ? 'Product section' : t === 'all' ? 'Whole store' : 'Hero banner';
     }
     function dkImagesLabel(im) {
+      /* r130: an effect's pictures can be a saved LIST of picture URLs */
+      if (Array.isArray(im)) return im.length + (im.length === 1 ? ' picture' : ' pictures');
       if (im === 'hero') return 'hero photo';
       if (/^https?:\/\//.test(String(im))) return 'custom picture';
       return 'product photos';
     }
     function dkEffectImagesFn(im) {
       return function () {
+        if (Array.isArray(im)) return im.filter(function (u) { return /^https?:\/\//.test(String(u)); }).slice(0, 16);
         if (im === 'hero') {
           let hp = '';
           try { hp = (typeof state !== 'undefined' && state && state.heroPhoto) || ''; } catch (_) {}
@@ -5242,6 +5312,39 @@ const HERO_PRESETS = [
       });
       dkRenderEffectList();
     };
+    /* r130: SAVE the whole effect stack (placement + pictures) after any change */
+    window.dkSaveEffects = function () {
+      const rootStyle = document.documentElement.style;
+      const first = window.dkEffects[0];
+      rootStyle.setProperty('--dk-tpl', first ? first.id : '');
+      rootStyle.setProperty('--dk-effects', window.dkEffects.length ? JSON.stringify(window.dkEffects) : '');
+      window.dkApplyAllEffects();
+      document.querySelectorAll('.tpl-card').forEach(function (c) {
+        c.classList.toggle('active', !!first && c.getAttribute('data-tpl') === first.id);
+      });
+      if (typeof window.dkPostSavePreview === 'function') { try { window.dkPostSavePreview(true); } catch (_) {} }
+    };
+    /* r130: \u25b2 / \u25bc move an effect between the two spots (hero / product section) */
+    window.dkMoveEffect = function (i, spot) {
+      const eff = window.dkEffects[i];
+      if (!eff || eff.target === spot) return;
+      eff.target = spot;
+      /* one effect per spot: whatever occupied this spot is displaced */
+      window.dkEffects = window.dkEffects.filter(function (e, j) {
+        if (!e || e === eff) return true;
+        if (e.id === eff.id) return false;
+        const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];
+        return eSpots.indexOf(spot) === -1;
+      });
+      window.dkSaveEffects();
+    };
+    function dkEsc(s2) { return String(s2).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function dkShortUrl(u) {
+      const clean = String(u).split('?')[0].split('#')[0];
+      const parts = clean.split('/').filter(Boolean).slice(-2).join('/');
+      return parts.length > 30 ? parts.slice(0, 27) + '\u2026' : parts;
+    }
+    window.dkPicsOpen = -1;
     window.dkRenderEffectList = function () {
       const list = document.getElementById('dkEffectList');
       if (!list) return;
@@ -5257,11 +5360,59 @@ const HERO_PRESETS = [
           const t = TEMPLATES.filter(function (x) { return x.id === eff.id; })[0];
           return (t && t.accent) || '#7c6ef0';
         })();
-        row.innerHTML = '<span class="dk-eff-dot" style="background:' + dotColor + '"></span>' +
-          '<span><strong>' + (eff.name || eff.id) + '</strong></span>' +
+        row.innerHTML = '<div class="dk-eff-head">' +
+          '<span class="dk-eff-dot" style="background:' + dotColor + '"></span>' +
+          '<span><strong>' + dkEsc(eff.name || eff.id) + '</strong></span>' +
           '<span class="dk-eff-where">' + dkTargetLabel(eff.target) + ' \u00b7 ' + dkImagesLabel(eff.images) + '</span>' +
-          '<button type="button" class="dk-eff-x" aria-label="Remove ' + (eff.name || eff.id) + '" data-dk-eff-i="' + i + '">\u2715</button>';
-        row.querySelector('.dk-eff-x').addEventListener('click', function () { window.dkRemoveEffect(i); });
+          '<button type="button" class="dk-eff-up" title="Put on the hero (top)" aria-label="Move ' + dkEsc(eff.name || eff.id) + ' to hero">\u25b2</button>' +
+          '<button type="button" class="dk-eff-down" title="Put on the product section (below)" aria-label="Move ' + dkEsc(eff.name || eff.id) + ' to products">\u25bc</button>' +
+          '<button type="button" class="dk-eff-pic' + (window.dkPicsOpen === i ? ' on' : '') + '" title="Edit this effect\u2019s pictures" aria-label="Edit pictures">\u25a3</button>' +
+          '<button type="button" class="dk-eff-x" aria-label="Remove ' + dkEsc(eff.name || eff.id) + '" data-dk-eff-i="' + i + '">\u2715</button>' +
+          '</div>';
+        /* r130: picture manager \u2014 add / remove / edit which pictures this effect uses */
+        if (window.dkPicsOpen === i) {
+          const panel = document.createElement('div');
+          panel.className = 'dk-eff-pics';
+          if (Array.isArray(eff.images)) {
+            const chips = eff.images.map(function (u, k) {
+              return '<span class="dk-eff-chip" title="' + dkEsc(u) + '"><span>' + dkEsc(dkShortUrl(u)) + '</span><button type="button" data-dk-eff-del="' + k + '" aria-label="Remove picture">\u2715</button></span>';
+            }).join('');
+            panel.innerHTML = '<p class="dk-eff-pics-hint">Pictures this effect uses \u2014 \u2715 removes, add below:</p>' +
+              '<div class="dk-eff-chips">' + (chips || '<p class="dk-eff-pics-hint">No pictures yet.</p>') + '</div>' +
+              '<div class="dk-eff-pic-addrow"><input type="url" class="dk-eff-pic-url" placeholder="Paste a picture URL" data-dk-eff-url="' + i + '"><button type="button" class="dk-eff-pic-add" data-dk-eff-add="' + i + '">Add</button></div>';
+          } else {
+            panel.innerHTML = '<p class="dk-eff-pics-hint">This effect currently uses ' + dkImagesLabel(eff.images) + '. Take a copy of those pictures into an editable list to add, remove or change them.</p>' +
+              '<button type="button" class="dk-eff-pic-add" data-dk-eff-own="' + i + '">Use my own picture list</button>';
+          }
+          row.appendChild(panel);
+        }
+        row.querySelector('.dk-eff-x').addEventListener('click', function () { window.dkPicsOpen = -1; window.dkRemoveEffect(i); });
+        row.querySelector('.dk-eff-up').addEventListener('click', function () { window.dkMoveEffect(i, 'hero'); });
+        row.querySelector('.dk-eff-down').addEventListener('click', function () { window.dkMoveEffect(i, 'products'); });
+        row.querySelector('.dk-eff-pic').addEventListener('click', function () { window.dkPicsOpen = window.dkPicsOpen === i ? -1 : i; window.dkRenderEffectList(); });
+        const ownBtn = row.querySelector('[data-dk-eff-own]');
+        if (ownBtn) ownBtn.addEventListener('click', function () {
+          let snapshot = [];
+          try { snapshot = dkEffectImagesFn(eff.images)(); } catch (_) { snapshot = []; }
+          eff.images = Array.isArray(snapshot) ? snapshot.slice(0, 16) : [];
+          window.dkSaveEffects();
+        });
+        const addBtn = row.querySelector('[data-dk-eff-add]');
+        if (addBtn) addBtn.addEventListener('click', function () {
+          const input = row.querySelector('[data-dk-eff-url]');
+          const u = input ? input.value.trim() : '';
+          if (!/^https?:\/\//.test(u)) return;
+          if (!Array.isArray(eff.images)) eff.images = [];
+          if (eff.images.length < 16 && eff.images.indexOf(u) === -1) eff.images.push(u);
+          window.dkSaveEffects();
+        });
+        row.querySelectorAll('[data-dk-eff-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!Array.isArray(eff.images)) return;
+            eff.images.splice(Number(btn.getAttribute('data-dk-eff-del')), 1);
+            window.dkSaveEffects();
+          });
+        });
         list.appendChild(row);
       });
     };
@@ -5369,6 +5520,24 @@ const HERO_PRESETS = [
        template effect CSS is on the canvas even before a template is picked (cheap, scoped) */
     const canvas0 = document.getElementById('storeCanvas');
     if (canvas0) ensureTplStyle(canvas0, 'dkTplStyle');
+  })();
+</script>
+<script>
+  /* --- r130: STUDIO CHROME FOLLOWS THE DASHBOARD THEME (light <-> dark, same as the dashboard toggle) --- */
+  (function dkChromeThemeSync() {
+    function applyChromeTheme(theme) {
+      const t = theme === 'light' ? 'light' : 'dark';
+      try {
+        document.documentElement.setAttribute('data-dk-chrome', t);
+        localStorage.setItem('dk-editor-theme', t);
+      } catch (_) {}
+    }
+    /* same-origin iframe: the dashboard theme is already in localStorage */
+    try { applyChromeTheme(localStorage.getItem('dk-builder-theme') || localStorage.getItem('dk-editor-theme') || 'dark'); } catch (_) {}
+    window.addEventListener('message', function (e) {
+      const d = e && e.data;
+      if (d && d.type === 'dokkanio-theme') applyChromeTheme(d.theme);
+    });
   })();
 </script>
 </body>

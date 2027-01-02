@@ -25,6 +25,7 @@
         <label>Email <input id="authEmail" type="email" required></label>
         <label>Password <input id="authPass" type="password" required></label>
         <label id="nameField" class="hidden">Store name <input id="authName" type="text"></label>
+        <label>bKash number <input id="authBkash" type="tel" required placeholder="01XXXXXXXXX"></label>
         <button type="submit" id="authSubmit">Login</button>
       </form>
       <div class="modal-row">
@@ -47,7 +48,6 @@
           <nav class="shell-nav">
             <div class="nav-group">
               <a href="#" class="nav-item active" data-panel="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="10" width="7" height="11" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg><span>Overview</span></a>
-              <a href="#" class="nav-item" data-panel="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span></a>
               <a href="#" class="nav-item" data-panel="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Products</span></a>
               <a href="#" class="nav-item" data-panel="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 5v2"/><path d="M13 11v2"/><path d="M13 17v2"/></svg><span>Tickets</span></a>
               <a href="#" class="nav-item hidden" id="adminTicketsNav" data-panel="adminTickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-3Z"/><path d="M9 12h6M12 9v6"/></svg><span>Admin tickets</span></a>
@@ -117,18 +117,6 @@
                   <div id="chartTooltip" class="chart-tooltip hidden"></div>
                 </section>
               </div>
-              <section class="card">
-                <div class="card-head"><div class="title-row"><h2>Recent orders</h2><span class="count" id="recentCount"></span></div></div>
-                <div class="table-wrap">
-                  <table>
-                    <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Channel</th><th>Date</th><th class="num">Amount</th></tr></thead>
-                    <tbody id="recentOrdersBody"></tbody>
-                  </table>
-                </div>
-              </section>
-            </section>
-
-            <section data-panel-page="orders" class="hidden">
               <section class="card orders-card">
                 <div class="card-head">
                   <div class="title-row"><h2>Orders</h2><span class="count" id="orderCount"></span></div>
@@ -147,6 +135,7 @@
                 </div>
               </section>
             </section>
+            </section>
 
             <section data-panel-page="products" class="hidden">
               <div class="products-stack">
@@ -163,7 +152,7 @@
                   <div class="catalog-foot"><button type="button" id="catalogMore" class="btn-secondary hidden">Load more</button></div>
                 </section>
                 <section class="card">
-                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><button type="button" id="openSupplierCatalog" class="btn-secondary">Open in editor</button></div>
+                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><div class="title-row"><label class="profit-label" for="defaultProfit">Profit % <input id="defaultProfit" type="number" min="0" max="900" step="1" value="10" class="profit-input" aria-label="Default profit percentage"></label><button type="button" id="openSupplierCatalog" class="btn-secondary">Open in editor</button></div></div>
                   <div id="productList" class="muted"></div>
                 </section>
               </div>
@@ -232,7 +221,6 @@
                 <section class="card">
                   <div class="card-head"><h2>Payment &amp; notifications</h2></div>
                   <form id="prefsForm" class="panel-form">
-                    <label>Payment method <select id="setPaymentMethod"><option value="COD">Cash on Delivery (COD)</option></select></label>
                     <label class="check-row"><span>Realtime sound alert</span><input id="prefSound" type="checkbox"></label>
                     <label class="check-row"><span>Auto-credit wallet profit</span><input id="prefCredit" type="checkbox"></label>
                     <button type="submit" class="primary">Save preferences</button>
