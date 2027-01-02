@@ -13,26 +13,28 @@ const app = fs.readFileSync('app.js', 'utf8');
 const styles = fs.readFileSync('styles.css', 'utf8');
 
 console.log('r142: product section directly below the hero');
-t('editor: hero -> products -> proof (all inside #view-home; r144 view-leak fix)', () => {
+t('editor: hero -> proof -> products (all inside #view-home; r146 trust boxes back on top)', () => {
   const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<!-- VIEW 2'));
   assert(vh.includes('class="hero"'), 'view-home must keep the hero');
   const iHero = vh.indexOf('class="hero"');
   const iCat = vh.indexOf('<section class="section-container">');
   const iProof = vh.indexOf('<section class="proof-section">');
-  assert(iCat > iHero && iProof > iCat, 'order must be hero -> products -> proof');
-  assert(vh.slice(0, iCat).indexOf('proof-section') === -1, 'proof must NOT sit between hero and products any more');
-  /* r144: the catalog + proof sections live INSIDE #view-home again - at canvas level
+  /* r146: the trust boxes went back to their ORIGINAL spot - directly under the hero,
+     ABOVE the products (the r142 reorder was the wrong interpretation) */
+  assert(iProof > iHero && iCat > iProof, 'order must be hero -> proof -> products');
+  assert(vh.slice(0, iProof).indexOf('section-container') === -1, 'products must NOT sit between hero and proof any more');
+  /* r144: the catalog + proof sections live INSIDE #view-home - at canvas level
      they stayed visible on the Product and Checkout views (view-leak bug) */
   assert(vh.includes('<section class="section-container">') && vh.includes('<section class="proof-section">'),
     'catalog and proof must be inside #view-home so other views hide them');
-  assert(editor.includes('r144: both sections live back'));
+  assert(editor.includes('r146: the trust boxes are back in their ORIGINAL spot'));
 });
-t('live store mirrors the same order (hero -> catalog -> proof)', () => {
+t('live store mirrors the same order (hero -> proof -> catalog)', () => {
   const iHero = live.indexOf("'<section class=\"hero'");
   const iCat = live.indexOf("(secOff.catalog ? '' :", iHero);
   const iProof = live.indexOf("(secOff.proof ? '' :", iHero);
-  assert(iHero > -1 && iCat > iHero && iProof > iCat, 'live order must be hero -> catalog -> proof');
-  assert(live.includes('r142: the proof features render AFTER the products'));
+  assert(iHero > -1 && iProof > iHero && iCat > iProof, 'live order must be hero -> proof -> catalog');
+  assert(live.includes('r146: the trust boxes are back in their ORIGINAL spot'));
 });
 t('effect targets still resolve (products spot + whole-store background untouched)', () => {
   assert(editor.includes("if (target === 'products' && products) out.push(products);"));

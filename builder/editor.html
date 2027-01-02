@@ -893,13 +893,15 @@
           <option value="products">Product section</option>
           <option value="all">Whole store (locked background)</option>
         </select>
-        <!-- r141: PICKER PER SPOT - one row per part, each shows what sits there now;
-             click a row, then click a template card below and it applies to THAT spot -->
+        <!-- r146: PICKER PER SPOT - exactly THREE spots now (Locked whole store / Hero /
+             Product page). The middle-banner row is GONE from the UI, but stores that saved
+             a middle effect keep rendering it. Click a row and a dropdown opens listing
+             every template WITH its picture plus a "No template" escape, like the
+             categories dropdown. -->
         <div id="dkSpotRows" class="dk-spot-rows" role="group" aria-label="Pick where the template goes">
           <button type="button" class="dk-spot-row" data-spot="all"><span class="dk-spot-name">Whole store</span><span class="dk-spot-desc">locked background behind everything</span><span class="dk-spot-cur"></span></button>
           <button type="button" class="dk-spot-row" data-spot="hero"><span class="dk-spot-name">Hero banner</span><span class="dk-spot-desc">top section</span><span class="dk-spot-cur"></span></button>
-          <button type="button" class="dk-spot-row" data-spot="middle"><span class="dk-spot-name">Middle banner</span><span class="dk-spot-desc">between hero &amp; products</span><span class="dk-spot-cur"></span></button>
-          <button type="button" class="dk-spot-row" data-spot="products"><span class="dk-spot-name">Product section</span><span class="dk-spot-desc">the product grid</span><span class="dk-spot-cur"></span></button>
+          <button type="button" class="dk-spot-row" data-spot="products"><span class="dk-spot-name">Product page</span><span class="dk-spot-desc">everything below the hero</span><span class="dk-spot-cur"></span></button>
         </div>
         <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin:10px 0 4px;">Pictures the effect uses</label>
         <select id="dkEffectImages" class="studio-input" aria-label="Effect pictures">
@@ -967,6 +969,30 @@
         </div>
       </section>
 
+      <!-- r146: the trust boxes are back in their ORIGINAL spot - directly under the
+           hero, ABOVE the products - exactly where they used to be before the r142
+           reorder. They stay inside #view-home (r144) so other views hide them. -->
+      <section class="proof-section">
+        <div class="proof-grid">
+          <!-- r145: the editor preview now shows the SAME trust boxes every live store
+               gets (Nationwide Delivery / Easy Payments / Quality Checked) instead of the
+               old techy placeholders — the editor and the live store finally match. The
+               AI setup can still overwrite these with niche copy, as before. -->
+          <div class="proof-item">
+            <h4>Nationwide Delivery</h4>
+            <p>Delivered to all 64 districts across Bangladesh — fast, careful shipping right to your door.</p>
+          </div>
+          <div class="proof-item">
+            <h4>Easy Payments</h4>
+            <p>Pay with bKash, Nagad, Card or Cash on Delivery — whatever is easiest for you.</p>
+          </div>
+          <div class="proof-item">
+            <h4>Quality Checked</h4>
+            <p>Every product is checked before dispatch — authentic items, honest prices, no surprises.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="section-container">
         <div class="dk-catalog-head">
           <div class="hero-eyebrow">THE COLLECTION • LIVE CATALOG</div>
@@ -1001,32 +1027,6 @@
             <button class="btn-primary dk-cat-cta" onclick="switchView('product')">Configure This Product</button>
           </div>
 
-        </div>
-      </section>
-
-      <!-- r142: the proof features sit AFTER the products, so the product section is
-           directly below the hero (standard store order). r144: both sections live back
-           INSIDE #view-home again - at canvas level they stayed visible on the Product
-           and Checkout views (the "boxes all below and in error" report) and the
-           Page Parts catalog selector #view-home > .section-container stopped matching. -->
-      <section class="proof-section">
-        <div class="proof-grid">
-          <!-- r145: the editor preview now shows the SAME trust boxes every live store
-               gets (Nationwide Delivery / Easy Payments / Quality Checked) instead of the
-               old techy placeholders — the editor and the live store finally match. The
-               AI setup can still overwrite these with niche copy, as before. -->
-          <div class="proof-item">
-            <h4>Nationwide Delivery</h4>
-            <p>Delivered to all 64 districts across Bangladesh — fast, careful shipping right to your door.</p>
-          </div>
-          <div class="proof-item">
-            <h4>Easy Payments</h4>
-            <p>Pay with bKash, Nagad, Card or Cash on Delivery — whatever is easiest for you.</p>
-          </div>
-          <div class="proof-item">
-            <h4>Quality Checked</h4>
-            <p>Every product is checked before dispatch — authentic items, honest prices, no surprises.</p>
-          </div>
         </div>
       </section>
 
@@ -2237,6 +2237,8 @@ const HERO_PRESETS = [
     #dkUndoBtn, #dkInlineEditBtn, #dkFullscreenBtn { padding: 11px 16px !important; font-size: 13px !important; }
     .studio-input { min-height: 42px; font-size: 14px; }
     .dk-spot-row { padding: 11px 13px; }
+    .dk-spot-menu { max-height: 46vh; }
+    .dk-spot-opt { padding: 9px 10px; font-size: 13px; }
     .tpl-card { padding: 9px; }
     .tpl-meta strong { font-size: 13px; }
     .tpl-meta em { font-size: 11px; }
@@ -2314,6 +2316,14 @@ const HERO_PRESETS = [
   .dk-spot-name { font-size: 12px; font-weight: 700; }
   .dk-spot-desc { font-size: 10.5px; color: var(--ink-muted, rgba(245,245,247,0.65)); }
   .dk-spot-cur { margin-left: auto; font-size: 10.5px; color: #a99cff; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* r146: the per-spot dropdown - every template choice shows its OWN picture, plus a No template escape */
+  .dk-spot-menu { display: none; border: 1px solid #2a2a33; background: #141419; border-radius: 10px; margin: -1px 0 6px; padding: 4px; max-height: 230px; overflow-y: auto; }
+  .dk-spot-menu.open { display: block; }
+  .dk-spot-opt { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 0; background: transparent; color: #d9d9e3; border-radius: 7px; padding: 6px 8px; cursor: pointer; font: inherit; font-size: 12.5px; transition: 0.15s; }
+  .dk-spot-opt:hover { background: rgba(103,88,223,0.18); color: #fff; }
+  .dk-spot-opt.active { background: rgba(103,88,223,0.28); color: #fff; }
+  .dk-spot-opt-art { width: 42px; height: 27px; flex: none; border-radius: 5px; overflow: hidden; display: inline-block; }
+  .dk-spot-opt-art .tpl-art { width: 100%; height: 100%; border-radius: 5px; }
   /* r141: optional middle text banner — glides left to right */
   .dk-marquee-banner { position: relative; overflow: hidden; padding: 9px 0; background: var(--accent, #14532d); color: var(--accent-ink, #fff); z-index: 1; }
   .dk-marquee-track { display: flex; width: max-content; animation: dkMarquee 18s linear infinite; }
@@ -5532,11 +5542,13 @@ const HERO_PRESETS = [
       return parts.length > 30 ? parts.slice(0, 27) + '\u2026' : parts;
     }
     window.dkPicsOpen = -1;
-    /* ============ r141: PICKER PER SPOT ============
-       Four rows (Whole store / Hero / Middle / Products). A row click selects that
-       spot (it drives the same #dkEffectTarget the template cards read) and shows
-       which template currently sits there. The locked whole-store background can
-       combine with hero / middle / products effects. */
+    /* ============ r141/r146: PICKER PER SPOT ============
+       Three rows now (Whole store / Hero banner / Product page) - the middle-banner
+       spot was removed from the UI in r146 (saved middle effects still restore and
+       render). A row click selects that spot (it drives the same #dkEffectTarget the
+       template cards read) and OPENS A DROPDOWN listing every template with its
+       picture, plus a "No template" choice that clears the spot. The locked
+       whole-store background can combine with hero / products effects. */
     window.dkSyncSpotRows = function () {
       const ts = document.getElementById('dkEffectTarget');
       if (!ts) return;
@@ -5547,17 +5559,89 @@ const HERO_PRESETS = [
         const eff = (window.dkEffects || []).filter(function (e) { return e && e.target === spot; })[0];
         const c = r.querySelector('.dk-spot-cur');
         if (c) c.textContent = eff ? (eff.name || eff.id) : 'Empty';
+        /* r146: highlight the template that currently owns this spot inside its dropdown */
+        const menu = r.nextElementSibling;
+        if (menu && menu.classList && menu.classList.contains('dk-spot-menu')) {
+          Array.prototype.forEach.call(menu.querySelectorAll('.dk-spot-opt'), function (o) {
+            o.classList.toggle('active', eff ? o.getAttribute('data-tpl') === eff.id : o.hasAttribute('data-none'));
+          });
+        }
       });
+    };
+    /* r146: "No template" clears ONE spot - its effect leaves the stack and a
+       product-page clear also drops the below-hero theme (r144). The other spots
+       keep their effects; the whole-store locked background is untouched. */
+    window.dkClearSpot = function (spot) {
+      window.dkEffects = (window.dkEffects || []).filter(function (e) { return e && e.target !== spot; });
+      const rootStyle = document.documentElement.style;
+      if (spot === 'products') {
+        if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
+        try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR) {}
+      }
+      window.dkSaveEffects();
+      window.dkSyncSpotRows();
     };
     (function dkBindSpotRows() {
       const ts = document.getElementById('dkEffectTarget');
+      const rowsHost = document.getElementById('dkSpotRows');
+      /* r139/r146: the SAME templates the cards hide (grainient colors live in the
+         Colors tab) never appear in the spot dropdowns either */
+      const DK_SPOT_HIDDEN = { 'grainient': 1, 'grainient-ember': 1, 'grainient-violet': 1, 'grainient-lagoon': 1 };
+      const closeAll = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-menu.open'), function (m) { m.classList.remove('open'); });
+      };
+      const buildMenu = function (spot) {
+        const menu = document.createElement('div');
+        menu.className = 'dk-spot-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', 'Choose the template for this spot');
+        const none = document.createElement('button');
+        none.type = 'button';
+        none.className = 'dk-spot-opt dk-spot-none';
+        none.setAttribute('data-none', '1');
+        none.innerHTML = '<span class="dk-spot-opt-art" style="background:#26262e;display:grid;place-items:center;color:#9a9aa6;font-size:15px;">&times;</span><span class="dk-spot-opt-name">No template</span>';
+        none.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          window.dkClearSpot(spot);
+          closeAll();
+        });
+        menu.appendChild(none);
+        TEMPLATES.forEach(function (t) {
+          if (DK_SPOT_HIDDEN[t.id]) return;
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'dk-spot-opt';
+          opt.setAttribute('data-tpl', t.id);
+          /* the option shows the template's OWN picture - same art the cards use */
+          opt.innerHTML = '<span class="dk-spot-opt-art">' + tplArtHtml(t) + '</span><span class="dk-spot-opt-name">' + t.name + '</span>';
+          opt.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (ts) ts.value = spot;
+            window.dkSyncSpotRows();
+            applyTemplate(t);
+            closeAll();
+          });
+          menu.appendChild(opt);
+        });
+        return menu;
+      };
       Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-row'), function (r) {
+        const spot = r.getAttribute('data-spot') || 'hero';
+        r.insertAdjacentElement('afterend', buildMenu(spot));
         r.addEventListener('click', function () {
-          if (ts) ts.value = r.getAttribute('data-spot') || 'hero';
+          if (ts) ts.value = spot;
+          const menu = r.nextElementSibling;
+          const wasOpen = menu && menu.classList.contains('open');
+          closeAll();
           window.dkSyncSpotRows();
+          if (menu && !wasOpen) menu.classList.add('open');
         });
       });
       if (ts) ts.addEventListener('change', function () { window.dkSyncSpotRows(); });
+      document.addEventListener('click', function (ev) {
+        if (rowsHost && rowsHost.contains(ev.target)) return;
+        closeAll();
+      });
       window.dkSyncSpotRows();
     })();
     window.dkRenderEffectList = function () {

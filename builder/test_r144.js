@@ -22,9 +22,10 @@ t('catalog + proof sections are inside #view-home (hidden on Product/Checkout vi
   const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<!-- VIEW 2'));
   assert(vh.includes('<section class="section-container">'), 'catalog section inside #view-home');
   assert(vh.includes('<section class="proof-section">'), 'proof section inside #view-home');
-  assert(vh.indexOf('class="hero"') < vh.indexOf('<section class="section-container">') &&
-         vh.indexOf('<section class="section-container">') < vh.indexOf('<section class="proof-section">'),
-    'order stays hero -> products -> proof (r142)');
+  /* r146: trust boxes moved back ABOVE the products (hero -> proof -> products) */
+  assert(vh.indexOf('class="hero"') < vh.indexOf('<section class="proof-section">') &&
+         vh.indexOf('<section class="proof-section">') < vh.indexOf('<section class="section-container">'),
+    'order stays hero -> proof -> products (r146)');
   /* nothing between the proof close and VIEW 2 except the view-home close */
   const tail = vh.slice(vh.indexOf('<section class="proof-section">'));
   assert(/<\/section>\s*<\/div>\s*$/.test(tail.trim()) || tail.indexOf('</div>') > tail.indexOf('</section>'),
