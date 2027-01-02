@@ -1325,7 +1325,7 @@ $("#exportBtn").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 
-$("#editorBackToDashboard").addEventListener("click", () => showView("dashboard"));
+/* r134: #editorBackToDashboard button removed — the top bar’s Dashboard button navigates */
 $$("[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 
 /* r125: dashboard catalog interactions — search, load more, one-click import */
