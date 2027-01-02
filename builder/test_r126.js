@@ -78,10 +78,14 @@ t('live store honors removed catalog section', () => {
 });
 
 console.log('r126: colors tab');
-t('gradient backdrops + accent picker present', () => {
+t('gradient backdrops + accent picker present (r139: 3 official only)', () => {
   assert(editor.includes('id="dkGradGrid"'));
   assert(editor.includes('id="dkAccentPicker"'));
-  assert(editor.includes('Grainient Dusk'));
+  for (const g of ['Grainient \\u2014 Ember', 'Grainient \\u2014 Violet', 'Grainient \\u2014 Lagoon']) {
+    assert(editor.includes(g), 'missing official gradient ' + g);
+  }
+  assert(!editor.includes('Grainient Dusk'), 'generic gradients must be gone');
+  assert(!editor.includes('Aurora Mint'), 'generic gradients must be gone');
 });
 t('accent picker sets --accent and --accent-ink', () => {
   assert(editor.includes("rootStyle.setProperty('--accent', hex)"));

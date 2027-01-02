@@ -145,9 +145,9 @@ t('catalog loads 20 products per page with async image decoding', () => {
 });
 
 console.log('r130: Colors tab — original themes/gradients kept + 3 official Grainient backdrops');
-t('the 8 original gradient backdrops are untouched', () => {
+t('r139: the 8 generic gradient backdrops were removed at the owner\u2019s request', () => {
   for (const name of ['Grainient Dusk', 'Aurora Mint', 'Ember Glow', 'Ocean Deep', 'Blush Studio', 'Forest Calm', 'Carbon', 'Sandstone']) {
-    assert(editor.includes("'" + name + "'"), 'missing original gradient ' + name);
+    assert(!editor.includes("'" + name + "'"), 'generic gradient still present: ' + name);
   }
 });
 t('the 3 official Grainient palettes joined the Colors section', () => {

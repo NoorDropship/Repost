@@ -869,6 +869,11 @@
         </div>
       </div>
 
+      <!-- r139: the Templates tab has two AREAS — Effects and Templates -->
+      <div class="tpl-area-head" data-etab="templates">
+        <strong>Effects</strong>
+        <span>Pick where an effect goes, which pictures it uses, and stack several at once.</span>
+      </div>
       <!-- r129 EFFECT PLACEMENT + PICTURES: choose where an effect goes, what pictures it
            uses, and stack several effects at once. Saved with the store via --dk-effects. -->
       <div class="control-group" data-etab="templates">
@@ -891,6 +896,11 @@
         <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Three spots \u2014 hero, middle banner, products \u2014 each holds one effect, and the SAME template can be used on several spots: one template on the hero, another effect in the middle, another template on the products. Remove any with the ✕.</div>
       </div>
 
+      <!-- r139: second AREA — the template cards -->
+      <div class="tpl-area-head" data-etab="templates">
+        <strong>Templates</strong>
+        <span>One click restyles your whole store and adds its effect where you chose. Undo button reverts.</span>
+      </div>
       <!-- r126 TEMPLATES: full store looks (picture + text cards) -->
       <div class="control-group" data-etab="templates">
         <div class="control-title">Store Templates</div>
@@ -2259,6 +2269,8 @@ const HERO_PRESETS = [
   .studio-scroll[data-etab="parts"] > .control-group:not([data-etab="parts"]) { display: none; }
   .studio-scroll[data-etab="colors"] > .control-group:not([data-etab="colors"]) { display: none; }
   .studio-scroll[data-etab="templates"] > .control-group:not([data-etab="templates"]) { display: none; }
+  /* r139: the two area headers belong to the Templates tab only */
+  .studio-scroll:not([data-etab="templates"]) > .tpl-area-head { display: none; }
 
   /* r126 PAGE PARTS rows */
   .dk-parts-list { display: flex; flex-direction: column; gap: 7px; }
@@ -2272,6 +2284,12 @@ const HERO_PRESETS = [
   /* r126 GRADIENT BACKDROPS */
   /* r129: gradient backdrops are morph cards \u2014 grid widened to 2 columns like themes */
   .grad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  /* r139: the two labeled AREAS of the Templates tab */
+  .tpl-area-head { display: flex; flex-direction: column; gap: 3px; padding: 16px 4px 2px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.09); }
+  .tpl-area-head strong { font-size: 12.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #e2763f; }
+  .tpl-area-head span { font-size: 11px; color: rgba(245,245,247,0.55); }
+  html[data-dk-chrome="light"] .tpl-area-head { border-top-color: rgba(20,20,40,0.1); }
+  html[data-dk-chrome="light"] .tpl-area-head span { color: rgba(20,20,40,0.55); }
   .grad-swatch.tpl-card { aspect-ratio: auto; padding: 8px; }
   .grad-swatch.active { border-color: #7c6ef0; }
   .dk-accent-row { display: flex; align-items: center; gap: 10px; }
@@ -5099,16 +5117,10 @@ const HERO_PRESETS = [
     }
     window.dkPartsRender = renderParts;
 
-    /* ---------- GRADIENT BACKDROPS ---------- */
+    /* ---------- GRADIENT BACKDROPS ----------
+       r139: only the three OFFICIAL user-supplied Grainient palettes remain —
+       every generic gradient color was removed at the owner's request. */
     const GRADIENTS = [
-      { name: 'Grainient Dusk', base: '#241028', grad: 'radial-gradient(circle at 78% 18%, rgba(255,150,80,0.20), transparent 55%), linear-gradient(160deg, #2b1030 0%, #4a1a3c 55%, #7a3a3a 100%)' },
-      { name: 'Aurora Mint', base: '#eef7f2', grad: 'radial-gradient(circle at 80% 12%, rgba(80,200,150,0.22), transparent 55%), linear-gradient(160deg, #f2faf6 0%, #d9efe4 100%)' },
-      { name: 'Ember Glow', base: '#160d08', grad: 'radial-gradient(circle at 76% 20%, rgba(236,125,67,0.30), transparent 55%), linear-gradient(180deg, #160d08 0%, #241209 100%)' },
-      { name: 'Ocean Deep', base: '#071726', grad: 'radial-gradient(circle at 80% 15%, rgba(45,140,220,0.24), transparent 55%), linear-gradient(180deg, #071726 0%, #0c2438 100%)' },
-      { name: 'Blush Studio', base: '#f7eef0', grad: 'radial-gradient(circle at 82% 16%, rgba(230,120,150,0.20), transparent 55%), linear-gradient(160deg, #faf3f4 0%, #efd9de 100%)' },
-      { name: 'Forest Calm', base: '#101b12', grad: 'radial-gradient(circle at 78% 18%, rgba(110,180,120,0.20), transparent 55%), linear-gradient(180deg, #101b12 0%, #18281a 100%)' },
-      { name: 'Carbon', base: '#0c0c0e', grad: 'radial-gradient(circle at 80% 12%, rgba(255,255,255,0.07), transparent 50%), linear-gradient(180deg, #0c0c0e 0%, #161619 100%)' },
-      { name: 'Sandstone', base: '#f2ead9', grad: 'radial-gradient(circle at 80% 14%, rgba(210,160,90,0.22), transparent 55%), linear-gradient(160deg, #f7f1e3 0%, #e6d9bf 100%)' },
       /* r130: the three OFFICIAL Grainient palettes (user-supplied demo configs) as backdrops */
       { name: 'Grainient \u2014 Ember', base: '#120f17', grad: 'linear-gradient(55deg, #120f17 0%, #2a0f0a 25%, #9a3412 50%, #f97316 75%, #fed7aa 100%)' },
       { name: 'Grainient \u2014 Violet', base: '#601ea0', grad: 'linear-gradient(55deg, #601ea0 0%, #7c3aed 25%, #6366f1 50%, #a855f7 75%, #6366f1 100%)' },
@@ -5536,7 +5548,12 @@ const HERO_PRESETS = [
 
     const tplGrid = document.getElementById('dkTplGrid');
     if (tplGrid) {
+      /* r139: NO gradient colors in the Templates area — the Grainient color cards
+         moved to the Colors tab. They stay in the TEMPLATES array so saved stores
+         and saved effect rows restore exactly as before. */
+      const HIDDEN_TPL_GRADIENTS = { 'grainient': 1, 'grainient-ember': 1, 'grainient-violet': 1, 'grainient-lagoon': 1 };
       TEMPLATES.forEach(function (tpl) {
+        if (HIDDEN_TPL_GRADIENTS[tpl.id]) return;
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'tpl-card';

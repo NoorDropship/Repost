@@ -54,6 +54,10 @@ const log = (m) => console.log('[' + new Date().toISOString().slice(11, 19) + ']
 
   await page.evaluate(() => { const t = document.querySelector('#etabBar .etab[data-etab="templates"]'); if (t) t.click(); });
   await page.waitForTimeout(2500);
+  /* r139: the Templates area sits below the Effects area in the panel — scroll the
+     cards into view (a lazy IntersectionObserver mounts the mini engines only when visible) */
+  await page.evaluate(() => { const g = document.getElementById('dkTplGrid'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' }); });
+  await page.waitForTimeout(2500);
   await alive('after templates tab');
   const thumbs = await page.evaluate(() => Array.from(document.querySelectorAll('.tpl-art [data-dk-engine]')).map(e => e.getAttribute('data-dk-engine')));
   log('THUMBNAIL ENGINES MOUNTED: ' + (thumbs.join(',') || 'none'));
