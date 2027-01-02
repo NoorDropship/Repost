@@ -63,6 +63,9 @@ const log = (m) => console.log('[' + new Date().toISOString().slice(11, 19) + ']
   log('THUMBNAIL ENGINES MOUNTED: ' + (thumbs.join(',') || 'none'));
   try { await page.screenshot({ path: path.join(SHOTS, 'thumbnails.png'), timeout: 20000, fullPage: false }); log('thumbnails screenshot saved'); }
   catch (e) { log('thumbnails screenshot failed: ' + e.message.slice(0, 80)); }
+  /* r144 diagnostics: full-page desktop shot of the whole editor with the Templates tab open */
+  try { await page.screenshot({ path: path.join(SHOTS, 'templates-tab.png'), timeout: 30000, fullPage: true }); log('templates-tab full screenshot saved'); }
+  catch (e) { log('templates-tab screenshot failed: ' + e.message.slice(0, 80)); }
   /* free the CPU: 8 simultaneous software-GL engines starve the main thread and make
      every later check unreliable. The mounts were verified; now stop them via the
      public destroy() API. */
@@ -129,6 +132,29 @@ const log = (m) => console.log('[' + new Date().toISOString().slice(11, 19) + ']
       log(id + ' screenshot saved');
     } catch (e) { results[id].fatal = String(e.message).slice(0, 200); log(id.toUpperCase() + ' FATAL: ' + results[id].fatal); }
   }
+
+  /* r144 diagnostics: mobile viewports — dashboard (catalog + top switcher) and editor */
+  try {
+    const mob = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const mobErrors = [];
+    mob.on('pageerror', e => mobErrors.push('PAGEERROR: ' + e.message));
+    await mob.goto(BASE + '/builder/index.html', { waitUntil: 'load', timeout: 60000 });
+    await mob.waitForTimeout(3000);
+    await mob.evaluate(() => { const t = document.querySelector('[data-view="catalog"], #navCatalog, .nav-btn[data-nav="catalog"]'); if (t) t.click(); });
+    await mob.waitForTimeout(1500);
+    await mob.screenshot({ path: path.join(SHOTS, 'mobile-dashboard.png'), timeout: 30000, fullPage: true });
+    log('mobile-dashboard screenshot saved');
+    await mob.goto(BASE + '/builder/editor.html', { waitUntil: 'load', timeout: 60000 });
+    await mob.waitForTimeout(2500);
+    await mob.evaluate(() => { const t = document.querySelector('#etabBar .etab[data-etab="templates"]'); if (t) t.click(); });
+    await mob.waitForTimeout(1500);
+    await mob.evaluate(() => { const g = document.getElementById('dkTplGrid'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' }); });
+    await mob.waitForTimeout(1500);
+    await mob.screenshot({ path: path.join(SHOTS, 'mobile-editor-templates.png'), timeout: 30000, fullPage: true });
+    log('mobile-editor-templates screenshot saved');
+    await mob.close();
+    log('mobile pageerrors: ' + (mobErrors.join(' | ') || 'none'));
+  } catch (e) { log('mobile diagnostics failed: ' + e.message.slice(0, 120)); }
 
   console.log('JSERRORS:', errors.length ? errors.slice(0, 10).join(' | ') : 'none');
   console.log('CHECK-SUMMARY ' + JSON.stringify({ webgl2, thumbs: thumbs.length, results, errorCount: errors.length }));
