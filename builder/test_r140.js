@@ -56,8 +56,9 @@ console.log('r140: displacement — \'all\' is its own spot');
 t('editor: whole-store no longer displaces hero/products effects (and vice versa)', () => {
   assert(!editor.includes("const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];"));
   assert(!editor.includes("const effSpots = target === 'all' ? ['hero', 'products'] : [target];"));
-  assert((editor.match(/const eSpots = \[e.target\]; \/\* r140: 'all' is its own spot \(the locked background\) \*\//g) || []).length === 2);
-  assert(editor.includes("const effSpots = [target]; /* r140: 'all' is its own spot (the locked background) */"));
+  /* r148: applyTemplate replaces the whole stack, so only dkMoveEffect still carries the r140 marker */
+  assert((editor.match(/const eSpots = \[e.target\]; \/\* r140: 'all' is its own spot \(the locked background\) \*\//g) || []).length === 1);
+  assert(editor.includes("window.dkEffects = [eff];"), 'r148: a new pick replaces the whole stack');
 });
 t('other spot targets unchanged (hero / middle / products)', () => {
   assert(editor.includes("if (target === 'hero' && hero) out.push(hero);"));

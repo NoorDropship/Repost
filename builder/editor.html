@@ -893,15 +893,14 @@
           <option value="products">Product section</option>
           <option value="all">Whole store (locked background)</option>
         </select>
-        <!-- r146: PICKER PER SPOT - exactly THREE spots now (Locked whole store / Hero /
-             Product page). The middle-banner row is GONE from the UI, but stores that saved
-             a middle effect keep rendering it. Click a row and a dropdown opens listing
-             every template WITH its picture plus a "No template" escape, like the
-             categories dropdown. -->
-        <div id="dkSpotRows" class="dk-spot-rows" role="group" aria-label="Pick where the template goes">
-          <button type="button" class="dk-spot-row" data-spot="all"><span class="dk-spot-name">Whole store</span><span class="dk-spot-desc">locked background behind everything</span><span class="dk-spot-cur"></span></button>
-          <button type="button" class="dk-spot-row" data-spot="hero"><span class="dk-spot-name">Hero banner</span><span class="dk-spot-desc">top section</span><span class="dk-spot-cur"></span></button>
-          <button type="button" class="dk-spot-row" data-spot="products"><span class="dk-spot-name">Product page</span><span class="dk-spot-desc">everything below the hero</span><span class="dk-spot-cur"></span></button>
+        <!-- r148: HERO ONLY - templates and effects can be used on the HERO alone now.
+             The Whole-store and Product-page rows (and the old middle banner row) are gone,
+             so at most ONE light engine runs and the store stays fast. A new pick replaces
+             the whole saved stack; stores that saved the older multi-spot stacks still
+             restore them on the live store. Click the row and a dropdown opens listing
+             every template WITH its picture plus a "No template" escape. -->
+        <div id="dkSpotRows" class="dk-spot-rows" role="group" aria-label="Pick the hero template">
+          <button type="button" class="dk-spot-row" data-spot="hero"><span class="dk-spot-name">Hero banner</span><span class="dk-spot-desc">the only spot templates go</span><span class="dk-spot-cur"></span></button>
         </div>
         <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin:10px 0 4px;">Pictures the effect uses</label>
         <select id="dkEffectImages" class="studio-input" aria-label="Effect pictures">
@@ -5090,6 +5089,7 @@ const HERO_PRESETS = [
 <script>
 </script>
 
+<script>window.DK_MAX_DPR = 1.5; /* r148: cap engine resolution in the preview so the editor stays smooth */</script>
 <script src="dk-templates.js"></script>
 <script>
   /* --- r127 EDITOR TABS + PAGE PARTS + GRADIENT BACKDROPS + ACCENT + TEMPLATES (exact author code via dkTemplates) --- */
@@ -5549,13 +5549,12 @@ const HERO_PRESETS = [
       return parts.length > 30 ? parts.slice(0, 27) + '\u2026' : parts;
     }
     window.dkPicsOpen = -1;
-    /* ============ r141/r146: PICKER PER SPOT ============
-       Three rows now (Whole store / Hero banner / Product page) - the middle-banner
-       spot was removed from the UI in r146 (saved middle effects still restore and
-       render). A row click selects that spot (it drives the same #dkEffectTarget the
-       template cards read) and OPENS A DROPDOWN listing every template with its
-       picture, plus a "No template" choice that clears the spot. The locked
-       whole-store background can combine with hero / products effects. */
+    /* ============ r141/r146/r148: PICKER PER SPOT -> HERO ONLY ============
+       One row now (Hero banner). r148: templates and effects can only be used on the
+       HERO, so at most one engine runs and the store stays fast. A row click selects
+       the hero (it drives the same #dkEffectTarget the template cards read) and OPENS
+       A DROPDOWN listing every template with its picture, plus a "No template" choice.
+       Older saved multi-spot stacks still restore and render on the live store. */
     window.dkSyncSpotRows = function () {
       const ts = document.getElementById('dkEffectTarget');
       if (!ts) return;
@@ -5575,16 +5574,14 @@ const HERO_PRESETS = [
         }
       });
     };
-    /* r146: "No template" clears ONE spot - its effect leaves the stack and a
-       product-page clear also drops the below-hero theme (r144). The other spots
-       keep their effects; the whole-store locked background is untouched. */
+    /* r148: "No template" - the hero is the ONLY spot, so clearing it clears the whole
+       saved stack (and the r144 below-hero theme). The live store then mounts nothing
+       (r146: an explicitly empty stack mounts nothing on the live store). */
     window.dkClearSpot = function (spot) {
-      window.dkEffects = (window.dkEffects || []).filter(function (e) { return e && e.target !== spot; });
+      window.dkEffects = [];
       const rootStyle = document.documentElement.style;
-      if (spot === 'products') {
-        if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
-        try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR) {}
-      }
+      if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
+      try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR) {}
       window.dkSaveEffects();
       window.dkSyncSpotRows();
     };
@@ -5781,6 +5778,9 @@ const HERO_PRESETS = [
         onBtn.classList.toggle('dk-on', !pressed);
         window.dkSyncMoveTextVars();
       });
+      /* r148: draw the saved moving text once at startup too, so the preview never
+         blanks it after a reload (the saved vars are already on :root by then) */
+      if (typeof window.dkApplyMoveText === 'function') window.dkApplyMoveText();
     })();
 
     /* r144: BELOW-HERO THEME \u2014 a template picked for the PRODUCT SECTION paints its
@@ -5846,20 +5846,14 @@ const HERO_PRESETS = [
         Object.keys(tpl.vars).forEach(function (k) { rootStyle.setProperty(k, tpl.vars[k]); });
       }
       const eff = { id: tpl.id, name: tpl.name, target: target, images: images };
-      /* r129: each spot (hero / products) holds ONE engine. A new effect takes over the
-         spots it covers and displaces any effect that occupied them \u2014 so stacking means
-         "one effect on the hero + one on the products", never two engines fighting in
-         the same section. Re-picking the same template just moves its entry. */
-      /* r131: effects are keyed by SPOTS, not by template id — each spot (hero /
-         middle / products) holds ONE engine, and the SAME template can be used
-         again on another spot (hero template + middle effect + products template). */
-      const effSpots = [target]; /* r140: 'all' is its own spot (the locked background) */
-      window.dkEffects = window.dkEffects.filter(function (e) {
-        if (!e) return false;
-        const eSpots = [e.target]; /* r140: 'all' is its own spot (the locked background) */
-        return eSpots.every(function (sp) { return effSpots.indexOf(sp) === -1; });
-      });
-      window.dkEffects.push(eff);
+      /* r148: HERO-ONLY placement — the hero is the only spot a template/effect can go
+         on, so a new pick REPLACES the whole saved stack. Leftover whole-store /
+         product-page / middle effects from earlier saves would keep heavy engines running
+         (lag) and paint looks the picker no longer offers; the r144 below-hero theme is
+         dropped with them. Older saved stores still RESTORE their full stack unchanged. */
+      if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);
+      try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR2) {}
+      window.dkEffects = [eff];
       rootStyle.setProperty('--dk-tpl', window.dkEffects[0].id);
       rootStyle.setProperty('--dk-effects', JSON.stringify(window.dkEffects));
       window.dkApplyAllEffects();

@@ -58,7 +58,7 @@ t('dkResolveEffectTargets resolves the middle spot in both files', () => {
   assert(/middle/.test(notFound));
 });
 t('displacement is SPOT-keyed \u2014 same template allowed on several spots', () => {
-  assert(editor.includes('r131: effects are keyed by SPOTS, not by template id'));
+  assert(editor.includes('r148: HERO-ONLY placement'));
   assert(!editor.includes('if (e.id === tpl.id) return false;'));
 });
 t('up/down move buttons work across the three spots', () => {

@@ -31,13 +31,13 @@ t('live store mirrors the same order', () => {
 });
 
 console.log('r146: exactly three template spots');
-t('spot rows: Locked whole store / Hero banner / Product page - no middle row', () => {
-  assert(editor.includes('<span class="dk-spot-name">Whole store</span>'));
+t('ONE spot row remains (Hero banner) - r148 hero-only picker, no middle row', () => {
   assert(editor.includes('<span class="dk-spot-name">Hero banner</span>'));
-  assert(editor.includes('<span class="dk-spot-name">Product page</span>'));
+  assert(!editor.includes('<span class="dk-spot-name">Whole store</span>'), 'whole-store spot row removed (r148 hero-only)');
+  assert(!editor.includes('<span class="dk-spot-name">Product page</span>'), 'product-page spot row removed (r148 hero-only)');
   assert(!editor.includes('class="dk-spot-row" data-spot="middle"'), 'middle spot row removed from the UI');
   const n = (editor.match(/class="dk-spot-row" data-spot=/g) || []).length;
-  assert(n === 3, 'exactly 3 spot rows, found ' + n);
+  assert(n === 1, 'exactly 1 spot row (hero), found ' + n);
   /* restore compat: the hidden select keeps the middle option and the live code still
      knows the middle target so old saved stores with a middle effect keep working */
   assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
@@ -67,11 +67,10 @@ t('each spot row opens a dropdown menu built from the visible templates', () => 
 t('picking a template from the dropdown applies it to THAT spot', () => {
   assert(editor.includes("if (ts) ts.value = spot;\n            window.dkSyncSpotRows();\n            applyTemplate(t);"));
 });
-t('"No template" clears just that one spot', () => {
+t('"No template" clears the whole stack (r148: hero is the only spot)', () => {
   assert(editor.includes('window.dkClearSpot = function (spot) {'));
-  assert(editor.includes("window.dkEffects = (window.dkEffects || []).filter(function (e) { return e && e.target !== spot; });"));
-  /* a product-page clear also drops the r144 below-hero theme */
-  assert(editor.includes("if (spot === 'products') {\n        if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);\n        try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eR) {}\n      }"));
+  assert(editor.includes('window.dkEffects = [];'), 'r148: clearing the hero clears the ENTIRE saved stack');
+  assert(editor.includes('r148: "No template" - the hero is the ONLY spot, so clearing it clears the whole'), 'r148 clear comment present');
   assert(editor.includes('none.setAttribute(\'data-none\', \'1\');'));
   assert(editor.includes('<span class="dk-spot-opt-name">No template</span>'));
   assert(editor.includes('window.dkClearSpot(spot);'));

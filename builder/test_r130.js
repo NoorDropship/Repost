@@ -188,7 +188,7 @@ t('picture lists survive save + restore through --dk-effects', () => {
 });
 t('Templates tab still has its morph cards and full-stack save (untouched behaviour)', () => {
   assert(editor.includes("rootStyle.setProperty('--dk-effects', JSON.stringify(window.dkEffects))"));
-  assert(editor.includes("const effSpots = [target]; /* r140: 'all' is its own spot (the locked background) */"));
+  assert(editor.includes("window.dkEffects = [eff];"), 'r148: a new pick replaces the whole stack');
 });
 
 console.log(`\nr130: ${pass} passed, ${fail} failed`);
