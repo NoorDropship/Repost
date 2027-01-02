@@ -7527,18 +7527,49 @@
               else root.appendChild(mid);
               return mid;
             };
+            /* r140: the WHOLE-STORE spot - one full-bleed locked background layer behind all
+               store content (replaces the old double hero+products overlay mount glitch) */
+            const dkEnsureStoreBg = function () {
+              let bg = root.querySelector(':scope > .dk-store-bg');
+              if (bg) return bg;
+              if (!document.getElementById('dkStoreBgStyle')) {
+                const st = document.createElement('style');
+                st.id = 'dkStoreBgStyle';
+                st.textContent = '.dk-has-store-bg > *:not(.dk-store-bg):not(style){position:relative;z-index:1;}';
+                document.head.appendChild(st);
+              }
+              bg = document.createElement('div');
+              bg.className = 'dk-store-bg';
+              bg.setAttribute('aria-hidden', 'true');
+              bg.style.cssText = 'position:absolute !important;left:0;top:0;width:100%;z-index:0;overflow:hidden;pointer-events:none;';
+              try { if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; } catch (_eP1) {}
+              if (root.firstChild) root.insertBefore(bg, root.firstChild); else root.appendChild(bg);
+              root.classList.add('dk-has-store-bg');
+              try {
+                const fit = function () { try { if (bg && bg.parentNode) bg.style.height = Math.max(root.scrollHeight, root.clientHeight) + 'px'; } catch (_eH2) {} };
+                fit();
+                if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(root); bg.__dkBgRo = ro; }
+              } catch (_eB2) {}
+              return bg;
+            };
             if (effects && effects.length && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
               const heroEl = root.querySelector('.hero');
               const gridEl = root.querySelector('.dk-catalog-grid');
               const productsEl = gridEl ? (gridEl.closest('section') || gridEl.closest('.section-container') || gridEl.parentElement) : null;
               let mounted = 0;
+              /* r140: drop any leftover whole-store background layers before re-mounting */
+              Array.prototype.forEach.call(root.querySelectorAll(':scope > .dk-store-bg'), function (el) {
+                try { if (el.__dkBgRo && el.__dkBgRo.disconnect) el.__dkBgRo.disconnect(); } catch (_eR3) {}
+                try { el.remove(); } catch (_eR4) {}
+              });
+              root.classList.remove('dk-has-store-bg');
               effects.forEach(function (eff) {
                 if (mounted >= 4) return;
                 const targets = [];
                 if (eff.target === 'hero' && heroEl) targets.push(heroEl);
                 if (eff.target === 'middle') { const mid = dkEnsureMiddleSpot(); if (mid) targets.push(mid); }
                 if (eff.target === 'products' && productsEl) targets.push(productsEl);
-                if (eff.target === 'all') { if (heroEl) targets.push(heroEl); if (productsEl && productsEl !== heroEl) targets.push(productsEl); }
+                if (eff.target === 'all') { const bgEl = dkEnsureStoreBg(); if (bgEl) targets.push(bgEl); }
                 targets.forEach(function (t) {
                   if (mounted >= 4) return;
                   dkMountInto(t, eff.id, eff.images);

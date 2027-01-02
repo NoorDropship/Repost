@@ -2261,6 +2261,9 @@ const HERO_PRESETS = [
   .etab.active { background: rgba(103,88,223,0.16); color: #a99cff; }
   /* r128: fullscreen preview */
   #storeCanvas:fullscreen { width: 100%; height: 100%; overflow-y: auto; background: var(--bg-base, #0b0b10); }
+  /* r140: whole-store effect = ONE locked full-bleed background layer behind all content */
+  #storeCanvas > .dk-store-bg { position: absolute; left: 0; top: 0; width: 100%; z-index: 0; overflow: hidden; pointer-events: none; }
+  #storeCanvas.dk-has-store-bg > *:not(.dk-store-bg):not(style) { position: relative; z-index: 1; }
   /* r128: product category chip + filter */
   .dk-cat-chip { position: absolute; left: 10px; top: 10px; z-index: 2; background: rgba(255,255,255,0.92); border: 1px solid rgba(0,0,0,0.08); border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: #1f2329; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dk-cat-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
@@ -5294,6 +5297,26 @@ const HERO_PRESETS = [
       else canvas.appendChild(mid);
       return mid;
     };
+    /* r140: the WHOLE-STORE spot - one full-bleed locked background layer behind all
+       store content. Replaces the old glitch where a "Whole store" effect mounted the
+       engine TWICE (hero + products) as overlay canvases instead of one background. */
+    window.dkEnsureStoreBg = function (canvas) {
+      if (!canvas) return null;
+      let bg = canvas.querySelector(':scope > .dk-store-bg');
+      if (bg) return bg;
+      bg = document.createElement('div');
+      bg.className = 'dk-store-bg';
+      bg.setAttribute('aria-hidden', 'true');
+      bg.style.cssText = 'position:absolute !important;left:0;top:0;width:100%;z-index:0;overflow:hidden;pointer-events:none;';
+      canvas.insertBefore(bg, canvas.firstChild);
+      canvas.classList.add('dk-has-store-bg');
+      try {
+        const fit = function () { try { if (bg && bg.parentNode) bg.style.height = Math.max(canvas.scrollHeight, canvas.clientHeight) + 'px'; } catch (_eH) {} };
+        fit();
+        if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(canvas); bg.__dkBgRo = ro; }
+      } catch (_eB) {}
+      return bg;
+    };
     window.dkResolveEffectTargets = function (canvas, target) {
       if (!canvas) return [];
       const out = [];
@@ -5303,7 +5326,7 @@ const HERO_PRESETS = [
       if (target === 'hero' && hero) out.push(hero);
       if (target === 'middle') { const mid = window.dkEnsureMiddleSpot(canvas); if (mid) out.push(mid); }
       if (target === 'products' && products) out.push(products);
-      if (target === 'all') { if (hero) out.push(hero); if (products && products !== hero) out.push(products); }
+      if (target === 'all') { const bg = window.dkEnsureStoreBg(canvas); if (bg) out.push(bg); }
       return out.filter(function (el, i) { return out.indexOf(el) === i; });
     };
     window.dkApplyAllEffects = function () {
@@ -5316,6 +5339,12 @@ const HERO_PRESETS = [
         try { h.removeAttribute('data-dk-engine'); h.classList.remove('dk-engine-target'); h.style.minHeight = ''; } catch (_) {}
       });
       window.dkEffectHosts = [];
+      /* r140: remove leftover whole-store background layers so re-applying never stacks them */
+      Array.prototype.forEach.call(canvas.querySelectorAll(':scope > .dk-store-bg'), function (el) {
+        try { if (el.__dkBgRo && el.__dkBgRo.disconnect) el.__dkBgRo.disconnect(); } catch (_eR1) {}
+        try { el.remove(); } catch (_eR2) {}
+      });
+      canvas.classList.remove('dk-has-store-bg');
       const first = window.dkEffects[0];
       canvas.setAttribute('data-dk-tpl', first ? first.id : '');
       if (!first) { canvas.removeAttribute('data-dk-tpl'); }
@@ -5358,7 +5387,7 @@ const HERO_PRESETS = [
       /* one effect per spot: whatever occupied this spot is displaced */
       window.dkEffects = window.dkEffects.filter(function (e, j) {
         if (!e || e === eff) return true;
-        const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];
+        const eSpots = [e.target]; /* r140: 'all' is its own spot (the locked background) */
         return eSpots.indexOf(spot) === -1;
       });
       window.dkSaveEffects();
@@ -5532,10 +5561,10 @@ const HERO_PRESETS = [
       /* r131: effects are keyed by SPOTS, not by template id — each spot (hero /
          middle / products) holds ONE engine, and the SAME template can be used
          again on another spot (hero template + middle effect + products template). */
-      const effSpots = target === 'all' ? ['hero', 'products'] : [target];
+      const effSpots = [target]; /* r140: 'all' is its own spot (the locked background) */
       window.dkEffects = window.dkEffects.filter(function (e) {
         if (!e) return false;
-        const eSpots = e.target === 'all' ? ['hero', 'products'] : [e.target];
+        const eSpots = [e.target]; /* r140: 'all' is its own spot (the locked background) */
         return eSpots.every(function (sp) { return effSpots.indexOf(sp) === -1; });
       });
       window.dkEffects.push(eff);
