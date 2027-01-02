@@ -59,7 +59,7 @@ t('banner text flows through the dk_theme save path (--dk-banner-text)', () => {
   assert(editor.includes("const bnSaved = String(dkT['--dk-banner-text'] || '').trim();"));
 });
 t('live store renders the same banner (and only when saved)', () => {
-  assert(live.includes("'--dk-effects','--dk-banner-text'];"));
+  assert(live.includes("'--dk-effects','--dk-below-vars','--dk-banner-text'];"));
   assert(live.includes("const bnText = String(dk['--dk-banner-text'] || '').trim();"));
   assert(live.includes('heroBn.parentNode.insertBefore(bnEl, heroBn.nextSibling);'));
   assert(live.includes('@keyframes dkMarquee{from{transform:translateX(-50%)}to{transform:translateX(0)}}'));

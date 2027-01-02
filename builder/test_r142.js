@@ -13,14 +13,19 @@ const app = fs.readFileSync('app.js', 'utf8');
 const styles = fs.readFileSync('styles.css', 'utf8');
 
 console.log('r142: product section directly below the hero');
-t('editor: hero -> products -> proof (proof moved out of #view-home, after the catalog)', () => {
-  const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<section class="section-container">'));
+t('editor: hero -> products -> proof (all inside #view-home; r144 view-leak fix)', () => {
+  const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<!-- VIEW 2'));
   assert(vh.includes('class="hero"'), 'view-home must keep the hero');
-  assert(!vh.includes('proof-section'), 'proof must NOT sit between hero and products any more');
-  const afterCat = editor.indexOf('<section class="proof-section">');
-  assert(afterCat > editor.indexOf('dk-catalog-grid'), 'proof must come after the product grid');
-  assert(afterCat < editor.indexOf('<!-- VIEW 2'), 'proof stays on the home flow before VIEW 2');
-  assert(editor.includes('r142: the proof features now sit AFTER the products'));
+  const iHero = vh.indexOf('class="hero"');
+  const iCat = vh.indexOf('<section class="section-container">');
+  const iProof = vh.indexOf('<section class="proof-section">');
+  assert(iCat > iHero && iProof > iCat, 'order must be hero -> products -> proof');
+  assert(vh.slice(0, iCat).indexOf('proof-section') === -1, 'proof must NOT sit between hero and products any more');
+  /* r144: the catalog + proof sections live INSIDE #view-home again - at canvas level
+     they stayed visible on the Product and Checkout views (view-leak bug) */
+  assert(vh.includes('<section class="section-container">') && vh.includes('<section class="proof-section">'),
+    'catalog and proof must be inside #view-home so other views hide them');
+  assert(editor.includes('r144: both sections live back'));
 });
 t('live store mirrors the same order (hero -> catalog -> proof)', () => {
   const iHero = live.indexOf("'<section class=\"hero'");

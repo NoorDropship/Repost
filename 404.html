@@ -7421,7 +7421,7 @@
       } catch (_e) {}
 
       /* r129: --dk-effects carries the full effect stack (id/target/pictures) */
-      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-effects','--dk-banner-text'];
+      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-effects','--dk-below-vars','--dk-banner-text'];
 
       /* r127: template effect CSS — now served by builder/dk-templates.js (HOST_CSS + LEGACY_CSS).
          The old r126 interpreted array below is kept ONLY as a fallback if dk-templates.js fails to load,
@@ -7589,6 +7589,34 @@
             root.removeAttribute('data-dk-tpl');
           }
         } catch (_eT) {}
+        /* r144: BELOW-HERO THEME — a template picked for the product section paints
+           everything below the hero, even when a DIFFERENT template owns the whole-store
+           locked background. The editor saves the scoped var set as --dk-below-vars (JSON). */
+        try {
+          const belowSel = ['.section-container', '.proof-section', '.dk-middle-spot', '.dk-marquee-banner', '#view-product', '#view-checkout', '.footer-aesthetic'];
+          const belowRaw = String(dk['--dk-below-vars'] || '').trim();
+          let belowVars = null;
+          try { belowVars = belowRaw ? JSON.parse(belowRaw) : null; } catch (_eBv1) { belowVars = null; }
+          if (!belowVars || typeof belowVars !== 'object') belowVars = null;
+          else Object.keys(belowVars).forEach(function (k) { if (!/^--[a-z0-9-]+$/.test(k) || typeof belowVars[k] !== 'string') delete belowVars[k]; });
+          if (root.__dkBelowKeys && root.__dkBelowKeys.length) {
+            belowSel.forEach(function (sel) {
+              Array.prototype.forEach.call(root.querySelectorAll(sel), function (el) {
+                root.__dkBelowKeys.forEach(function (k) { try { el.style.removeProperty(k); } catch (_eR5) {} });
+              });
+            });
+          }
+          root.__dkBelowKeys = [];
+          if (belowVars) {
+            const bKeys = Object.keys(belowVars);
+            belowSel.forEach(function (sel) {
+              Array.prototype.forEach.call(root.querySelectorAll(sel), function (el) {
+                bKeys.forEach(function (k) { try { el.style.setProperty(k, belowVars[k]); } catch (_eS3) {} });
+              });
+            });
+            root.__dkBelowKeys = bKeys;
+          }
+        } catch (_eBv2) {}
         /* r131: MOVING TEXT near the hero — render the saved floating text on the live store */
         try {
           const mtText = String(dk['--dk-move-text'] || '').trim();

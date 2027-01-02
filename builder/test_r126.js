@@ -108,7 +108,7 @@ t('applyTemplate sets canvas attr + persists --dk-tpl', () => {
   assert(editor.includes("canvas.setAttribute('data-dk-tpl', first ? first.id : '')"));
   assert(editor.includes("rootStyle.setProperty('--dk-tpl', window.dkEffects[0].id)"));
   assert(editor.includes("rootStyle.setProperty('--dk-effects', JSON.stringify(window.dkEffects))"));
-  assert(editor.includes("'--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on','--dk-banner-text']"));
+  assert(editor.includes("'--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-below-vars','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on','--dk-banner-text']"));
 });
 t('live store applies saved template (404.html)', () => {
   assert(notFound.includes("root.setAttribute('data-dk-tpl', tpl)"));
