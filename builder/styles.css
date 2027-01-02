@@ -343,3 +343,7 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
   .page-head { gap: 14px; }
   .shell-grid, .tickets-grid, .products-stack, .panel-grid { gap: 24px; }
 }
+
+/* r142: Store Products - picture thumbnail in each product row */
+.prod-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.prod-thumb { width: 40px; height: 40px; flex: none; border-radius: 8px; object-fit: cover; border: 1px solid rgba(0,0,0,0.08); background: #f2f2f5; }

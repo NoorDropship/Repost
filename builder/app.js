@@ -603,6 +603,7 @@ function renderProducts() {
             <label>Profit % <input name="profit" type="number" min="0" max="900" step="1" value="${profit == null ? "" : profit}" placeholder="${profit == null ? "set price" : ""}"></label>
             <label>Category <select name="category">${catOptions}</select></label>
           </div>
+          <label>Picture (image URL) <input name="image" type="text" inputmode="url" value="${escapeHtml(product.image_url || "")}" placeholder="https://…/picture.jpg"></label>
           <div class="product-edit-actions">
             <button type="submit" class="primary">Save</button>
             <button type="button" class="btn-secondary" data-product-cancel>Cancel</button>
@@ -611,7 +612,9 @@ function renderProducts() {
       </li>`;
     }
     const profit = profitPercentOf(product);
-    return `<li class="ch-row"><div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div>
+    /* r142: a small picture so owners can see each product's image at a glance */
+    const thumb = product.image_url ? `<img class="prod-thumb" src="${escapeHtml(product.image_url)}" alt="" loading="lazy" decoding="async" width="40" height="40">` : "";
+    return `<li class="ch-row"><div class="prod-row-main">${thumb}<div><b>${escapeHtml(product.title)}</b>${supplier ? `<span class="product-supplier">${escapeHtml(supplier)}</span>` : ""}</div></div>
       <span>${bdt(product.price)}${product.category ? ` · ${escapeHtml(product.category)}` : ""}${profit != null ? ` · ${profit}% profit` : ""}
       <button type="button" class="btn-secondary product-edit-btn" data-product-edit-btn="${escapeHtml(product.id)}">Edit</button></span></li>`;
   }).join("")}</ul>`;
@@ -633,6 +636,10 @@ async function saveProductEdit(form) {
   product.title = title.slice(0, 300);
   product.price = price;
   product.category = String(form.elements.category.value || "").slice(0, 60);
+  /* r142: picture editing — a valid http(s) URL replaces the product image (shown on
+     the store + used by picture effects); empty keeps the current image */
+  const imgRaw = String(form.elements.image.value || "").trim();
+  if (/^https?:\/\//.test(imgRaw)) product.image_url = imgRaw;
   const api = liveApi();
   if (api && api.isLiveUser(state.user) && state.store.id && product.id != null && !String(product.id).startsWith("local-")) {
     try {

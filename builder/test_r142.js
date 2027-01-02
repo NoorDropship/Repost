@@ -1,0 +1,83 @@
+/* r142: product section sits DIRECTLY below the hero (proof features moved after the
+   products, in both the editor canvas and the live store); the middle text banner
+   control moved to the PAGE PARTS tab; Store Products rows show a picture thumbnail
+   and the edit form gets an image-URL field saved through updateProduct. */
+const fs = require('fs');
+let failed = 0, passed = 0;
+function assert(cond, msg) { if (!cond) { failed++; console.log('  FAIL: ' + (msg || 'assertion')); } else passed++; }
+function t(name, fn) { console.log(name); fn(); }
+
+const editor = fs.readFileSync('editor.html', 'utf8');
+const live = fs.readFileSync('../404.html', 'utf8');
+const app = fs.readFileSync('app.js', 'utf8');
+const styles = fs.readFileSync('styles.css', 'utf8');
+
+console.log('r142: product section directly below the hero');
+t('editor: hero -> products -> proof (proof moved out of #view-home, after the catalog)', () => {
+  const vh = editor.slice(editor.indexOf('<div class="view-panel active" id="view-home">'), editor.indexOf('<section class="section-container">'));
+  assert(vh.includes('class="hero"'), 'view-home must keep the hero');
+  assert(!vh.includes('proof-section'), 'proof must NOT sit between hero and products any more');
+  const afterCat = editor.indexOf('<section class="proof-section">');
+  assert(afterCat > editor.indexOf('dk-catalog-grid'), 'proof must come after the product grid');
+  assert(afterCat < editor.indexOf('<!-- VIEW 2'), 'proof stays on the home flow before VIEW 2');
+  assert(editor.includes('r142: the proof features now sit AFTER the products'));
+});
+t('live store mirrors the same order (hero -> catalog -> proof)', () => {
+  const iHero = live.indexOf("'<section class=\"hero'");
+  const iCat = live.indexOf("(secOff.catalog ? '' :", iHero);
+  const iProof = live.indexOf("(secOff.proof ? '' :", iHero);
+  assert(iHero > -1 && iCat > iHero && iProof > iCat, 'live order must be hero -> catalog -> proof');
+  assert(live.includes('r142: the proof features render AFTER the products'));
+});
+t('effect targets still resolve (products spot + whole-store background untouched)', () => {
+  assert(editor.includes("if (target === 'products' && products) out.push(products);"));
+  assert(editor.includes('window.dkEnsureStoreBg = function (canvas) {'));
+  assert(live.includes("if (eff.target === 'all') { const bgEl = dkEnsureStoreBg(); if (bgEl) targets.push(bgEl); }"));
+});
+
+console.log('r142: middle text banner moved to the Page Parts tab');
+t('banner control is a parts-tab group next to Moving text', () => {
+  const seg = editor.slice(editor.indexOf('r142: the middle text banner lives in the PAGE PARTS tab'), editor.indexOf('r142: the middle text banner lives in the PAGE PARTS tab') + 900);
+  assert(seg.includes('<div class="control-group" data-etab="parts">'), 'banner group must be data-etab="parts"');
+  assert(seg.includes('id="dkBannerText"'), 'banner input still present');
+  assert(seg.includes('id="dkBannerOn"'), 'banner toggle still present');
+  /* the old templates-tab copy is gone (only ONE banner group remains) */
+  assert((editor.match(/id="dkBannerText"/g) || []).length === 1, 'banner group duplicated');
+  /* it sits right after the Moving text group */
+  const mvEnd = editor.indexOf('shown on your live storefront.</div>');
+  assert(editor.indexOf('r142: the middle text banner') > mvEnd && editor.indexOf('r142: the middle text banner') - mvEnd < 100, 'banner must follow Moving text');
+});
+t('banner behaviour unchanged (marquee + save + live render)', () => {
+  assert(editor.includes('window.dkApplyBanner = function () {'));
+  assert(editor.includes("rs.setProperty('--dk-banner-text', on && text ? text : '');"));
+  assert(live.includes("const bnText = String(dk['--dk-banner-text'] || '').trim();"));
+});
+
+console.log('r142: Store Products image editing');
+t('product rows show a picture thumbnail', () => {
+  assert(app.includes('const thumb = product.image_url ? `<img class="prod-thumb"'));
+  assert(app.includes('<div class="prod-row-main">'));
+  assert(styles.includes('.prod-thumb { width: 40px; height: 40px;'));
+  assert(styles.includes('.prod-row-main { display: flex; align-items: center; gap: 10px;'));
+});
+t('edit form has a Picture (image URL) field', () => {
+  assert(app.includes('<label>Picture (image URL) <input name="image"'));
+  assert(app.includes('placeholder="https://\u2026/picture.jpg"'));
+});
+t('saving the picture goes through the existing product pipeline', () => {
+  assert(app.includes('const imgRaw = String(form.elements.image.value || "").trim();'));
+  assert(app.includes('if (/^https?:\\/\\//.test(imgRaw)) product.image_url = imgRaw;'));
+  /* updateProduct already persists image_url */
+  const livejs = fs.readFileSync('live.js', 'utf8');
+  assert(livejs.includes('if (product.image_url) payload.image_url = String(product.image_url);'));
+});
+t('name/price/profit/category editing untouched', () => {
+  assert(app.includes('<label>Name <input name="title"'));
+  assert(app.includes('<label>Price (Tk) <input name="price"'));
+  assert(app.includes('<label>Profit % <input name="profit"'));
+  assert(app.includes('<label>Category <select name="category">'));
+});
+
+console.log('');
+console.log('r142: ' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);
