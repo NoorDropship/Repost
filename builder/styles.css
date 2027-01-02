@@ -318,3 +318,17 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
   section[data-panel-page="overview"] .revenue-chart svg { max-height: 190px; }
   section[data-panel-page="overview"] .orders-card .table-wrap { max-height: 190px; }
 }
+
+/* r138: mobile spacing pass — the 2x2 stat cards were overspaced between the
+   rows (user report), while the rest of the mobile dashboard was too tight.
+   Stat cards: tighter gap + slightly more compact cards. Everything else:
+   more breathing room from the screen edges and between sections. */
+@media (max-width: 768px) {
+  .shell-content { padding: 22px 18px 26px; gap: 28px; }
+  .kpi-grid { gap: 12px 14px; }
+  .kpi-card { padding: 16px; }
+  .kpi-card .kpi-value { font-size: 20px; }
+  .kpi-card .spark { height: 26px; margin-top: 8px; }
+  .page-head { gap: 14px; }
+  .shell-grid, .tickets-grid, .products-stack, .panel-grid { gap: 24px; }
+}
