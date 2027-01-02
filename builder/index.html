@@ -14,6 +14,7 @@
     <a class="brand" href="#dashboard">DOKKANIO <span>BUILDER</span></a>
     <nav class="topnav">
       <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="storeProducts">Store Products</button>
       <button data-view="editor">Store Editor</button>
     </nav>
   </header>
@@ -150,12 +151,7 @@
                   <div id="catalogCats" class="catalog-cats" aria-label="Catalog categories"></div>
                   <div id="supplierCatalog" class="catalog-grid muted"></div>
                   <div class="catalog-foot"><button type="button" id="catalogMore" class="btn-secondary hidden">Load more</button></div>
-                </section>
-                <section class="card">
-                  <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><div class="title-row"><label class="profit-label" for="defaultProfit">Profit % <input id="defaultProfit" type="number" min="0" max="900" step="1" value="10" class="profit-input" aria-label="Default profit percentage"></label><button type="button" id="openSupplierCatalog" class="btn-secondary">Open in editor</button></div></div>
-                  <div id="productList" class="muted"></div>
-                </section>
-              </div>
+                </section>              </div>
             </section>
 
             <section data-panel-page="tickets" class="hidden">
@@ -237,6 +233,16 @@
             </section>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="storeProducts" class="view">
+      <div class="store-products-stage">
+        <section class="card">
+          <div class="card-head"><div class="title-row"><h2>My products</h2><span class="count" id="productCount"></span></div><div class="title-row"><label class="profit-label" for="defaultProfit">Profit % <input id="defaultProfit" type="number" min="0" max="900" step="1" value="10" class="profit-input" aria-label="Default profit percentage"></label><button type="button" id="openSupplierCatalog" class="btn-secondary">Import from catalog</button></div></div>
+          <p class="store-products-hint">These are the products on YOUR store. Edit a product's name, price, category or profit &mdash; it updates your live store instantly. Import new products from the Mohasagor catalog.</p>
+          <div id="productList" class="muted"></div>
+        </section>
       </div>
     </section>
 
