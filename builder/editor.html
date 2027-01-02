@@ -879,12 +879,20 @@
       <div class="control-group" data-etab="templates">
         <div class="control-title">Effect Placement &amp; Pictures</div>
         <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin-bottom:4px;">Put the effect on</label>
-        <select id="dkEffectTarget" class="studio-input" aria-label="Effect placement">
+        <select id="dkEffectTarget" class="studio-input" aria-label="Effect placement" style="display:none;">
           <option value="hero">Hero banner</option>
           <option value="middle">Middle banner (between hero &amp; products)</option>
           <option value="products">Product section</option>
           <option value="all">Whole store (locked background)</option>
         </select>
+        <!-- r141: PICKER PER SPOT - one row per part, each shows what sits there now;
+             click a row, then click a template card below and it applies to THAT spot -->
+        <div id="dkSpotRows" class="dk-spot-rows" role="group" aria-label="Pick where the template goes">
+          <button type="button" class="dk-spot-row" data-spot="all"><span class="dk-spot-name">Whole store</span><span class="dk-spot-desc">locked background behind everything</span><span class="dk-spot-cur"></span></button>
+          <button type="button" class="dk-spot-row" data-spot="hero"><span class="dk-spot-name">Hero banner</span><span class="dk-spot-desc">top section</span><span class="dk-spot-cur"></span></button>
+          <button type="button" class="dk-spot-row" data-spot="middle"><span class="dk-spot-name">Middle banner</span><span class="dk-spot-desc">between hero &amp; products</span><span class="dk-spot-cur"></span></button>
+          <button type="button" class="dk-spot-row" data-spot="products"><span class="dk-spot-name">Product section</span><span class="dk-spot-desc">the product grid</span><span class="dk-spot-cur"></span></button>
+        </div>
         <label style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); display:block; margin:10px 0 4px;">Pictures the effect uses</label>
         <select id="dkEffectImages" class="studio-input" aria-label="Effect pictures">
           <option value="products">My product photos</option>
@@ -894,6 +902,15 @@
         <input type="url" id="dkEffectImageUrl" class="studio-input" placeholder="https://…/picture.jpg" style="display:none; margin-top:6px;" aria-label="Custom picture URL" />
         <div id="dkEffectList" class="dk-effect-list" aria-live="polite"></div>
         <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65)); margin-top:6px;">Pick a template card below to add its effect where you chose. Three spots \u2014 hero, middle banner, products \u2014 each holds one effect, and the SAME template can be used on several spots: one template on the hero, another effect in the middle, another template on the products. Remove any with the ✕.</div>
+      </div>
+
+      <!-- r141 OPTIONAL MIDDLE TEXT BANNER: a scrolling announcement strip between
+           the hero and the products, like standard stores. Optional - off by default. -->
+      <div class="control-group" data-etab="templates">
+        <div class="control-title">Middle text banner (optional)</div>
+        <input type="text" id="dkBannerText" class="studio-input" placeholder="e.g. FREE DELIVERY OVER 2000TK • NEW DROPS EVERY FRIDAY" maxlength="160" aria-label="Banner text">
+        <button type="button" id="dkBannerOn" class="dk-part-btn" aria-pressed="false">Show on store</button>
+        <div style="font-size:11px; color:var(--ink-muted, rgba(245,245,247,0.65));">A scrolling announcement strip between the hero and the products — the text glides left to right. Optional: switch it off or leave it empty and nothing shows.</div>
       </div>
 
       <!-- r139: second AREA — the template cards -->
@@ -2264,6 +2281,20 @@ const HERO_PRESETS = [
   /* r140: whole-store effect = ONE locked full-bleed background layer behind all content */
   #storeCanvas > .dk-store-bg { position: absolute; left: 0; top: 0; width: 100%; z-index: 0; overflow: hidden; pointer-events: none; }
   #storeCanvas.dk-has-store-bg > *:not(.dk-store-bg):not(style) { position: relative; z-index: 1; }
+  /* r141: picker-per-spot rows */
+  .dk-spot-rows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px; }
+  .dk-spot-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; text-align: left; width: 100%; border: 1px solid #2a2a33; background: #18181d; color: #d9d9e3; border-radius: 10px; padding: 8px 11px; cursor: pointer; transition: 0.15s; }
+  .dk-spot-row:hover { border-color: #6758df; }
+  .dk-spot-row.active { border-color: #6758df; background: rgba(103,88,223,0.16); color: #fff; }
+  .dk-spot-name { font-size: 12px; font-weight: 700; }
+  .dk-spot-desc { font-size: 10.5px; color: var(--ink-muted, rgba(245,245,247,0.65)); }
+  .dk-spot-cur { margin-left: auto; font-size: 10.5px; color: #a99cff; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* r141: optional middle text banner — glides left to right */
+  .dk-marquee-banner { position: relative; overflow: hidden; padding: 9px 0; background: var(--accent, #14532d); color: var(--accent-ink, #fff); z-index: 1; }
+  .dk-marquee-track { display: flex; width: max-content; animation: dkMarquee 18s linear infinite; }
+  .dk-marquee-track > span { white-space: nowrap; padding-right: 56px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  @keyframes dkMarquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) { .dk-marquee-track { animation: none; } }
   /* r128: product category chip + filter */
   .dk-cat-chip { position: absolute; left: 10px; top: 10px; z-index: 2; background: rgba(255,255,255,0.92); border: 1px solid rgba(0,0,0,0.08); border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: #1f2329; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dk-cat-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
@@ -2670,7 +2701,7 @@ const HERO_PRESETS = [
       try {
         const cs = getComputedStyle(document.documentElement);
         /* r129: --dk-effects carries the full effect stack (id/target/pictures) through the same dk_theme save path */
-        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
+        ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-tpl','--dk-effects','--dk-move-text','--dk-move-text-color','--dk-move-text-x','--dk-move-text-y','--dk-move-text-size','--dk-move-text-on','--dk-banner-text'].forEach(k => { const v = cs.getPropertyValue(k).trim(); if (v) dkVars[k] = v; });
       } catch (_) {}
       return {
         heroHeadline: grab('heroHeadline'),
@@ -3085,6 +3116,19 @@ const HERO_PRESETS = [
             }
             if (typeof window.dkApplyMoveText === 'function') window.dkApplyMoveText();
           } catch (_eMT) {}
+          /* r141: restore the saved MIDDLE TEXT BANNER into the preview + controls */
+          try {
+            const bnSaved = String(dkT['--dk-banner-text'] || '').trim();
+            const bnInput = document.getElementById('dkBannerText');
+            if (bnInput && bnSaved) bnInput.value = bnSaved;
+            const bnBtn = document.getElementById('dkBannerOn');
+            if (bnBtn) {
+              bnBtn.setAttribute('aria-pressed', bnSaved ? 'true' : 'false');
+              bnBtn.textContent = bnSaved ? 'Showing \u2713' : 'Show on store';
+              bnBtn.classList.toggle('dk-on', !!bnSaved);
+            }
+            if (typeof window.dkApplyBanner === 'function') window.dkApplyBanner();
+          } catch (_eBn2) {}
           const tplId = String(dkT['--dk-tpl'] || '').trim().toLowerCase();
           if (tplId && /^[a-z0-9-]+$/.test(tplId)) {
             const cv = document.getElementById('storeCanvas');
@@ -5282,6 +5326,52 @@ const HERO_PRESETS = [
         return dkHeroImages();
       };
     }
+    /* ============ r141: OPTIONAL MIDDLE TEXT BANNER ============
+       A scrolling announcement strip between the hero and the products. Text lives
+       in the --dk-banner-text CSS var (empty = off) so it flows through the existing
+       dk_theme save path and renders on the live storefront too. */
+    window.dkApplyBanner = function () {
+      const canvas = document.getElementById('storeCanvas');
+      if (!canvas) return;
+      const rs = document.documentElement.style;
+      const text = (rs.getPropertyValue('--dk-banner-text') || '').trim();
+      let el = canvas.querySelector('.dk-marquee-banner');
+      if (!text) { if (el) el.remove(); return; }
+      const hero = canvas.querySelector('.hero');
+      if (!hero || !hero.parentNode) { if (el) el.remove(); return; }
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'dk-marquee-banner';
+        el.innerHTML = '<div class="dk-marquee-track"><span></span><span></span></div>';
+      }
+      const spans = el.querySelectorAll('.dk-marquee-track > span');
+      if (spans.length >= 2) { spans[0].textContent = text; spans[1].textContent = text; }
+      if (el.parentNode !== hero.parentNode || el.previousElementSibling !== hero) {
+        hero.parentNode.insertBefore(el, hero.nextSibling);
+      }
+    };
+    window.dkSyncBannerVars = function () {
+      const rs = document.documentElement.style;
+      const el = document.getElementById('dkBannerText');
+      const onBtn = document.getElementById('dkBannerOn');
+      const on = !!(onBtn && onBtn.getAttribute('aria-pressed') === 'true');
+      const text = String(el && el.value ? el.value : '').trim();
+      rs.setProperty('--dk-banner-text', on && text ? text : '');
+      window.dkApplyBanner();
+      if (typeof window.dkPostSavePreview === 'function') { try { window.dkPostSavePreview(true); } catch (_) {} }
+    };
+    (function dkBindBanner() {
+      const inp = document.getElementById('dkBannerText');
+      if (inp) ['input', 'change'].forEach(function (ev) { inp.addEventListener(ev, function () { window.dkSyncBannerVars(); }); });
+      const onBtn = document.getElementById('dkBannerOn');
+      if (onBtn) onBtn.addEventListener('click', function () {
+        const pressed = onBtn.getAttribute('aria-pressed') === 'true';
+        onBtn.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+        onBtn.textContent = pressed ? 'Show on store' : 'Showing \u2713';
+        onBtn.classList.toggle('dk-on', !pressed);
+        window.dkSyncBannerVars();
+      });
+    })();
     /* r131: the MIDDLE spot — a slim banner section created between the hero and the
        products, so a third effect has somewhere to live ("one template for hero,
        another effect in the middle, another template on the products") */
@@ -5399,11 +5489,40 @@ const HERO_PRESETS = [
       return parts.length > 30 ? parts.slice(0, 27) + '\u2026' : parts;
     }
     window.dkPicsOpen = -1;
+    /* ============ r141: PICKER PER SPOT ============
+       Four rows (Whole store / Hero / Middle / Products). A row click selects that
+       spot (it drives the same #dkEffectTarget the template cards read) and shows
+       which template currently sits there. The locked whole-store background can
+       combine with hero / middle / products effects. */
+    window.dkSyncSpotRows = function () {
+      const ts = document.getElementById('dkEffectTarget');
+      if (!ts) return;
+      const cur = ts.value || 'hero';
+      Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-row'), function (r) {
+        const spot = r.getAttribute('data-spot');
+        r.classList.toggle('active', spot === cur);
+        const eff = (window.dkEffects || []).filter(function (e) { return e && e.target === spot; })[0];
+        const c = r.querySelector('.dk-spot-cur');
+        if (c) c.textContent = eff ? (eff.name || eff.id) : 'Empty';
+      });
+    };
+    (function dkBindSpotRows() {
+      const ts = document.getElementById('dkEffectTarget');
+      Array.prototype.forEach.call(document.querySelectorAll('#dkSpotRows .dk-spot-row'), function (r) {
+        r.addEventListener('click', function () {
+          if (ts) ts.value = r.getAttribute('data-spot') || 'hero';
+          window.dkSyncSpotRows();
+        });
+      });
+      if (ts) ts.addEventListener('change', function () { window.dkSyncSpotRows(); });
+      window.dkSyncSpotRows();
+    })();
     window.dkRenderEffectList = function () {
       const list = document.getElementById('dkEffectList');
       if (!list) return;
       if (!window.dkEffects.length) {
         list.innerHTML = '<div class="dk-effect-empty">No effects yet \u2014 pick a template card below.</div>';
+        window.dkSyncSpotRows();
         return;
       }
       list.innerHTML = '';
@@ -5473,6 +5592,7 @@ const HERO_PRESETS = [
         });
         list.appendChild(row);
       });
+      window.dkSyncSpotRows();
     };
     window.dkRemoveEffect = function (i) {
       window.dkEffects.splice(i, 1);

@@ -1,1 +1,1 @@
-r140-whole-store-background
+r141-spot-pickers-banner

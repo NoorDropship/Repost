@@ -189,8 +189,8 @@ ok(src.includes('.dk-engine-target{position:relative;overflow:hidden;}') &&
    src.includes(':where(.dk-engine-target) > :where(*:not([data-dk-engine])){position:relative;z-index:1;}'),
   'dk-templates ships generic engine-target CSS so any section can host an effect');
 ok(editor.includes('id="dkEffectTarget"') && editor.includes('value="all"') &&
-   editor.includes('Whole store (hero + products)'),
-  'editor has the placement picker incl. Whole store');
+   editor.includes('Whole store (locked background)'),
+  'editor has the placement picker incl. Whole store (r140: locked background)');
 ok(editor.includes('id="dkEffectImages"') && editor.includes('id="dkEffectImageUrl"') &&
    editor.includes('My product photos') && editor.includes('My hero photo') &&
    editor.includes('A custom picture URL'),
@@ -206,7 +206,7 @@ ok(editor.includes("r131: effects are keyed by SPOTS, not by template id") &&
 ok(editor.includes("String(dkT['--dk-effects'] || '')"),
   'editor restore rebuilds the full effect stack from --dk-effects');
 ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&
-   live.includes("'--font-display','--font-body','--dk-effects']"),
+   live.includes("'--font-display','--font-body','--dk-effects','--dk-banner-text']"),
   'live store parses --dk-effects and mounts the full stack (meta passed for hero photo)');
 ok(live.includes('mounted >= 4'),
   'live store caps engines at 4 to keep customer phones fast');

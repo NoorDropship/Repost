@@ -7421,7 +7421,7 @@
       } catch (_e) {}
 
       /* r129: --dk-effects carries the full effect stack (id/target/pictures) */
-      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-effects'];
+      const EDITOR_VARS = ['--bg-base','--bg-gradient','--ink','--ink-muted','--accent','--accent-ink','--glass-bg','--glass-border','--glass-blur','--hero-overlay','--shadow-elev','--radius','--font-display','--font-body','--dk-effects','--dk-banner-text'];
 
       /* r127: template effect CSS — now served by builder/dk-templates.js (HOST_CSS + LEGACY_CSS).
          The old r126 interpreted array below is kept ONLY as a fallback if dk-templates.js fails to load,
@@ -7617,6 +7617,32 @@
             }
           }
         } catch (_eMt) {}
+        /* r141: OPTIONAL MIDDLE TEXT BANNER — scrolling strip between hero and products */
+        try {
+          const bnText = String(dk['--dk-banner-text'] || '').trim();
+          const oldBn = root.querySelector('.dk-marquee-banner');
+          if (oldBn) oldBn.remove();
+          if (bnText) {
+            const heroBn = root.querySelector('.hero');
+            if (heroBn && heroBn.parentNode) {
+              if (!document.getElementById('dkMarqueeStyles')) {
+                const st3 = document.createElement('style');
+                st3.id = 'dkMarqueeStyles';
+                st3.textContent = '.dk-marquee-banner{position:relative;overflow:hidden;padding:9px 0;background:var(--accent,#14532d);color:var(--accent-ink,#fff);z-index:1;}.dk-marquee-track{display:flex;width:max-content;animation:dkMarquee 18s linear infinite;}.dk-marquee-track > span{white-space:nowrap;padding-right:56px;font-size:12.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;}@keyframes dkMarquee{from{transform:translateX(-50%)}to{transform:translateX(0)}}@media (prefers-reduced-motion:reduce){.dk-marquee-track{animation:none}}';
+                document.head.appendChild(st3);
+              }
+              const bnEl = document.createElement('div');
+              bnEl.className = 'dk-marquee-banner';
+              const trEl = document.createElement('div');
+              trEl.className = 'dk-marquee-track';
+              const sp1 = document.createElement('span'); sp1.textContent = bnText;
+              const sp2 = document.createElement('span'); sp2.textContent = bnText;
+              trEl.appendChild(sp1); trEl.appendChild(sp2);
+              bnEl.appendChild(trEl);
+              heroBn.parentNode.insertBefore(bnEl, heroBn.nextSibling);
+            }
+          }
+        } catch (_eBn3) {}
         set('--dk-edit-bg-grad', dk['--bg-gradient']);
         set('--dk-edit-font-display', dk['--font-display']);
         set('--dk-edit-font-body', dk['--font-body']);
