@@ -150,10 +150,12 @@ ok(typeof T.MOUNTS['grainient-ember'] === 'function' || P['grainient-ember'],
 
 /* 8. r128: editor.html restructure (vertical tabs, editing tools, fonts, fullscreen, categories) */
 const editor = fs.readFileSync(path.join(__dirname, 'editor.html'), 'utf8');
-ok(/\.etab-bar\s*\{[^}]*flex-direction\s*:\s*column/.test(editor),
-  'editor tab rail is vertical (flex-direction column like the dashboard nav)');
-ok(editor.includes('id="etabBar"') && editor.includes('>Parts<') && editor.includes('>Colors<') && editor.includes('>Templates<'),
-  'editor has exactly 3 vertical tabs: Parts / Colors / Templates');
+ok(/\.etab-bar\s*\{[^}]*flex-direction\s*:\s*row/.test(editor),
+  'editor tabs are dashboard-style HORIZONTAL top buttons (r132)');
+ok(editor.includes('id="etabBar"') && editor.includes('>Editor<') && editor.includes('>Colors<') && editor.includes('>Templates<'),
+  'editor has exactly 3 top tabs: Editor / Colors / Templates');
+ok(editor.includes('id="dkCollapseBtn"') && editor.includes('.studio-sidebar.dk-collapsed'),
+  'editor has the smaller/bigger collapse toggle like the dashboard (r132)');
 ok(/>\s*Editing Tools[\s\S]{0,600}id="dkUndoBtn"/.test(editor),
   'Undo button lives inside the Parts tab (Editing Tools group)');
 ok(/>\s*Editing Tools[\s\S]{0,900}dkToggleEdit/.test(editor),

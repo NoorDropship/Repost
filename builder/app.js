@@ -209,7 +209,8 @@ function setUser(user) {
 
 const PANEL_META = {
   overview: { title: "Overview", subtitle: "Your store at a glance" },
-  products: { title: "Products", subtitle: "Your products and imports" },
+  products: { title: "Catalog", subtitle: "Import from the Mohasagor supplier catalog" },
+  storeProducts: { title: "Store Products", subtitle: "The products on your live store" },
   tickets: { title: "Tickets", subtitle: "Support tickets" },
   adminTickets: { title: "Admin tickets", subtitle: "All seller support tickets" },
   settings: { title: "Settings", subtitle: "Store profile, payments and appearance" }
@@ -234,7 +235,6 @@ function showPanel(name) {
 function renderPanel(name) {
   if (name === "overview") renderOverview();
   if (name === "products") {
-    renderProducts();
     renderCatalogCategories();
     /* r125: catalog is right there — load it as soon as the panel opens */
     if (!supplierCatalogUi.loaded) loadSupplierCatalog(true);
@@ -253,6 +253,12 @@ function showView(name) {
   $$(".view").forEach((view) => view.classList.toggle("active", view.id === name));
   $$("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
   if (name === "dashboard") showPanel(state.panel);
+  /* r132: the Store Products top tab shows the editable My products list on its own page */
+  if (name === "storeProducts") {
+    renderProducts();
+    const meta = PANEL_META.storeProducts;
+    if (meta) { $("#pageTitle").textContent = meta.title; $("#crumbCurrent").textContent = meta.title; $("#pageSubtitle").textContent = meta.subtitle; $("#rangeControl").classList.add("hidden"); }
+  }
   if (name === "editor") {
     postToStudio({ type: "dokkanio-theme", theme: currentTheme() });
     syncStudio();
