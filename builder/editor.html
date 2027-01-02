@@ -2042,57 +2042,6 @@ const HERO_PRESETS = [
   })();
 </script>
 <style>
-  /* --- ADDITIVE: DASHBOARD BUTTON (returns to the Dokkanio dashboard from inside the editor) --- */
-  .dk-dashboard-btn {
-    position: fixed; top: 22px; left: 26px; z-index: 9999;
-    background: #141418; color: #fff;
-    border: 1px solid rgba(103,88,223,0.5);
-    padding: 10px 18px; font-size: 12px; cursor: pointer;
-    font-family: 'Inter', sans-serif; letter-spacing: 0.04em;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-    display: none;
-  }
-  .dk-dashboard-btn.in-editor { display: block; }
-  .dk-dashboard-btn:hover { background: var(--accent, #6758df); color: #fff; }
-  .dk-dashboard-btn-mobile {
-    position: static !important;
-    display: block !important;
-    width: 100%;
-    margin-top: 14px;
-    zoom: 1 !important;
-  }
-</style>
-<script>
-  /* --- ADDITIVE: DASHBOARD BUTTON (does not touch existing logic; hidden when the editor runs standalone) --- */
-  (function dkInitDashboardBtn() {
-    if (window.self === window.top) return;
-    const b = document.createElement('button');
-    b.id = 'dkDashboardBtn';
-    b.type = 'button';
-    b.className = 'dk-dashboard-btn in-editor';
-    b.textContent = '\u2302 Dashboard';
-    b.title = 'Back to Dokkanio dashboard';
-    b.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      try { window.parent.postMessage({ type: 'dokkanio-studio-exit' }, '*'); } catch (_) {}
-    });
-    const footer = document.querySelector('.studio-footer');
-    const mobileQuery = window.matchMedia('(max-width: 820px)');
-    const placeButton = () => {
-      if (mobileQuery.matches && footer) {
-        b.classList.add('dk-dashboard-btn-mobile');
-        footer.appendChild(b);
-      } else {
-        b.classList.remove('dk-dashboard-btn-mobile');
-        document.body.appendChild(b);
-      }
-    };
-    placeButton();
-    if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', placeButton);
-  })();
-</script>
-<style>
   /* --- ADDITIVE: AUTO-CHECKOUT OVERLAY (checkout opens on top of the store, no page switch) --- */
   #dkCheckoutOverlay { z-index: 9500; }
   .dk-checkout-sheet {
@@ -2239,14 +2188,13 @@ const HERO_PRESETS = [
     .studio-header { padding: 12px 14px; }
     .studio-scroll { padding: 12px 14px; gap: 12px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .studio-footer { padding: 12px 14px; max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-    .dk-edit-toggle, .dk-undo-toggle, .dk-ai-builder-btn, .dk-dashboard-btn { zoom: 0.8; }
+    .dk-edit-toggle, .dk-undo-toggle { zoom: 0.8; }
   }
   @media (max-width: 520px) {
     .studio-header { padding: 10px 12px; }
     .studio-scroll { padding: 10px 12px; }
     .studio-footer { padding: 10px 12px; max-height: 40vh; }
-    .dk-edit-toggle, .dk-undo-toggle, .dk-ai-builder-btn, .dk-dashboard-btn { zoom: 0.7; }
-    .dk-ai-builder-btn { right: 18px; bottom: 116px; }
+    .dk-edit-toggle, .dk-undo-toggle { zoom: 0.7; }
     .dk-undo-toggle { right: 18px; bottom: 70px; }
     .dk-edit-toggle { right: 18px; bottom: 16px; }
   }
@@ -2294,7 +2242,10 @@ const HERO_PRESETS = [
   .studio-sidebar.dk-collapsed .etab-bar { flex-direction: column; padding: 6px 4px; }
   .studio-sidebar.dk-collapsed .etab { width: 100%; }
   .studio-sidebar.dk-collapsed .etab span { display: none; }
-  .studio-sidebar.dk-collapsed #dkCollapseBtn { transform: scaleX(-1); }
+  /* r134: when collapsed, hide the footer so Save & Preview / Claim / Download never stick out of the slim rail */
+  .studio-sidebar.dk-collapsed .studio-footer { display: none; }
+  /* r134: expand button turns accent while collapsed (tooltip says "Make the panel bigger again") */
+  .studio-sidebar.dk-collapsed #dkCollapseBtn { transform: scaleX(-1); background: #6758df; color: #fff; border-color: transparent; }
   .etab svg { width: 15px; height: 15px; flex: 0 0 15px; }
   .etab:hover { color: #d9d9e3; background: #1c1c23; }
   .etab.active { background: rgba(103,88,223,0.16); color: #a99cff; }
@@ -3383,17 +3334,7 @@ const HERO_PRESETS = [
       }
     }
 
-    const aiBtn = document.createElement('button');
-    aiBtn.type = 'button';
-    aiBtn.id = 'dkAiBuilderBtn';
-    aiBtn.className = 'dk-ai-builder-btn in-editor';
-    aiBtn.textContent = '\u2728 AI \u2014 Build My Website';
-    aiBtn.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      openWizard();
-    });
-    document.body.appendChild(aiBtn);
+    /* r134: floating "AI \u2014 Build My Website" button removed at the owner\u2019s request (wizard code kept unused). */
   })();
 </script>
 
@@ -3417,11 +3358,6 @@ const HERO_PRESETS = [
   })();
 </script>
 <style>
-  /* --- ADDITIVE: MOBILE DASHBOARD BUTTON PLACEMENT (stops covering the sidebar brand header on phones) --- */
-  @media (max-width: 820px) {
-    .dk-dashboard-btn { left: auto; right: 12px; top: 10px; padding: 8px 12px; }
-  }
-</style>
 <script>
   /* --- ADDITIVE: CHECKOUT CONTACT FIELDS (Phone + District, mirrors the live storefront checkout; no existing lines changed) --- */
   (function dkInitCheckoutContact() {
