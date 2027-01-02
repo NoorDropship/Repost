@@ -37,8 +37,9 @@ t('generic gradient backdrops removed, official 3 kept', () => {
 });
 
 console.log('r139: Templates tab — two AREAS, no gradient colors');
-t('two labeled areas: Effects and Templates', () => {
+t('two labeled areas: Effects and Templates (hidden on other tabs)', () => {
   assert((editor.match(/class="tpl-area-head" data-etab="templates"/g) || []).length === 2, 'expected 2 area heads');
+  assert(editor.includes('.studio-scroll:not([data-etab="templates"]) > .tpl-area-head { display: none; }'), 'area heads must hide on other tabs');
   assert(editor.includes('<strong>Effects</strong>'));
   assert(editor.includes('<strong>Templates</strong>'));
   assert(editor.includes('.tpl-area-head { display: flex;'));
@@ -61,6 +62,11 @@ t('real effect engines untouched (dk-templates.js MOUNTS intact)', () => {
   for (const k of ['shader-hero', 'horizon', 'beams', 'halftone', 'image-stream', 'astro', 'ips', 'rail-gallery', 'grainient']) {
     assert(dk.includes("'" + k + "'") || dk.includes('"' + k + '"'), 'engine missing: ' + k);
   }
+});
+
+t('CI template check scrolls the template cards into view before counting thumbnails', () => {
+  const chk = fs.readFileSync('../check-templates.js', 'utf8');
+  assert(chk.includes("g.scrollIntoView({ block: 'start' })"), 'check must scroll #dkTplGrid into view');
 });
 
 console.log('r139: ' + passed + ' passed, ' + failed + ' failed');

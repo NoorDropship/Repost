@@ -2269,6 +2269,8 @@ const HERO_PRESETS = [
   .studio-scroll[data-etab="parts"] > .control-group:not([data-etab="parts"]) { display: none; }
   .studio-scroll[data-etab="colors"] > .control-group:not([data-etab="colors"]) { display: none; }
   .studio-scroll[data-etab="templates"] > .control-group:not([data-etab="templates"]) { display: none; }
+  /* r139: the two area headers belong to the Templates tab only */
+  .studio-scroll:not([data-etab="templates"]) > .tpl-area-head { display: none; }
 
   /* r126 PAGE PARTS rows */
   .dk-parts-list { display: flex; flex-direction: column; gap: 7px; }
