@@ -19,9 +19,11 @@ t('mobile: only the header search stays hidden, catalog search is back', () => {
   assert(!styles.includes('\n  .search-box { display: none; }'), 'blanket .search-box hide still present');
 });
 t('mobile: Dashboard / Store Products / Store Editor buttons are back on top', () => {
-  assert(styles.includes('.topnav { display: flex; gap: 6px; overflow-x: auto;'));
-  assert(styles.includes('.topnav button { padding: 8px 10px; font-size: 12px; white-space: nowrap; flex: none; }'));
-  assert(styles.includes('.topbar { gap: 10px; padding: 0 12px; }'));
+  /* r145: on a phone the three buttons now REPLACE the wordmark and share the full
+     row — no sideways scrolling (the r139 scrollable row was the "scrolly thingy") */
+  assert(styles.includes('.topbar .brand { display: none; }'), 'wordmark hidden on phones (r145)');
+  assert(styles.includes('.topnav button { flex: 1 1 0;'), 'buttons share the full row (r145)');
+  assert(styles.includes('overflow-x: visible;'), 'no horizontal scroll on the switcher (r145)');
   assert(!styles.includes('\n  .topnav { display: none; }'), 'topnav must not be hidden on mobile any more');
 });
 

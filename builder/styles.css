@@ -278,12 +278,13 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
   .card .search-box { flex: 1 1 100%; }
   .card .search-box input { width: 100%; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* r139: the Dashboard / Store Products / Store Editor switcher is back on mobile —
-     compact, horizontally scrollable if the screen is narrow */
-  .topbar { gap: 10px; padding: 0 12px; }
-  .topnav { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  /* r145: on a phone the three switcher buttons REPLACE the wordmark and share the
+     full row — every button visible at once, no sideways scrolling ("scrolly thingy") */
+  .topbar { gap: 6px; padding: 0 10px; }
+  .topbar .brand { display: none; }
+  .topnav { display: flex; gap: 6px; flex: 1; overflow-x: visible; scrollbar-width: none; }
   .topnav::-webkit-scrollbar { display: none; }
-  .topnav button { padding: 8px 10px; font-size: 12px; white-space: nowrap; flex: none; }
+  .topnav button { flex: 1 1 0; min-width: 0; text-align: center; padding: 9px 4px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand { font-size: 13px; }
   .shell-content { padding: 16px; }
   .tickets-grid { grid-template-columns: 1fr; }
