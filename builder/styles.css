@@ -292,3 +292,29 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var
 .product-edit-actions { display: flex; gap: 8px; }
 .product-edit-actions .primary { height: 30px; padding: 0 14px; font-size: 13px; }
 .product-edit-actions .btn-secondary { height: 30px; padding: 0 12px; font-size: 13px; }
+
+/* r137: the Overview fits a laptop screen without scrolling —
+   on wide screens the revenue chart and the orders table sit side by side
+   (KPIs stay a full-width row on top), so the page no longer stacks three
+   tall cards vertically. Spacing stays generous; only tall screens change. */
+@media (min-width: 1180px) {
+  section[data-panel-page="overview"] { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  section[data-panel-page="overview"] .kpi-grid { grid-column: 1 / -1; }
+  section[data-panel-page="overview"] .chart-card { grid-column: 1; }
+  section[data-panel-page="overview"] .orders-card { grid-column: 2; }
+  section[data-panel-page="overview"] .orders-card .table-wrap { overflow: auto; max-height: 300px; }
+}
+/* laptop screens: same layout, slightly trimmed vertical chrome so everything
+   fits the viewport — the cards keep their breathing room, we only shorten the
+   chart and let the orders table scroll inside its card. */
+@media (min-width: 1180px) and (max-height: 780px) {
+  .shell-content { padding: 22px 42px 26px; gap: 20px; }
+  .page-head h1 { font-size: 20px; }
+  .kpi-card { padding: 14px 18px; }
+  .kpi-card .kpi-value { font-size: 21px; }
+  .kpi-card .spark { height: 24px; margin-top: 6px; }
+  .card { padding: 18px 20px; }
+  .card-head { margin-bottom: 12px; }
+  section[data-panel-page="overview"] .revenue-chart svg { max-height: 190px; }
+  section[data-panel-page="overview"] .orders-card .table-wrap { max-height: 190px; }
+}
