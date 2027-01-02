@@ -7426,12 +7426,16 @@
       /* r127: template effect CSS — now served by builder/dk-templates.js (HOST_CSS + LEGACY_CSS).
          The old r126 interpreted array below is kept ONLY as a fallback if dk-templates.js fails to load,
          so pre-r127 saved stores keep rendering exactly as before. */
-      function dkEnsureTplStyle() {
+      /* r147: withLegacy=false injects ONLY the engines' host CSS - for stores that mount the
+         real effect stack. The legacy painted hero decorations (keyed on [data-dk-tpl=...])
+         would render the template a SECOND time inside the hero while the engine also runs.
+         true/undefined keeps the old full CSS so pre-r129 saved stores render exactly as before. */
+      function dkEnsureTplStyle(withLegacy) {
         if (document.getElementById('dkTplEffectStyle')) return;
         const st = document.createElement('style');
         st.id = 'dkTplEffectStyle';
         st.textContent = (window.dkTemplates && typeof window.dkTemplates.canvasCss === 'function')
-          ? window.dkTemplates.canvasCss()
+          ? (withLegacy === false && typeof window.dkTemplates.hostCss === 'function' ? window.dkTemplates.hostCss() : window.dkTemplates.canvasCss())
           : [
           '[data-dk-tpl="aurora"] .hero { position: relative; overflow: hidden; }',
           '[data-dk-tpl="aurora"] .hero::before { content: ""; position: absolute; inset: -22%; z-index: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(38% 55% at 22% 38%, rgba(103,88,223,0.55), transparent 70%), radial-gradient(30% 45% at 74% 28%, rgba(56,213,255,0.35), transparent 70%), radial-gradient(35% 50% at 58% 78%, rgba(255,94,190,0.30), transparent 70%); filter: blur(34px); animation: dkAurora 14s ease-in-out infinite alternate; }',
@@ -7474,8 +7478,6 @@
         try {
           const tpl = String(dk['--dk-tpl'] || '').trim().toLowerCase();
           if (tpl && /^[a-z0-9-]+$/.test(tpl)) {
-            root.setAttribute('data-dk-tpl', tpl);
-            dkEnsureTplStyle();
             /* r129: mount the FULL effect stack from --dk-effects (each effect picks its own
                section and its own pictures). Falls back to the legacy single-hero mount when
                no saved stack exists, so pre-r129 stores render exactly as before. Engines
@@ -7555,6 +7557,18 @@
             /* r146: a stack that was saved EXPLICITLY EMPTY ("No template" on every spot)
                mounts nothing at all - only a MISSING/invalid stack (pre-r129 stores) falls
                back to the legacy single-hero mount. */
+            /* r147: with a real effect stack, data-dk-tpl stays OFF the root and only the
+               engines' host CSS is injected - the legacy painted decorations (aurora/beams/
+               halftone hero layers etc.) would render the template a SECOND time inside the
+               hero while the engine also covers the whole store. Pre-r129 saves (no stack)
+               keep the old attribute + full CSS + single-hero mount exactly as before. */
+            if (Array.isArray(effects)) {
+              root.removeAttribute('data-dk-tpl');
+              dkEnsureTplStyle(false);
+            } else {
+              root.setAttribute('data-dk-tpl', tpl);
+              dkEnsureTplStyle();
+            }
             if (Array.isArray(effects) && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
               const heroEl = root.querySelector('.hero');
               const gridEl = root.querySelector('.dk-catalog-grid');

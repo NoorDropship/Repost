@@ -2742,6 +2742,11 @@ void main(){
 
   window.dkTemplates = {
     canvasCss: function () { return HOST_CSS + '\n' + LEGACY_CSS; },
+    /* r147: HOST_CSS ONLY - for stores mounting the real effect stack. The legacy painted
+       decorations in LEGACY_CSS are keyed on [data-dk-tpl=...] and would render the
+       template a SECOND time inside the hero while the engine also runs (e.g. one beams
+       pattern painted in the hero + the whole-store locked background behind it). */
+    hostCss: function () { return HOST_CSS; },
     mount: mount,
     destroy: destroyHost,
     ishKeyframes: ishKeyframes,
