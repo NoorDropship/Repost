@@ -7552,7 +7552,10 @@
               } catch (_eB2) {}
               return bg;
             };
-            if (effects && effects.length && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
+            /* r146: a stack that was saved EXPLICITLY EMPTY ("No template" on every spot)
+               mounts nothing at all - only a MISSING/invalid stack (pre-r129 stores) falls
+               back to the legacy single-hero mount. */
+            if (Array.isArray(effects) && window.dkTemplates && typeof window.dkTemplates.mount === 'function') {
               const heroEl = root.querySelector('.hero');
               const gridEl = root.querySelector('.dk-catalog-grid');
               const productsEl = gridEl ? (gridEl.closest('section') || gridEl.closest('.section-container') || gridEl.parentElement) : null;
@@ -7577,7 +7580,7 @@
                   mounted++;
                 });
               });
-              if (!mounted) {
+              if (!mounted && effects.length) {
                 /* stack existed but no targets resolved (e.g. catalog hidden) \u2014 hero fallback */
                 if (heroEl) dkMountInto(heroEl, effects[0].id, effects[0].images);
               }
@@ -7877,6 +7880,14 @@
                   '<button class="btn-primary" id="heroCta">' + cta + '</button>' +
                 '</div>' +
               '</section>') +
+              /* r146: the trust boxes are back in their ORIGINAL spot - directly under
+                 the hero, ABOVE the products - exactly where they used to be */
+              (secOff.proof ? '' :
+              '<section class="proof-section">' +
+                '<div class="proof-grid">' +
+                  ai.proof.map(function (pi) { return '<div class="proof-item"><h4>' + dkEsc(pi[0]) + '</h4><p>' + dkEsc(pi[1]) + '</p></div>'; }).join('') +
+                '</div>' +
+              '</section>') +
               (secOff.catalog ? '' :
               '<section class="section-container">' +
                 '<div class="dk-catalog-head">' +
@@ -7885,14 +7896,6 @@
                 '</div>' +
                 (dkCatBar) +
                 '<div class="dk-catalog-grid">' + cards + '</div>' +
-              '</section>') +
-              /* r142: the proof features render AFTER the products, so the product
-                 section is directly below the hero (standard store order) */
-              (secOff.proof ? '' :
-              '<section class="proof-section">' +
-                '<div class="proof-grid">' +
-                  ai.proof.map(function (pi) { return '<div class="proof-item"><h4>' + dkEsc(pi[0]) + '</h4><p>' + dkEsc(pi[1]) + '</p></div>'; }).join('') +
-                '</div>' +
               '</section>')) +
             '</div>' +
             (/* r191: product panel ALWAYS rendered - Product & Bundles tab works in every store mode */ (

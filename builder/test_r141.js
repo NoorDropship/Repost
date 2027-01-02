@@ -1,5 +1,7 @@
-/* r141: PICKER PER SPOT — four labeled rows (Whole store / Hero / Middle / Products)
-   each showing what template sits there and driving the spot the template cards apply to;
+/* r141: PICKER PER SPOT — labeled rows (Whole store / Hero / Product page) each
+   showing what template sits there and driving the spot the template cards apply to;
+   r146: exactly THREE spots (the middle-banner row is gone from the UI) and each row
+   opens a dropdown of templates with pictures + a "No template" escape;
    plus the OPTIONAL middle text banner — a scrolling strip between hero and products
    (glides left to right), saved via --dk-banner-text and rendered on the live store. */
 const fs = require('fs');
@@ -11,16 +13,19 @@ const editor = fs.readFileSync('editor.html', 'utf8');
 const live = fs.readFileSync('../404.html', 'utf8');
 
 console.log('r141: picker per spot');
-t('four spot rows exist (Whole store / Hero / Middle / Products)', () => {
+t('three spot rows exist (Whole store / Hero / Product page) — middle removed in r146', () => {
   assert(editor.includes('id="dkSpotRows" class="dk-spot-rows"'));
-  for (const spot of ['all', 'hero', 'middle', 'products']) {
+  for (const spot of ['all', 'hero', 'products']) {
     assert(editor.includes('class="dk-spot-row" data-spot="' + spot + '"'), 'missing row ' + spot);
   }
+  assert(!editor.includes('class="dk-spot-row" data-spot="middle"'), 'middle spot row must be gone from the UI (r146)');
+  /* the hidden select keeps its middle option so saved stores with a middle effect still restore */
+  assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
   assert(editor.includes('<span class="dk-spot-name">Whole store</span><span class="dk-spot-desc">locked background behind everything</span>'));
 });
 t('rows drive the same #dkEffectTarget the template cards read', () => {
   assert(editor.includes('window.dkSyncSpotRows = function () {'));
-  assert(editor.includes("if (ts) ts.value = r.getAttribute('data-spot') || 'hero';"));
+  assert(editor.includes("if (ts) ts.value = spot;"));
   assert(editor.includes("window.dkSyncSpotRows();"));
   /* the select stays in the DOM (hidden) as the state holder */
   assert(editor.includes('id="dkEffectTarget" class="studio-input" aria-label="Effect placement" style="display:none;"'));
