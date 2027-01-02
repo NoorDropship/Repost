@@ -198,11 +198,10 @@ ok(editor.includes('id="dkEffectImages"') && editor.includes('id="dkEffectImageU
 ok(editor.includes('id="dkEffectList"') && editor.includes('window.dkRemoveEffect') &&
    editor.includes('window.dkApplyAllEffects') && editor.includes('window.dkResolveEffectTargets'),
   'editor stacks effects: apply/remove/apply-all machinery present');
-ok(editor.includes("r131: effects are keyed by SPOTS, not by template id") &&
+ok(editor.includes("r148: HERO-ONLY placement") &&
    !editor.includes("if (e.id === tpl.id) return false;") &&
-   editor.includes("window.dkEffects.push(eff)") &&
-   editor.includes("effSpots.indexOf(sp) === -1"),
-  'stacking model: spots hold one effect each, new displaces, SAME template allowed on several spots');
+   editor.includes("window.dkEffects = [eff];"),
+  'r148 model: hero is the only spot, a new pick REPLACES the whole saved stack');
 ok(editor.includes("String(dkT['--dk-effects'] || '')"),
   'editor restore rebuilds the full effect stack from --dk-effects');
 ok(live.includes("String(dk['--dk-effects'] || '')") && live.includes("dkApplyRootTheme(root, dk, meta)") &&

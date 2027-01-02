@@ -467,7 +467,7 @@ void main() {
     var resize = function () {
       view.width = Math.max(1, layer.clientWidth);
       view.height = Math.max(1, layer.clientHeight);
-      view.ratio = Math.min(settings.dpr || window.devicePixelRatio || 1, 2);
+      view.ratio = Math.min(settings.dpr || window.devicePixelRatio || 1, window.DK_MAX_DPR || 2);
       var pixelWidth = Math.max(1, Math.round(view.width * view.ratio));
       if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
       var pixelHeight = Math.max(1, Math.round(view.height * view.ratio));
@@ -996,7 +996,7 @@ void main(){
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches || false;
     var paint = function () {};
     var resize = function () {
-      dpr = Math.min(window.devicePixelRatio || 1, Math.max(maxDpr, 0.5));
+      dpr = Math.min(window.devicePixelRatio || 1, Math.max(maxDpr, 0.5), window.DK_MAX_DPR || 9);
       cssW = Math.max(canvas.clientWidth, 1);
       cssH = Math.max(canvas.clientHeight, 1);
       var w = Math.floor(cssW * dpr);
@@ -1216,7 +1216,7 @@ void main(){
 
     var width = 0, height = 0, beams = [], animationFrame = 0;
     var updateCanvasSize = function () {
-      var dpr = window.devicePixelRatio || 1;
+      var dpr = Math.min(window.devicePixelRatio || 1, window.DK_MAX_DPR || 9);
       width = Math.max(1, host.clientWidth || window.innerWidth);
       height = Math.max(1, host.clientHeight || window.innerHeight);
       canvas.width = width * dpr;
@@ -1746,7 +1746,7 @@ void main(){
       if (!cv.clientWidth || !cv.clientHeight) return;
       w = cv.clientWidth;
       h = cv.clientHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(window.DK_MAX_DPR || 2, window.devicePixelRatio || 1);
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
       list = astroBuildBubbles(seed, w, h, colors.length, density, scale).map(function (b) {

@@ -13,15 +13,15 @@ const editor = fs.readFileSync('editor.html', 'utf8');
 const live = fs.readFileSync('../404.html', 'utf8');
 
 console.log('r141: picker per spot');
-t('three spot rows exist (Whole store / Hero / Product page) — middle removed in r146', () => {
+t('ONE spot row remains (Hero banner) — r148 hero-only picker', () => {
   assert(editor.includes('id="dkSpotRows" class="dk-spot-rows"'));
-  for (const spot of ['all', 'hero', 'products']) {
-    assert(editor.includes('class="dk-spot-row" data-spot="' + spot + '"'), 'missing row ' + spot);
+  assert(editor.includes('class="dk-spot-row" data-spot="hero"'), 'hero row must exist');
+  for (const spot of ['all', 'products', 'middle']) {
+    assert(!editor.includes('class="dk-spot-row" data-spot="' + spot + '"'), 'row ' + spot + ' must be gone from the UI (r148)');
   }
-  assert(!editor.includes('class="dk-spot-row" data-spot="middle"'), 'middle spot row must be gone from the UI (r146)');
-  /* the hidden select keeps its middle option so saved stores with a middle effect still restore */
+  /* the hidden select keeps every option so saved multi-spot stores still restore */
   assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
-  assert(editor.includes('<span class="dk-spot-name">Whole store</span><span class="dk-spot-desc">locked background behind everything</span>'));
+  assert(editor.includes('<span class="dk-spot-name">Hero banner</span>'));
 });
 t('rows drive the same #dkEffectTarget the template cards read', () => {
   assert(editor.includes('window.dkSyncSpotRows = function () {'));
