@@ -160,16 +160,14 @@ t('the 3 official Grainient palettes joined the Colors section', () => {
   assert(editor.includes("linear-gradient(20deg, #071318 0%, #0e7490 35%, #2dd4bf 70%, #ccfbf1 100%)"));
 });
 
-console.log('r130: templates — picture manager + up/down placement');
-t('each effect row has up/down spot buttons and a pictures button', () => {
-  assert(editor.includes("class=\"dk-eff-up\""));
-  assert(editor.includes("class=\"dk-eff-down\""));
-  assert(editor.includes("class=\"dk-eff-pic"));
+console.log('r130: templates - picture manager (up/down placement removed in r149)');
+t('r149: effect rows have NO up/down buttons - the hero is the only spot', () => {
+  assert(!editor.includes('class="dk-eff-up"'), 'up button removed');
+  assert(!editor.includes('class="dk-eff-down"'), 'down button removed');
+  assert(editor.includes('r149: no up/down buttons - the hero is the only spot'), 'r149 comment present');
 });
-t('up/down moves the effect between hero and product section (one effect per spot)', () => {
-  assert(editor.includes('window.dkMoveEffect = function (i, spot)'));
-  assert(editor.includes("window.dkMoveEffect(i, 'hero')"));
-  assert(editor.includes("window.dkMoveEffect(i, 'products')"));
+t('each effect row keeps its pictures button', () => {
+  assert(editor.includes('class="dk-eff-pic'));
 });
 t('picture manager: chips with remove, add-URL input, take-own-list', () => {
   assert(editor.includes('data-dk-eff-del='));

@@ -34,36 +34,21 @@ t('catalog + proof sections are inside #view-home (hidden on Product/Checkout vi
 });
 
 /* ---- 2. below-hero theme (products pick) ---- */
-t('editor: a PRODUCT-SECTION pick paints its theme below the hero via dkApplyBelowTheme', () => {
+t('editor: NEW picks apply NO theme at all (r149: effect only); restore paths kept', () => {
   assert(editor.includes("const DK_BELOW_SEL = ['.section-container', '.proof-section', '.dk-middle-spot', '.dk-marquee-banner', '#view-product', '#view-checkout', '.footer-aesthetic'];"),
     'scoped selector list covers everything below the hero');
   assert(editor.includes('window.dkApplyBelowTheme = function (vars) {'), 'dkApplyBelowTheme exposed');
   assert(editor.includes('window.dkClearBelowTheme = function () {'), 'dkClearBelowTheme exposed');
-  assert(editor.includes('window.dkApplyBelowTheme(tpl.vars);') &&
-         editor.includes("rootStyle.setProperty('--dk-below-vars', JSON.stringify(tpl.vars));"),
-    'products pick applies scoped vars + persists --dk-below-vars');
-  assert(editor.indexOf("if (target === 'products') {") < editor.indexOf('const eff = { id: tpl.id'),
-    'theme branch runs before the effect stack is written');
-  /* other spots keep the whole-store behaviour */
-  assert(/else \{\s*Object\.keys\(tpl\.vars\)\.forEach\(function \(k\) \{ rootStyle\.setProperty\(k, tpl\.vars\[k\]\); \}\);\s*\}/.test(editor),
-    'non-products picks still theme the whole store');
-});
-
-t('editor: --dk-below-vars flows through the save + restore paths', () => {
-  assert(editor.includes("'--dk-tpl','--dk-effects','--dk-below-vars','--dk-move-text'"), 'save list carries --dk-below-vars');
+  /* r149: applyTemplate no longer paints any theme - only the hero effect */
+  assert(!editor.includes('window.dkApplyBelowTheme(tpl.vars);'), 'no template pick applies below-theme vars (r149)');
+  assert(!editor.includes("rootStyle.setProperty('--dk-below-vars', JSON.stringify(tpl.vars));"), 'no below-vars persist on a pick (r149)');
+  assert(!editor.includes('Object.keys(tpl.vars).forEach'), 'no whole-store var painting on a pick (r149)');
+  assert(editor.includes('r149: EFFECT ONLY - a template pick does NOT touch the theme any more'), 'r149 comment present');
+  /* a fresh pick still CLEARS any below-hero theme an old save carried */
+  assert(editor.includes("if (typeof window.dkApplyBelowTheme === 'function') window.dkApplyBelowTheme(null);"));
+  assert(editor.includes("try { rootStyle.removeProperty('--dk-below-vars'); } catch (_eBelow) {}"));
+  /* restore paths still carry --dk-below-vars for OLD saved stores */
   assert(editor.includes("String(dkT['--dk-below-vars'] || '').trim()"), 'restore reads --dk-below-vars');
-  assert(editor.includes('window.dkApplyBelowTheme(bv && typeof bv === \'object\' ? bv : null);'),
-    'restore re-applies (or clears) the below-hero theme');
-});
-
-t('live store: the saved below-hero theme paints everything below the hero', () => {
-  assert(live.includes("'--dk-effects','--dk-below-vars','--dk-banner-text']"), 'EDITOR_VARS carries --dk-below-vars');
-  assert(live.includes("String(dk['--dk-below-vars'] || '').trim()"), 'live parses --dk-below-vars');
-  assert(live.includes("const belowSel = ['.section-container', '.proof-section', '.dk-middle-spot', '.dk-marquee-banner', '#view-product', '#view-checkout', '.footer-aesthetic'];"),
-    'live uses the same below-hero selector list');
-  assert(live.includes('root.__dkBelowKeys = bKeys;'), 'live tracks applied keys so re-apply never stacks');
-  assert(live.includes("if (!/^--[a-z0-9-]+$/.test(k) || typeof belowVars[k] !== 'string') delete belowVars[k];"),
-    'live sanitizes the saved var keys');
 });
 
 /* ---- 3. mobile accordions ---- */

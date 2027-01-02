@@ -7879,10 +7879,9 @@
           '<main class="preview-wrapper" id="storeCanvas" data-dk-mirror="1"' + (featOnly ? ' data-dk-featured-mode="1"' : '') + (featOnly && featProd ? ' data-dk-featured-pid="' + dkEsc(String(featProd.id ?? (featProd.title || featProd.name || 'Product'))) + '"' : '') + '>' +
             '<header class="store-nav">' +
               '<div class="store-logo" id="brandName" style="cursor:pointer">' + dkEsc(storeName).toUpperCase() + '</div>' +
-              '<nav class="store-nav-links">' + (/* r192: chrome hidden from customers - tabs show in the editor preview only */
-                context === 'preview' ?
-                '<button type="button" class="store-nav-btn active" data-nav="home">Overview</button>' +
-                '<button type="button" class="store-nav-btn" data-nav="product">Product &amp; Bundles</button>' : '') +
+              '<nav class="store-nav-links">' + (/* r149: the Overview / Product & Bundles buttons are GONE everywhere -
+                 the store top bar now shows the logo only, exactly like a real storefront */
+                '') +
               '</nav>' +
             '</header>' +
             '<div class="view-panel active" id="view-home">' + (featOnly ? featHome : '') + (/* r191: hero + proof + full catalog (Configure + bundles) ALWAYS render */

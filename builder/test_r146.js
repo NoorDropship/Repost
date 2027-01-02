@@ -30,59 +30,37 @@ t('live store mirrors the same order', () => {
   assert(live.includes('r146: the trust boxes are back in their ORIGINAL spot'));
 });
 
-console.log('r146: exactly three template spots');
-t('ONE spot row remains (Hero banner) - r148 hero-only picker, no middle row', () => {
-  assert(editor.includes('<span class="dk-spot-name">Hero banner</span>'));
-  assert(!editor.includes('<span class="dk-spot-name">Whole store</span>'), 'whole-store spot row removed (r148 hero-only)');
-  assert(!editor.includes('<span class="dk-spot-name">Product page</span>'), 'product-page spot row removed (r148 hero-only)');
-  assert(!editor.includes('class="dk-spot-row" data-spot="middle"'), 'middle spot row removed from the UI');
-  const n = (editor.match(/class="dk-spot-row" data-spot=/g) || []).length;
-  assert(n === 1, 'exactly 1 spot row (hero), found ' + n);
-  /* restore compat: the hidden select keeps the middle option and the live code still
-     knows the middle target so old saved stores with a middle effect keep working */
+console.log('r146: exactly three template spots (UI reduced to cards-only in r149)');
+t('NO spot rows at all - r149 removed the picker, cards are enough', () => {
+  assert(!editor.includes('dk-spot-row'), 'no spot rows (r149)');
+  /* restore compat: the hidden select keeps every option and the live code still
+     knows all targets so old saved multi-spot stores keep working */
   assert(editor.includes('<option value="middle">Middle banner (between hero &amp; products)</option>'));
   assert(live.includes("['hero', 'middle', 'products', 'all'].indexOf(e.target)"));
   assert(editor.includes('window.dkEnsureMiddleSpot = function (canvas) {'));
   assert(live.includes('const dkEnsureMiddleSpot = function () {'));
 });
-t('product-page pick still themes everything below the hero (r144 behaviour kept)', () => {
-  assert(editor.includes("if (target === 'products') {\n        window.dkApplyBelowTheme(tpl.vars);"));
-  assert(editor.includes("'--dk-below-vars'"));
+t('r149: a template pick themes NOTHING - only the hero effect changes', () => {
+  assert(!editor.includes('Object.keys(tpl.vars).forEach'), 'no whole-store theme paint on a pick');
+  assert(editor.includes("'--dk-below-vars'"), 'below-vars plumbing stays for OLD saves');
   assert(live.includes("'--dk-effects','--dk-below-vars','--dk-banner-text']"));
 });
 
 console.log('r146: per-spot dropdowns with pictures + No template');
-t('each spot row opens a dropdown menu built from the visible templates', () => {
-  assert(editor.includes("(function dkBindSpotRows() {"));
-  assert(editor.includes("r.insertAdjacentElement('afterend', buildMenu(spot));"));
-  assert(editor.includes("const DK_SPOT_HIDDEN = { 'grainient': 1, 'grainient-ember': 1, 'grainient-violet': 1, 'grainient-lagoon': 1 };"),
-    'dropdowns hide the same grainient color entries the cards hide (r139)');
-  assert(editor.includes("menu.className = 'dk-spot-menu';"));
-  assert(editor.includes("opt.className = 'dk-spot-opt';"));
-  /* every option shows the template's OWN picture (same art the cards use) */
-  assert(editor.includes("opt.innerHTML = '<span class=\"dk-spot-opt-art\">' + tplArtHtml(t) + '</span><span class=\"dk-spot-opt-name\">' + t.name + '</span>';"));
-  assert(editor.includes("menu.classList.add('open')"));
-  assert(editor.includes("if (rowsHost && rowsHost.contains(ev.target)) return;"), 'clicking elsewhere closes the dropdowns');
+t('r149: dropdowns and spot rows are GONE - cards are the only picker', () => {
+  assert(!editor.includes('dkBindSpotRows'), 'dropdown builder removed (r149)');
+  assert(!editor.includes('dk-spot-menu'), 'no dropdown markup or CSS (r149)');
+  assert(!editor.includes('dk-spot-opt'), 'no dropdown options (r149)');
+  assert(!editor.includes('dkClearSpot'), 'dkClearSpot removed with its menus (r149)');
+  /* the grainient guard lives on in the CARDS grid (r139 behaviour kept) */
+  assert(editor.includes("const HIDDEN_TPL_GRADIENTS = { 'grainient': 1, 'grainient-ember': 1, 'grainient-violet': 1, 'grainient-lagoon': 1 };"),
+    'the cards still hide the grainient color entries');
 });
-t('picking a template from the dropdown applies it to THAT spot', () => {
-  assert(editor.includes("if (ts) ts.value = spot;\n            window.dkSyncSpotRows();\n            applyTemplate(t);"));
-});
-t('"No template" clears the whole stack (r148: hero is the only spot)', () => {
-  assert(editor.includes('window.dkClearSpot = function (spot) {'));
-  assert(editor.includes('window.dkEffects = [];'), 'r148: clearing the hero clears the ENTIRE saved stack');
-  assert(editor.includes('r148: "No template" - the hero is the ONLY spot, so clearing it clears the whole'), 'r148 clear comment present');
-  assert(editor.includes('none.setAttribute(\'data-none\', \'1\');'));
-  assert(editor.includes('<span class="dk-spot-opt-name">No template</span>'));
-  assert(editor.includes('window.dkClearSpot(spot);'));
-  /* the stack save path (dkSaveEffects) keeps --dk-tpl / --dk-effects consistent */
-  assert(editor.includes('window.dkSaveEffects();\n      window.dkSyncSpotRows();'));
-});
-t('dropdown CSS present (desktop + phone)', () => {
-  assert(editor.includes('.dk-spot-menu { display: none;'));
-  assert(editor.includes('.dk-spot-menu.open { display: block; }'));
-  assert(editor.includes('.dk-spot-opt-art { width: 42px; height: 27px;'));
-  assert(editor.includes('.dk-spot-opt { padding: 9px 10px; font-size: 13px; }'));
-  assert(editor.includes('.dk-spot-menu { max-height: 46vh; }'));
+t('r149: removing an effect is the undo - the effects list with its remove button stays', () => {
+  assert(editor.includes('window.dkRemoveEffect = function (i) {'));
+  assert(editor.includes('class="dk-eff-x"'), 'the remove button stays');
+  assert(editor.includes('No effects yet'), 'empty-state hint stays');
+  assert(editor.includes('Tap a template card below - its effect goes on the hero'), 'simplified copy present');
 });
 
 console.log('r146: live store honours an explicitly empty stack');
