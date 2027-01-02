@@ -137,6 +137,11 @@ function loadStore() {
   const legacy = readJson("dk-builder-store", null);
   const source = state.user ? (saved || legacy) : null;
   state.store = Object.assign(freshStore(), source || {});
+  /* r143: the store name chosen at SIGN UP is the store's real name - never leave the
+     generic default in Settings when the account carries the actual name */
+  const meta = (state.user && state.user.user_metadata) || {};
+  const metaName = String(meta.full_name || meta.name || "").trim();
+  if (metaName && (!state.store.name || state.store.name === defaultStore.name)) state.store.name = metaName;
   if (state.user && !saved && source) {
     localStorage.setItem(storeKey(), JSON.stringify(state.store));
   }
@@ -881,7 +886,9 @@ function openAuth(mode = "login") {
   $("#authModal").classList.remove("hidden");
   $("#authTitle").textContent = mode === "signup" ? "Create account" : "Login";
   $("#authSubmit").textContent = mode === "signup" ? "Sign up" : "Login";
+  /* r143: store name + bKash are asked on SIGN UP only - login needs just email + password */
   $("#nameField").classList.toggle("hidden", mode !== "signup");
+  $("#bkashField").classList.toggle("hidden", mode !== "signup");
   $("#authSwitch").textContent = mode === "signup" ? "Already have an account? Login" : "Need an account? Sign up";
   $("#authForm").dataset.mode = mode;
 }
@@ -1217,11 +1224,19 @@ async function handleAuth(event) {
   const mode = $("#authForm").dataset.mode || "login";
   const email = $("#authEmail").value.trim();
   const password = $("#authPass").value;
-  /* r130: every account must have a bKash number (orders are COD, payouts are bKash) */
+  /* r130: every account must have a bKash number (orders are COD, payouts are bKash).
+     r143: store name + bKash are collected on SIGN UP only; login skips both. */
+  const storeName = String($("#authName").value || "").trim();
   const bkash = String($("#authBkash").value || "").replace(/[\s-]/g, "");
-  if (!/^01\d{9}$/.test(bkash)) {
-    $("#authNote").textContent = "Please enter a valid bKash number (11 digits, starts with 01).";
-    return;
+  if (mode === "signup") {
+    if (!storeName) {
+      $("#authNote").textContent = "Please enter your store name \u2014 it becomes your store's name everywhere.";
+      return;
+    }
+    if (!/^01\d{9}$/.test(bkash)) {
+      $("#authNote").textContent = "Please enter a valid bKash number (11 digits, starts with 01).";
+      return;
+    }
   }
   if (supabaseConfig()) {
     try {
@@ -1230,7 +1245,7 @@ async function handleAuth(event) {
       const client = api && api.getClient();
       if (!client) throw new Error("Supabase authentication is not configured");
       const result = mode === "signup"
-        ? await client.auth.signUp({ email, password, options: { data: { name: $("#authName").value, bkash } } })
+        ? await client.auth.signUp({ email, password, options: { data: { name: storeName, full_name: storeName, bkash } } })
         : await client.auth.signInWithPassword({ email, password });
       if (result.error) {
         $("#authNote").textContent = result.error.message;
@@ -1248,7 +1263,9 @@ async function handleAuth(event) {
     }
     return;
   }
-  setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email, bkash });
+  /* r143: demo signup also carries the real store name + bKash into the store + settings */
+  setUser({ id: `demo-${Math.random().toString(36).slice(2, 10)}`, email, bkash, user_metadata: { name: storeName || "My Store", bkash } });
+  if (bkash) { state.data.settings.phone = bkash; saveData(); renderSettings(); }
   $("#authModal").classList.add("hidden");
   $("#authNote").textContent = "";
 }

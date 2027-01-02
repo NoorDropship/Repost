@@ -25,8 +25,8 @@
       <form id="authForm">
         <label>Email <input id="authEmail" type="email" required></label>
         <label>Password <input id="authPass" type="password" required></label>
-        <label id="nameField" class="hidden">Store name <input id="authName" type="text"></label>
-        <label>bKash number <input id="authBkash" type="tel" required placeholder="01XXXXXXXXX"></label>
+        <label id="nameField" class="hidden">Store name <input id="authName" type="text" autocomplete="organization"></label>
+        <label id="bkashField" class="hidden">bKash number <input id="authBkash" type="tel" placeholder="01XXXXXXXXX" autocomplete="tel"></label>
         <button type="submit" id="authSubmit">Login</button>
       </form>
       <div class="modal-row">

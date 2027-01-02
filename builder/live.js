@@ -116,10 +116,24 @@
         owner_id: user.id,
         slug,
         store_name: name,
+        bkash_number: (user.user_metadata && user.user_metadata.bkash) || "",
         theme: "midnight",
         custom_css: ""
       }).select().single());
     }
+    /* r143: an opened account shows ITS real details in Settings - backfill the store's
+       name and bKash number from the signup metadata when they are still missing/generic */
+    try {
+      const metaName = String((user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || "").trim();
+      const metaBkash = String((user.user_metadata && user.user_metadata.bkash) || "").trim();
+      const patch = {};
+      if (metaName && (!storeRow.store_name || storeRow.store_name === "My Dokkanio Store")) patch.store_name = metaName;
+      if (metaBkash && !storeRow.bkash_number) patch.bkash_number = metaBkash;
+      if (Object.keys(patch).length) {
+        const upd = unwrap(await db.from("stores").update(patch).eq("id", storeRow.id).select().single());
+        if (upd) storeRow = upd;
+      }
+    } catch (_eBackfill) {}
     const storeIds = storeRows.map((row) => row.id).filter(Boolean);
     if (!storeIds.includes(storeRow.id)) storeIds.push(storeRow.id);
     const [productsResult, ordersResult, ticketsResult] = await Promise.all([
