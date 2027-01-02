@@ -7849,12 +7849,6 @@
                   '<button class="btn-primary" id="heroCta">' + cta + '</button>' +
                 '</div>' +
               '</section>') +
-              (secOff.proof ? '' :
-              '<section class="proof-section">' +
-                '<div class="proof-grid">' +
-                  ai.proof.map(function (pi) { return '<div class="proof-item"><h4>' + dkEsc(pi[0]) + '</h4><p>' + dkEsc(pi[1]) + '</p></div>'; }).join('') +
-                '</div>' +
-              '</section>') +
               (secOff.catalog ? '' :
               '<section class="section-container">' +
                 '<div class="dk-catalog-head">' +
@@ -7863,6 +7857,14 @@
                 '</div>' +
                 (dkCatBar) +
                 '<div class="dk-catalog-grid">' + cards + '</div>' +
+              '</section>') +
+              /* r142: the proof features render AFTER the products, so the product
+                 section is directly below the hero (standard store order) */
+              (secOff.proof ? '' :
+              '<section class="proof-section">' +
+                '<div class="proof-grid">' +
+                  ai.proof.map(function (pi) { return '<div class="proof-item"><h4>' + dkEsc(pi[0]) + '</h4><p>' + dkEsc(pi[1]) + '</p></div>'; }).join('') +
+                '</div>' +
               '</section>')) +
             '</div>' +
             (/* r191: product panel ALWAYS rendered - Product & Bundles tab works in every store mode */ (
